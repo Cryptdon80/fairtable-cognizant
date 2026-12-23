@@ -1,9 +1,12 @@
 /*
  * FairTable prototype interface.
  *
- * Private mandates are read from the masked fields at run time, passed to
- * the deterministic arbiter in core.js, and never rendered anywhere else.
- * They are not stored, not logged, and not written to the audit trail.
+ * Multi page flow: Brief, Offer, Checks, Arbiter, Deal sheet and Audit are
+ * separate pages carrying one deal. Public terms, result, sheet and audit
+ * live in sessionStorage for this tab only. Private mandates are kept in
+ * that same tab session so pages can carry the deal, are cleared from the
+ * masked fields at run time, are never rendered to the other side, never
+ * logged, never written to the audit trail, and die with the tab.
  * Sample presets use disclosed demo figures so judges can run the flow.
  */
 (function () {
@@ -11,11 +14,38 @@
   var core = window.FairTableCore;
 
   function el(id) { return document.getElementById(id); }
-  function text(id) { return el(id).value.trim(); }
+  function on(id, event, fn) { var node = el(id); if (node) node.addEventListener(event, fn); }
+
+  var STORE_KEY = "fairtable-deal-v1";
+  var DEFAULT_FIELDS = {
+    "brief-title": "Five product clips for a skincare launch", "brief-count": "5",
+    "brief-deliverable": "short product clips", "brief-format": "Vertical 9:16",
+    "brief-deadline": "3", "brief-revisions": "1", "brief-usage-days": "30",
+    "brief-usage-type": "Paid social", "brief-captions": true,
+    "brief-exclusivity": "14", "brief-feedback": "2", "brief-source-files": true,
+    "brief-cancellation": true, "offer-name": "Sample creator",
+    "offer-service": "Short product clips with captions", "offer-count": "5",
+    "offer-format": "Vertical 9:16", "offer-delivery": "3", "offer-revisions": "1",
+    "offer-usage-days": "30", "offer-usage-type": "Paid social",
+    "offer-captions": true, "offer-exclusivity": "14", "offer-feedback": "2",
+    "offer-source-files": true,
+    "offer-cancellation": "Either side may cancel before work starts. Completed milestones stay payable."
+  };
+  var PUBLIC_FIELD_IDS = Object.keys(DEFAULT_FIELDS);
+  var storedFields = {};
+
+  function fieldValue(id) {
+    var node = el(id);
+    if (node) return node.type === "checkbox" ? node.checked : node.value;
+    if (id in storedFields) return storedFields[id];
+    return DEFAULT_FIELDS[id];
+  }
+  function text(id) { var v = fieldValue(id); return v == null ? "" : String(v).trim(); }
   function num(id) {
-    var value = parseFloat(el(id).value);
+    var value = parseFloat(fieldValue(id));
     return isFinite(value) ? value : null;
   }
+  function checked(id) { return fieldValue(id) === true; }
   function esc(value) {
     return String(value === null || value === undefined ? "" : value)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -34,8 +64,43 @@
     lastSheetFingerprint: null,
     sideView: "creator",
     mandates: null,
-    mandateCommitments: null
+    mandateCommitments: null,
+    checklist: null,
+    lastBrief: null,
+    lastOffer: null,
+    attemptNote: ""
   };
+
+  function saveStore() {
+    PUBLIC_FIELD_IDS.forEach(function (id) {
+      var node = el(id);
+      if (node) storedFields[id] = node.type === "checkbox" ? node.checked : node.value;
+    });
+    try {
+      sessionStorage.setItem(STORE_KEY, JSON.stringify({
+        fields: storedFields, negotiation: state.negotiation, audit: state.audit,
+        result: state.result, checklist: state.checklist, lastBrief: state.lastBrief,
+        lastOffer: state.lastOffer, sheet: state.sheet,
+        sheetVersion: state.sheetVersion,
+        lastSheetFingerprint: state.lastSheetFingerprint,
+        mandates: state.mandates, mandateCommitments: state.mandateCommitments,
+        attemptNote: state.attemptNote
+      }));
+    } catch (e) { /* session storage unavailable, page still works alone */ }
+  }
+  function loadStore() {
+    try {
+      var raw = sessionStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      storedFields = data.fields || {};
+      ["negotiation","audit","result","checklist","lastBrief","lastOffer","sheet",
+       "sheetVersion","lastSheetFingerprint","mandates","mandateCommitments",
+       "attemptNote"].forEach(function (key) {
+        if (data[key] !== undefined && data[key] !== null) state[key] = data[key];
+      });
+    } catch (e) { storedFields = {}; }
+  }
 
   var EVIDENCE = [
     {
@@ -59,15 +124,15 @@
       deliverableCount: num("brief-count"),
       deliverable: text("brief-deliverable"),
       format: text("brief-format"),
-      captions: el("brief-captions").checked,
+      captions: checked("brief-captions"),
       deadlineDays: num("brief-deadline"),
       revisions: num("brief-revisions"),
       usageDays: num("brief-usage-days"),
       usageType: text("brief-usage-type"),
       exclusivityDays: num("brief-exclusivity"),
-      sourceFilesRequired: el("brief-source-files").checked,
+      sourceFilesRequired: checked("brief-source-files"),
       feedbackDays: num("brief-feedback"),
-      cancellationRequired: el("brief-cancellation").checked
+      cancellationRequired: checked("brief-cancellation")
     };
   }
 
@@ -77,13 +142,13 @@
       service: text("offer-service"),
       deliverableCount: num("offer-count"),
       format: text("offer-format"),
-      captions: el("offer-captions").checked,
+      captions: checked("offer-captions"),
       deliveryDays: num("offer-delivery"),
       revisions: num("offer-revisions"),
       usageDays: num("offer-usage-days"),
       usageType: text("offer-usage-type"),
       exclusivityDays: num("offer-exclusivity"),
-      sourceFilesIncluded: el("offer-source-files").checked,
+      sourceFilesIncluded: checked("offer-source-files"),
       feedbackDays: num("offer-feedback"),
       cancellationTerms: text("offer-cancellation"),
       milestones: MILESTONES,
@@ -96,6 +161,7 @@
       at: new Date().toISOString(), type: type, summary: summary
     });
     renderAudit();
+    saveStore();
   }
 
   function randomSalt() {
@@ -120,28 +186,36 @@
   function lockMandates() {
     var buyer = num("buyer-max");
     var seller = num("seller-min");
+    if (buyer === null && state.mandates) buyer = state.mandates.buyerMax;
+    if (seller === null && state.mandates) seller = state.mandates.sellerMin;
     if (buyer !== null || seller !== null) {
       if (!(buyer > 0) || !(seller > 0)) return null;
+      var already = state.mandates && state.mandates.buyerMax === buyer &&
+        state.mandates.sellerMin === seller && state.mandateCommitments;
       state.mandates = { buyerMax: buyer, sellerMin: seller, currency: "NGN" };
-      state.mandateCommitments = {
-        brand: core.mandateCommitment("brand", buyer, randomSalt()),
-        creator: core.mandateCommitment("creator", seller, randomSalt())
-      };
-      el("buyer-max").value = "";
-      el("seller-min").value = "";
-      el("buyer-mandate-status").textContent =
+      if (!already) {
+        state.mandateCommitments = {
+          brand: core.mandateCommitment("brand", buyer, randomSalt()),
+          creator: core.mandateCommitment("creator", seller, randomSalt())
+        };
+      }
+      if (el("buyer-max")) el("buyer-max").value = "";
+      if (el("seller-min")) el("seller-min").value = "";
+      if (el("buyer-mandate-status")) el("buyer-mandate-status").textContent =
         "Brand mandate locked. Commitment " + state.mandateCommitments.brand +
         ". The figure has been cleared from this field.";
-      el("seller-mandate-status").textContent =
+      if (el("seller-mandate-status")) el("seller-mandate-status").textContent =
         "Creator mandate locked. Commitment " + state.mandateCommitments.creator +
         ". The figure has been cleared from this field.";
-      log("mandates", "Both private mandates locked. Public commitments issued, figures cleared from the page fields.");
+      if (!already) log("mandates", "Both private mandates locked. Public commitments issued, figures cleared from the page fields.");
     }
+    saveStore();
     return state.mandates;
   }
 
   function renderAudit() {
     var list = el("audit-list");
+    if (!list) return;
     if (state.audit.length === 0) {
       list.innerHTML = '<li class="audit-empty">No steps yet. Load a sample or fill the brief, then run the checks.</li>';
       return;
@@ -163,6 +237,7 @@
   }
 
   function renderSideView() {
+    if (!el("side-view")) return;
     var brief = readBrief();
     var offer = readOffer();
     var result = state.result;
@@ -210,6 +285,7 @@
   }
 
   function setSideView(which) {
+    if (!el("tab-creator")) return;
     state.sideView = which;
     el("tab-creator").classList.toggle("is-active", which === "creator");
     el("tab-brand").classList.toggle("is-active", which === "brand");
@@ -225,6 +301,7 @@
   }
 
   function renderChecklist(check) {
+    if (!el("checklist-wrap") || !check) return;
     el("checklist-wrap").hidden = false;
     el("checklist").innerHTML = check.items.map(function (item) {
       var meta = statusMeta(item.status);
@@ -236,6 +313,7 @@
 
   function renderPaths(brief, offer, check, result) {
     var panel = el("path-panel");
+    if (!panel || !brief || !offer || !check || !result) return;
     var paths = core.suggestPaths(brief, offer, check, result);
     if (!paths.length) {
       panel.hidden = true;
@@ -252,6 +330,8 @@
 
   function renderResult(result, attemptsUsed, totalAttemptsUsed) {
     var box = el("arbiter-result");
+    if (!box || !result) return;
+    if (el("arbiter-empty")) el("arbiter-empty").hidden = true;
     box.hidden = false;
     box.className = "arbiter arbiter-" + result.outcome;
 
@@ -284,7 +364,11 @@
         "<p>" + esc(result.reason) + " Load a sample or enter both private figures, then run again.</p>";
     }
 
-    if (attemptsUsed || totalAttemptsUsed) {
+    if ((attemptsUsed || totalAttemptsUsed) && el("attempt-note")) {
+      state.attemptNote =
+        "Runs on these exact terms: " + (attemptsUsed || 0) + " of " + core.MAX_ATTEMPTS_PER_TERMS +
+        ". Total for this pair: " + (totalAttemptsUsed || 0) + " of " + core.MAX_TOTAL_ATTEMPTS +
+        ". Changing terms does not reset the pair budget.";
       el("attempt-note").textContent =
         "Runs on these exact terms: " + (attemptsUsed || 0) + " of " + core.MAX_ATTEMPTS_PER_TERMS +
         ". Total for this pair: " + (totalAttemptsUsed || 0) + " of " + core.MAX_TOTAL_ATTEMPTS +
@@ -294,9 +378,11 @@
 
   function renderSheet(sheet) {
     var card = el("deal-sheet-card");
+    if (!card) return;
+    if (el("sheet-empty")) el("sheet-empty").hidden = !!sheet;
     if (!sheet) {
       card.hidden = true;
-      el("deal-sheet").innerHTML = "";
+      if (el("deal-sheet")) el("deal-sheet").innerHTML = "";
       return;
     }
     card.hidden = false;
@@ -389,6 +475,9 @@
     });
     state.negotiation = run.state;
     state.result = run.result;
+    state.checklist = run.checklist;
+    state.lastBrief = brief;
+    state.lastOffer = offer;
 
     renderChecklist(run.checklist);
     if (run.checklist.blocked) {
@@ -433,6 +522,8 @@
 
     renderSheet(state.sheet);
     renderSideView();
+    if (el("checks-next")) el("checks-next").hidden = false;
+    saveStore();
   }
 
   function decide(decision, actor) {
@@ -444,11 +535,29 @@
       state.sheet.version + ", fingerprint " + state.sheet.fingerprint +
       ". Sheet status: " + state.sheet.status + ".");
     renderSheet(state.sheet);
+    saveStore();
   }
 
-  function setField(id, value) { el(id).value = value; }
+  function setField(id, value) {
+    storedFields[id] = value;
+    if (el(id)) el(id).value = value;
+  }
+  function setCheck(id, value) {
+    storedFields[id] = value;
+    if (el(id)) el(id).checked = value;
+  }
 
   function loadSample(kind) {
+    /* A sample is a fresh demo run, so judges always get the full flow. */
+    state.negotiation = core.createNegotiationState();
+    state.audit = [];
+    state.result = null;
+    state.sheet = null;
+    state.sheetVersion = 0;
+    state.lastSheetFingerprint = null;
+    state.mandates = null;
+    state.mandateCommitments = null;
+    state.checklist = null;
     /* Disclosed demo figures. Real mandates are typed by each side. */
     setField("brief-title", "Five product clips for a skincare launch");
     setField("brief-count", 5);
@@ -458,11 +567,11 @@
     setField("brief-revisions", 1);
     setField("brief-usage-days", 30);
     setField("brief-usage-type", "Paid social");
-    el("brief-captions").checked = true;
+    setCheck("brief-captions", true);
     setField("brief-exclusivity", 14);
     setField("brief-feedback", 2);
-    el("brief-source-files").checked = true;
-    el("brief-cancellation").checked = true;
+    setCheck("brief-source-files", true);
+    setCheck("brief-cancellation", true);
 
     setField("offer-name", "Sample creator");
     setField("offer-service", "Short product clips with captions");
@@ -472,10 +581,10 @@
     setField("offer-revisions", 1);
     setField("offer-usage-days", 30);
     setField("offer-usage-type", "Paid social");
-    el("offer-captions").checked = true;
+    setCheck("offer-captions", true);
     setField("offer-exclusivity", 14);
     setField("offer-feedback", 2);
-    el("offer-source-files").checked = true;
+    setCheck("offer-source-files", true);
     setField("offer-cancellation", "Either side may cancel before work starts. Completed milestones stay payable.");
 
     if (kind === "deal") {
@@ -494,13 +603,13 @@
       setField("offer-revisions", "");
       setField("offer-exclusivity", "");
       setField("offer-feedback", "");
-      el("offer-source-files").checked = false;
+      setCheck("offer-source-files", false);
       setField("offer-cancellation", "");
       log("sample", "Missing terms sample loaded. Usage rights and revisions are unstated.");
     }
     renderSideView();
     runNegotiation();
-    el("run-heading").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (el("run-heading")) el("run-heading").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function resetRun() {
@@ -512,45 +621,90 @@
     state.lastSheetFingerprint = null;
     state.mandates = null;
     state.mandateCommitments = null;
-    el("buyer-max").value = "";
-    el("seller-min").value = "";
-    el("buyer-mandate-status").textContent =
-      "On run, the figure is locked in memory, cleared from this field, and replaced by a salted commitment.";
-    el("seller-mandate-status").textContent =
-      "On run, the figure is locked in memory, cleared from this field, and replaced by a salted commitment.";
-    el("checklist-wrap").hidden = true;
-    el("arbiter-result").hidden = true;
-    el("path-panel").hidden = true;
-    el("attempt-note").textContent =
+    state.checklist = null;
+    state.lastBrief = null;
+    state.lastOffer = null;
+    state.attemptNote = "";
+    storedFields = {};
+    try { sessionStorage.removeItem(STORE_KEY); } catch (e) {}
+    if (el("buyer-max")) el("buyer-max").value = "";
+    if (el("seller-min")) el("seller-min").value = "";
+    if (el("checklist-wrap")) el("checklist-wrap").hidden = true;
+    if (el("arbiter-result")) el("arbiter-result").hidden = true;
+    if (el("arbiter-empty")) el("arbiter-empty").hidden = false;
+    if (el("path-panel")) el("path-panel").hidden = true;
+    if (el("checks-next")) el("checks-next").hidden = true;
+    if (el("attempt-note")) el("attempt-note").textContent =
       "At most 3 runs on identical terms and 6 total for this pair. Changing terms does not reset the budget.";
     renderSheet(null);
     renderAudit();
     renderSideView();
   }
 
-  el("preset-deal").addEventListener("click", function () { loadSample("deal"); });
-  el("preset-no-deal").addEventListener("click", function () { loadSample("no-deal"); });
-  el("preset-missing").addEventListener("click", function () { loadSample("missing"); });
-  el("run-negotiation").addEventListener("click", runNegotiation);
-  el("reset-run").addEventListener("click", resetRun);
-  el("approve-brand").addEventListener("click", function () { decide("approved", "brand"); });
-  el("approve-creator").addEventListener("click", function () { decide("approved", "creator"); });
-  el("reject-brand").addEventListener("click", function () { decide("rejected", "brand"); });
-  el("reject-creator").addEventListener("click", function () { decide("rejected", "creator"); });
-  el("tab-creator").addEventListener("click", function () { setSideView("creator"); });
-  el("tab-brand").addEventListener("click", function () { setSideView("brand"); });
+  on("preset-deal", "click", function () { loadSample("deal"); });
+  on("preset-no-deal", "click", function () { loadSample("no-deal"); });
+  on("preset-missing", "click", function () { loadSample("missing"); });
+  on("run-negotiation", "click", runNegotiation);
+  on("reset-run", "click", resetRun);
+  on("approve-brand", "click", function () { decide("approved", "brand"); });
+  on("approve-creator", "click", function () { decide("approved", "creator"); });
+  on("reject-brand", "click", function () { decide("rejected", "brand"); });
+  on("reject-creator", "click", function () { decide("rejected", "creator"); });
+  on("tab-creator", "click", function () { setSideView("creator"); });
+  on("tab-brand", "click", function () { setSideView("brand"); });
 
-  ["brief-title", "brief-count", "brief-deliverable", "brief-format", "brief-deadline",
-   "brief-revisions", "brief-usage-days", "brief-usage-type", "brief-captions",
-   "brief-exclusivity", "brief-feedback", "brief-source-files", "brief-cancellation",
-   "offer-name", "offer-service", "offer-count", "offer-format", "offer-delivery",
-   "offer-revisions", "offer-usage-days", "offer-usage-type", "offer-captions",
-   "offer-exclusivity", "offer-feedback", "offer-source-files", "offer-cancellation"
-  ].forEach(function (id) {
-    el(id).addEventListener("input", renderSideView);
-    el(id).addEventListener("change", renderSideView);
+  loadStore();
+  PUBLIC_FIELD_IDS.forEach(function (id) {
+    var node = el(id);
+    if (node && id in storedFields) {
+      if (node.type === "checkbox") node.checked = storedFields[id] === true;
+      else node.value = storedFields[id];
+    }
+    if (node) {
+      node.addEventListener("input", function () { saveStore(); renderSideView(); });
+      node.addEventListener("change", function () { saveStore(); renderSideView(); });
+    }
   });
+  /* Typed mandates enter the tab session only, masked fields stay masked. */
+  [["buyer-max", "buyerMax"], ["seller-min", "sellerMin"]].forEach(function (pair) {
+    var node = el(pair[0]);
+    if (!node) return;
+    node.addEventListener("input", function () {
+      var value = parseFloat(node.value);
+      state.mandates = state.mandates || { buyerMax: null, sellerMin: null, currency: "NGN" };
+      state.mandates[pair[1]] = isFinite(value) && value > 0 ? value : null;
+      state.mandateCommitments = null;
+      saveStore();
+    });
+  });
+  if (state.mandates && state.mandates.buyerMax && el("buyer-mandate-status")) {
+    el("buyer-mandate-status").textContent = state.mandateCommitments
+      ? "Brand mandate locked. Commitment " + state.mandateCommitments.brand + ". The figure is sealed in this tab session."
+      : "Brand figure saved sealed in this tab session. It locks with a salted commitment when you run checks.";
+  }
+  if (state.mandates && state.mandates.sellerMin && el("seller-mandate-status")) {
+    el("seller-mandate-status").textContent = state.mandateCommitments
+      ? "Creator mandate locked. Commitment " + state.mandateCommitments.creator + ". The figure is sealed in this tab session."
+      : "Creator figure saved sealed in this tab session. It locks with a salted commitment when you run checks.";
+  }
 
   renderAudit();
   renderSideView();
+  if (state.checklist) renderChecklist(state.checklist);
+  if (state.result) {
+    renderResult(state.result);
+    renderPaths(state.lastBrief, state.lastOffer, state.checklist, state.result);
+    if (el("checks-next")) el("checks-next").hidden = false;
+  }
+  if (state.attemptNote && el("attempt-note")) el("attempt-note").textContent = state.attemptNote;
+  renderSheet(state.sheet);
+
+  /* Sample links from Home and the menu land here and run once. */
+  try {
+    var sample = new URLSearchParams(window.location.search).get("sample");
+    if (sample && el("run-negotiation")) {
+      window.history.replaceState(null, "", window.location.pathname);
+      loadSample(sample === "no-deal" || sample === "missing" ? sample : "deal");
+    }
+  } catch (e) { /* no sample requested */ }
 })();

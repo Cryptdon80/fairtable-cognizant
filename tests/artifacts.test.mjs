@@ -15,7 +15,10 @@ const network = readJson("fairtable.network.json");
 const creator = readJson("creator.network.json");
 const links = readJson("links.json");
 const wellKnown = readJson(".well-known/agent-manifest.json");
-const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const PAGES = ["index.html","brief.html","offer.html","checks.html","arbiter.html","deal-sheet.html","audit.html","trust.html","conformance.html"];
+const pageHtml = Object.fromEntries(PAGES.map((name) => [name, readFileSync(new URL("../" + name, import.meta.url), "utf8")]));
+const indexHtml = PAGES.map((name) => pageHtml[name]).join("\n");
+const stylesCss = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 const conformanceJs = readFileSync(new URL("../conformance.js", import.meta.url), "utf8");
 
 test("artifacts: manifest names front_man and publishes every artifact", () => {
@@ -129,7 +132,7 @@ test("conformance: broken artifacts fail honestly instead of passing", () => {
 
 test("ui: conformance panel, peer consent dialog and sample ids are present", () => {
   for (const id of [
-    "preset-deal", "preset-no-deal", "preset-missing", "run-negotiation",
+    "run-negotiation",
     "conformance", "run-conformance", "conformance-list", "conformance-summary",
     "connect-creator-peer", "peer-consent-dialog", "peer-consent-approve",
     "peer-consent-decline", "byok-key", "byok-save", "byok-clear",
@@ -145,6 +148,26 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
   assert.ok(!indexHtml.includes('id="research"'), "no research section on the website");
   assert.ok(!indexHtml.includes("Research questions"), "research stays internal, not on the website");
   assert.ok(indexHtml.includes("FairTable Trust Protocol"));
+  assert.ok(indexHtml.includes("checks.html?sample=deal"), "sample deal link runs on Checks page");
   assert.ok(indexHtml.includes("One approval is not a deal"));
+  assert.ok(!indexHtml.includes('class="menu-num"'), "menu uses arrows, not numbers");
+  for (const name of PAGES) {
+    assert.equal((pageHtml[name].match(/class="menu-arrow"/g) || []).length, 9, name + " menu has Home plus 8 own pages, small arrows not numbers");
+    assert.ok(pageHtml[name].includes('href="brief.html"'), name + " links Brief page");
+    assert.ok(pageHtml[name].includes('href="conformance.html"'), name + " links Conformance page");
+    assert.ok(!pageHtml[name].includes('href="#brief"'), name + " no one page anchors");
+  }
+  assert.ok(pageHtml["index.html"].includes("Fair creator deals"), "home keeps hero");
+  assert.ok(!pageHtml["index.html"].includes('id="brief"'), "brief is its own page, not on home");
+  assert.ok(pageHtml["brief.html"].includes('id="brief"'));
+  assert.ok(pageHtml["offer.html"].includes('id="offer"'));
+  assert.ok(pageHtml["checks.html"].includes('id="run-negotiation"'));
+  assert.ok(pageHtml["arbiter.html"].includes('id="arbiter-result"'));
+  assert.ok(pageHtml["deal-sheet.html"].includes('id="deal-sheet-card"'));
+  assert.ok(pageHtml["audit.html"].includes('id="audit-list"'));
+  assert.ok(pageHtml["trust.html"].includes('id="trust"'));
+  assert.ok(pageHtml["conformance.html"].includes('id="conformance"'));
+  assert.ok(stylesCss.includes("font-size:clamp(16px,5vw,27px)"), "menu words stay inside half the page");
+  assert.ok(stylesCss.includes(".menu-nav a span{max-width:calc(50vw - 24px)}"), "menu word width capped at half page");
   assert.ok(!indexHtml.includes("\u2014"), "no em dash in the page");
 });

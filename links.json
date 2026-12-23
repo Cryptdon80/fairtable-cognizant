@@ -46,7 +46,7 @@
     },
     {
       "rel": "conformance",
-      "href": "index.html#conformance",
+      "href": "conformance.html",
       "type": "text/html",
       "title": "Local conformance panel"
     }

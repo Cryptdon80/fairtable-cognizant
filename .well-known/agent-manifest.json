@@ -34,7 +34,7 @@
     "links": "links.json",
     "well_known_manifest": ".well-known/agent-manifest.json",
     "llms": "llms.txt",
-    "conformance_panel": "index.html#conformance"
+    "conformance_panel": "conformance.html"
   },
   "peer_policy": {
     "default": "deny",
@@ -81,7 +81,7 @@
     "note": "Judges can run the disclosed sample deal, a no deal and missing terms with no key and no sign in. Price is deterministic code."
   },
   "conformance": {
-    "local_panel": "index.html#conformance",
+    "local_panel": "conformance.html",
     "local_checks": [
       "manifest parses and names front_man",
       "resolved network graph references resolve",

@@ -65,11 +65,11 @@
   }
 
   document.querySelectorAll(".js-sample-deal").forEach(function (cta) {
-    cta.addEventListener("click", function () {
+    cta.addEventListener("click", function (event) {
       if (isOpen()) setOpen(false);
       if (signinDialog && signinDialog.open) signinDialog.close();
       var preset = document.getElementById("preset-deal");
-      if (preset) preset.click();
+      if (preset) { event.preventDefault(); preset.click(); }
     });
   });
 })();

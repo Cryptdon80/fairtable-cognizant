@@ -14,7 +14,7 @@ A plain listing page cannot fix this. The fix needs both sides represented, term
 
 1. The brand enters a brief. Five clips, vertical format, captions, delivery in three days, one revision round, 30 days of paid social usage.
 2. The brand sets a private maximum budget. On run it locks in memory, clears from the field, and leaves only a salted SHA-256 commitment. It is never rendered in the creator view, the deal sheet, or the audit trail.
-3. The creator offer carries its public terms and a private minimum. In this prototype both sides are simulated on one page so the boundary can be inspected. In the live version the creator minimum stays on the creator own site, behind the creator own action.
+3. The creator offer carries its public terms and a private minimum. In this prototype both sides are simulated across the Brief and Offer pages in one browser tab session so the boundary can be inspected. Private figures stay in that tab session only and clear when the tab closes or the run is reset. In the live version the creator minimum stays on the creator own site, behind the creator own action.
 4. The evidence and terms checklist runs first. Deliverables, format, captions, deadline, revisions, usage, exclusivity, source files, feedback window, cancellation terms and milestones are checked. Missing or mismatched required terms block the deal before price is considered. A link alone is labelled linked, not verified. Verified needs HTTPS source type, ownership check and check date. Sample links are never verified.
 5. The arbiter is deterministic code in `core.js`. A language model may coordinate and explain. It does not set the price. If the private mandates overlap, equal surplus splitting and coarse banding return one fair offer strictly inside both limits where possible. If they do not overlap, it returns no deal and a path to deal panel suggests scope or rights trades without revealing the gap.
 6. Identical terms can be run at most three times, and the same brand and creator pair gets six total runs across term changes. Changing terms does not reset the probing budget.
@@ -61,7 +61,7 @@ The tests cover a deal inside both mandates, determinism, equal mandates, no dea
 
 ## Files
 
-- `index.html` is the mobile first interface. Inline SVG icons only, plus `logo.svg` as the brand mark and favicon.
+- Own pages, mobile first: `index.html` home, then `brief.html`, `offer.html`, `checks.html`, `arbiter.html`, `deal-sheet.html`, `audit.html`, `trust.html` and `conformance.html`. One deal is carried page to page in tab session storage. Inline SVG icons only, plus `logo.svg` as the brand mark and favicon.
 - `styles.css` is the styling. No framework. One main accent (deep green) with gold reserved for the mechanism highlight and the deal slip.
 - `logo.svg` is the original FairTable mark: a rounded gradient tile with a level table, two pans and a gold spark at the fair offer point.
 - `app.js` wires the interface to the core. Private mandates are read at run time and never rendered elsewhere.
