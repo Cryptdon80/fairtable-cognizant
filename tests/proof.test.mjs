@@ -34,3 +34,14 @@ test("menu stays words with small arrows, unchanged count", () => {
   assert.equal((html.match(/class="menu-arrow"/g) || []).length, 13);
   assert.ok(!html.includes('class="menu-num"'), "menu uses arrows, not numbers");
 });
+
+test("menu button shows X when open and hamburger when closed", () => {
+  assert.match(html, /id="menu-button" aria-expanded="false"[^>]*aria-label="Open menu"/);
+  assert.match(html, /class="menu-icon-open"/);
+  assert.match(html, /class="menu-icon-close"/);
+  assert.match(css, /\.menu-button\[aria-expanded="true"\] \.menu-icon-open\{display:none\}/);
+  assert.match(css, /\.menu-button\[aria-expanded="true"\] \.menu-icon-close\{display:block\}/);
+  const menuJs = readFileSync(new URL("../menu.js", import.meta.url), "utf8");
+  assert.match(menuJs, /aria-label", open \? "Close menu" : "Open menu"/);
+  assert.match(menuJs, /event\.key === "Escape"/);
+});

@@ -45,8 +45,8 @@ svg{width:1.1em;height:1.1em;vertical-align:-.18em}
 .menu-button{display:none;width:38px;height:38px;flex:none;border:1.5px solid var(--ink);border-radius:50%;background:transparent;align-items:center;justify-content:center}
 .menu-button svg{width:17px;height:17px}
 .menu-icon-close{display:none}
-body.menu-open .menu-icon-open{display:none}
-body.menu-open .menu-icon-close{display:block}
+body.menu-open .menu-icon-open,.menu-button[aria-expanded="true"] .menu-icon-open{display:none}
+body.menu-open .menu-icon-close,.menu-button[aria-expanded="true"] .menu-icon-close{display:block}
 .menu-panel{position:fixed;inset:0;z-index:49;background:var(--ink);color:var(--bone);padding:110px clamp(20px,6vw,56px) 40px}
 .menu-panel[hidden]{display:none}
 .menu-nav{display:flex;flex-direction:column}

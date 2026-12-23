@@ -40,6 +40,10 @@
     });
   });
 
+  panel.addEventListener("click", function (event) {
+    if (event.target === panel && isOpen()) setOpen(false);
+  });
+
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && isOpen()) {
       setOpen(false);
