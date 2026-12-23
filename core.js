@@ -96,41 +96,51 @@
       0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
       0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
     ];
-    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-    var bytes = unescape(encodeURIComponent(String(input)));
-    var bitLength = bytes.length * 8;
-    bytes += "\x80";
-    while (bytes.length % 64 !== 56) bytes += "\x00";
-    for (var i = 7; i >= 0; i -= 1) {
-      bytes += String.fromCharCode(Math.floor(bitLength / Math.pow(2, i * 8)) % 256);
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var text = String(input);
+    var raw;
+    if (typeof TextEncoder !== "undefined") {
+      raw = new TextEncoder().encode(text);
+    } else {
+      var encoded = unescape(encodeURIComponent(text));
+      raw = new Uint8Array(encoded.length);
+      for (var e = 0; e < encoded.length; e += 1) raw[e] = encoded.charCodeAt(e);
     }
-    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
-    for (var block = 0; block < bytes.length; block += 64) {
-      var w = [];
-      for (var t = 0; t < 64; t += 1) {
-        if (t < 16) {
-          var j = block + t * 4;
-          w[t] = (bytes.charCodeAt(j) << 24) | (bytes.charCodeAt(j + 1) << 16) |
-            (bytes.charCodeAt(j + 2) << 8) | bytes.charCodeAt(j + 3);
-        } else {
-          var s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
-          var s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
-          w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
-        }
+    var paddedLength = Math.ceil((raw.length + 9) / 64) * 64;
+    var bytes = new Uint8Array(paddedLength);
+    bytes.set(raw);
+    bytes[raw.length] = 0x80;
+    var view = new DataView(bytes.buffer);
+    view.setUint32(paddedLength - 4, raw.length * 8);
+    view.setUint32(paddedLength - 8, Math.floor(raw.length / 536870912));
+    var w = new Int32Array(64);
+    for (var block = 0; block < paddedLength; block += 64) {
+      for (var t = 0; t < 16; t += 1) w[t] = view.getInt32(block + t * 4);
+      for (var u = 16; u < 64; u += 1) {
+        var x = w[u - 15], y = w[u - 2];
+        var s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        var s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[u] = (w[u - 16] + s0 + w[u - 7] + s1) | 0;
       }
-      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      var a = H[0], b = H[1], c = H[2], d = H[3];
+      var f = H[4], g = H[5], h = H[6], i2 = H[7];
       for (var r = 0; r < 64; r += 1) {
-        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-        var ch = (e & f) ^ (~e & g);
-        var temp1 = (h + S1 + ch + K[r] + w[r]) | 0;
-        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-        var maj = (a & b) ^ (a & c) ^ (b & c);
-        var temp2 = (S0 + maj) | 0;
-        h = g; g = f; f = e; e = (d + temp1) | 0;
+        var sum1 = ((f >>> 6) | (f << 26)) ^ ((f >>> 11) | (f << 21)) ^
+          ((f >>> 25) | (f << 7));
+        var choice = (f & g) ^ (~f & h);
+        var temp1 = (i2 + sum1 + choice + K[r] + w[r]) | 0;
+        var sum0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^
+          ((a >>> 22) | (a << 10));
+        var majority = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (sum0 + majority) | 0;
+        i2 = h; h = g; g = f; f = (d + temp1) | 0;
         d = c; c = b; b = a; a = (temp1 + temp2) | 0;
       }
-      H = [(H[0] + a) | 0, (H[1] + b) | 0, (H[2] + c) | 0, (H[3] + d) | 0,
-        (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0;
+      H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + f) | 0; H[5] = (H[5] + g) | 0;
+      H[6] = (H[6] + h) | 0; H[7] = (H[7] + i2) | 0;
     }
     return H.map(function (word) {
       return ("00000000" + (word >>> 0).toString(16)).slice(-8);
@@ -2590,6 +2600,8 @@
     var fingerprint = normalizeFingerprint(envelope.publicKeyFingerprint);
     add("Fingerprint shape", !envelope.publicKeyFingerprint || !!fingerprint,
       "Stated public key fingerprint, when present, is 64 hex characters. It is recomputed in the browser, never trusted as stated.");
+    add("Key id", !envelope.kid || normalizeFingerprint(envelope.kid) === fingerprint,
+      "The kid, when present, is the public key fingerprint and matches the JWKS kid. It is recomputed, never trusted as stated.");
     add("No private mandate keys", PRIVATE_KEYS.every(function (key) {
       return JSON.stringify(envelope).indexOf('"' + key + '"') === -1;
     }), "Envelope carries no private mandate field at any depth.");
@@ -2599,8 +2611,516 @@
         algorithm: envelope.algorithm, signature: envelope.signature,
         signatureBytes: signatureBytes, publicKey: envelope.publicKey,
         publicKeyDerBytes: derBytes, publicKeyFingerprint: fingerprint,
+        kid: normalizeFingerprint(envelope.kid),
         keySource: cleanText(envelope.keySource) || null } : null };
   }
+
+  /* Fourth Arena review fixes: payment rail attestation prepared, not
+     settled, a verification bundle for the independent verifier, JWKS
+     shape checks, and property based fuzzing over generated deal configs.
+     Prepared means the instruction is bound to the approved sheet and
+     ready to hand to a payment rail outside FairTable. It never means
+     money moved. No account number is collected or carried here. */
+  var PAYMENT_RAILS = {
+    "bank-transfer": { name: "Bank transfer with memo",
+      memoField: "transfer_id",
+      instruction: "The payer makes the bank transfer outside FairTable and puts the transfer_id in the transfer memo or narration field, exactly as shown." },
+    "mobile-money": { name: "Mobile money with memo",
+      memoField: "transfer_id",
+      instruction: "The payer sends mobile money outside FairTable and puts the transfer_id in the payment memo or reference field, exactly as shown." },
+    "payment-link": { name: "Payment link with memo",
+      memoField: "transfer_id",
+      instruction: "The payer pays through a payment link outside FairTable and puts the transfer_id in the memo, note or reference field, exactly as shown." }
+  };
+  function paymentTransferId(sheet) {
+    if (!isPlainObject(sheet) || !cleanText(sheet.fingerprint)) return null;
+    return "ft_" + sha256Hex(canonical({
+      sheetFingerprint: sheet.fingerprint, version: sheet.version,
+      price: sheet.price, currency: sheet.currency,
+      milestones: sheet.milestones })).slice(0, 24);
+  }
+  function paymentDeepLink(transferId) {
+    if (!/^ft_[0-9a-f]{24}$/.test(cleanText(transferId))) return null;
+    return "verify.html#payment-" + cleanText(transferId);
+  }
+  function parsePaymentDeepLink(value) {
+    var text = cleanText(value);
+    if (!text || /buyerMax|sellerMin|privateMandate|privateLimit|accountNumber/i.test(text)) return null;
+    var match = text.match(/(?:^|\/)verify\.html#payment(?:-(ft_[0-9a-f]{24}))?$/);
+    if (!match && text !== "#payment" && !/^#payment-ft_[0-9a-f]{24}$/.test(text)) return null;
+    var transferId = match && match[1] ? match[1]
+      : (text.indexOf("#payment-") !== -1 ? text.slice(text.indexOf("#payment-") + 9) : null);
+    return { page: "verify.html", anchor: transferId ? "payment-" + transferId : "payment",
+      transferId: transferId || null,
+      href: transferId ? paymentDeepLink(transferId) : "verify.html#payment" };
+  }
+  function buildPaymentAttestation(input) {
+    input = isPlainObject(input) ? input : {};
+    var sheet = isPlainObject(input.sheet) ? input.sheet : null;
+    if (!sheet || !verifyDealSheet(sheet)) {
+      return { ok: false, attestation: null,
+        reason: "A verified deal sheet is required before a payment attestation can be prepared." };
+    }
+    if (sheet.status !== "approved" ||
+        !sheet.approvals || sheet.approvals.brand.status !== "approved" ||
+        sheet.approvals.creator.status !== "approved" ||
+        sheet.approvals.brand.fingerprint !== sheet.fingerprint ||
+        sheet.approvals.creator.fingerprint !== sheet.fingerprint) {
+      return { ok: false, attestation: null,
+        reason: "Both people must approve the exact sheet fingerprint first. One approval is not a deal, so nothing is prepared for payment yet." };
+    }
+    var railId = cleanText(input.rail) || "bank-transfer";
+    var rail = PAYMENT_RAILS[railId];
+    if (!rail) {
+      return { ok: false, attestation: null,
+        reason: "Rail must be bank-transfer, mobile-money or payment-link. FairTable prepares the memo instruction only. It does not connect to a rail." };
+    }
+    var milestones = Array.isArray(sheet.milestones) ? sheet.milestones : [];
+    var total = milestones.reduce(function (sum, m) { return sum + (m.amount || 0); }, 0);
+    if (!milestones.length || total !== sheet.price) {
+      return { ok: false, attestation: null,
+        reason: "Milestone amounts must add up to the sheet price before a payment attestation can be prepared." };
+    }
+    var transferId = paymentTransferId(sheet);
+    var preparedAt = cleanText(input.preparedAt) || null;
+    var attestation = {
+      kind: "fairtable-payment-attestation-v1",
+      status: "prepared-not-settled",
+      settlementClaimed: false,
+      preparedAt: preparedAt,
+      expiresAt: cleanText(input.expiresAt) || null,
+      sheetFingerprint: sheet.fingerprint,
+      sheetVersion: sheet.version,
+      currency: sheet.currency,
+      totalAmount: sheet.price,
+      totalAmountMinor: Math.round(sheet.price * 100),
+      payerLabel: cleanText(sheet.brandBrief) || "Brand",
+      payeeLabel: cleanText(sheet.creatorName) || "Creator",
+      accountDetailsCollected: false,
+      rail: { id: railId, name: rail.name, memoField: rail.memoField,
+        instruction: rail.instruction },
+      transfer_id: transferId,
+      memo: "FairTable " + transferId + " sheet " + sheet.fingerprint,
+      deepLink: paymentDeepLink(transferId),
+      milestones: milestones.map(function (m, index) {
+        return { label: m.label, percent: m.percent, amount: m.amount,
+          amountMinor: Math.round(m.amount * 100), currency: sheet.currency,
+          status: "prepared-not-settled",
+          transfer_id: transferId + "-" + (index + 1),
+          memo: "FairTable " + transferId + "-" + (index + 1) +
+            " sheet " + sheet.fingerprint };
+      }),
+      note: "Prepared, not settled. FairTable has not initiated, received or confirmed any payment. Settlement can only be claimed from the payment rail record carrying this transfer_id in its memo field, checked outside FairTable."
+    };
+    attestation.attestationHash = sha256Hex(canonical(attestation));
+    return { ok: true, attestation: sanitizeForPublic(attestation) };
+  }
+  function verifyPaymentAttestation(attestation, context) {
+    context = isPlainObject(context) ? context : {};
+    var checks = [];
+    function add(name, ok, detail) { checks.push({ name: name, ok: ok === true, detail: detail }); }
+    if (!isPlainObject(attestation) ||
+        attestation.kind !== "fairtable-payment-attestation-v1") {
+      add("Attestation kind", false, "Not a FairTable payment attestation.");
+      return { ok: false, checks: checks };
+    }
+    var copy = {};
+    Object.keys(attestation).forEach(function (key) {
+      if (key !== "attestationHash") copy[key] = attestation[key];
+    });
+    var milestones = Array.isArray(attestation.milestones) ? attestation.milestones : [];
+    var total = milestones.reduce(function (sum, m) { return sum + ((m && m.amount) || 0); }, 0);
+    add("Attestation hash", sha256Hex(canonical(copy)) === attestation.attestationHash,
+      "Attestation contents match its SHA-256 hash. Editing any bound field breaks this check.");
+    add("Prepared, not settled", attestation.status === "prepared-not-settled" &&
+      attestation.settlementClaimed === false &&
+      milestones.every(function (m) { return m.status === "prepared-not-settled"; }),
+      "Status says prepared and no settlement is claimed, for the whole attestation and every milestone.");
+    add("Transfer id and memo", /^ft_[0-9a-f]{24}$/.test(cleanText(attestation.transfer_id)) &&
+      cleanText(attestation.memo).indexOf(attestation.transfer_id) !== -1 &&
+      !!attestation.rail && attestation.rail.memoField === "transfer_id" &&
+      milestones.every(function (m, index) {
+        return m.transfer_id === attestation.transfer_id + "-" + (index + 1) &&
+          cleanText(m.memo).indexOf(m.transfer_id) !== -1;
+      }),
+      "The memo carries the transfer_id, and each milestone memo carries its own transfer_id suffix.");
+    add("Deep link", attestation.deepLink === paymentDeepLink(attestation.transfer_id) &&
+      !!parsePaymentDeepLink(attestation.deepLink),
+      "Deep link names this transfer on the verify page payment section.");
+    add("Milestone total", milestones.length > 0 && total === attestation.totalAmount &&
+      attestation.totalAmountMinor === Math.round(attestation.totalAmount * 100),
+      "Milestone amounts add up to the attestation total, in major and minor units.");
+    add("No account details", attestation.accountDetailsCollected === false &&
+      !/accountNumber|bankAccount|iban|routingNumber|cardNumber/i.test(JSON.stringify(attestation)),
+      "No bank account, card or routing detail is collected or carried.");
+    add("No private mandate keys", PRIVATE_KEYS.every(function (key) {
+      return JSON.stringify(attestation).indexOf('"' + key + '"') === -1;
+    }), "Private mandate fields are absent.");
+    if (isPlainObject(context.sheet)) {
+      var sheet = context.sheet;
+      add("Sheet binding", verifyDealSheet(sheet) && sheet.status === "approved" &&
+        attestation.sheetFingerprint === sheet.fingerprint &&
+        attestation.totalAmount === sheet.price &&
+        attestation.currency === sheet.currency &&
+        attestation.transfer_id === paymentTransferId(sheet) &&
+        milestones.length === sheet.milestones.length &&
+        milestones.every(function (m, index) {
+          return m.amount === sheet.milestones[index].amount &&
+            m.percent === sheet.milestones[index].percent &&
+            m.label === sheet.milestones[index].label;
+        }),
+        "Attestation binds the approved sheet fingerprint, price, milestones and deterministic transfer_id.");
+    }
+    return { ok: checks.every(function (check) { return check.ok; }), checks: checks };
+  }
+  function validateJwks(jwks, expectedKid) {
+    var checks = [];
+    function add(name, ok, detail) { checks.push({ name: name, ok: ok === true, detail: detail }); }
+    var keys = isPlainObject(jwks) && Array.isArray(jwks.keys) ? jwks.keys : null;
+    add("JWKS shape", !!keys && keys.length > 0, "JWKS carries a non empty keys list.");
+    var key = keys && keys.length ? keys[0] : null;
+    add("Ed25519 key type", !!key && key.kty === "OKP" && key.crv === "Ed25519",
+      "Key type is OKP with curve Ed25519. Other key types are refused.");
+    add("Public key bytes", !!key && /^[A-Za-z0-9_-]{43}$/.test(cleanText(key.x)),
+      "The x value is the 32 byte raw Ed25519 public key, base64url without padding.");
+    add("Key id", !!key && /^[0-9a-f]{64}$/.test(cleanText(key.kid)),
+      "The kid is the SHA-256 fingerprint of the public key, so the pin and the kid are the same value.");
+    if (expectedKid) {
+      add("Expected kid", !!key && key.kid === normalizeFingerprint(expectedKid),
+        "JWKS kid matches the fingerprint you expected.");
+    }
+    add("Use and algorithm", !!key && (!key.use || key.use === "sig") &&
+      (!key.alg || key.alg === "EdDSA"),
+      "Key use is signature and algorithm is EdDSA, when stated.");
+    add("No private material", !!key && !key.d && !key.p && !key.q,
+      "JWKS carries public material only.");
+    return { ok: checks.every(function (check) { return check.ok; }),
+      checks: checks, kid: key ? cleanText(key.kid) || null : null };
+  }
+  function buildVerificationBundle(input) {
+    input = isPlainObject(input) ? input : {};
+    var bundle = sanitizeForPublic({
+      kind: "fairtable-verification-bundle-v1",
+      receipt: input.receipt || null,
+      signedManifest: input.signedManifest || null,
+      paymentAttestation: input.paymentAttestation || null,
+      publicKey: input.publicKey || null,
+      note: "Verify offline with the zero dependency verifier: node verifier/verify.mjs bundle.json. A pass proves integrity under the carried key and that the payment instruction is prepared. It does not prove signer identity without a pinned fingerprint, and it does not prove settlement."
+    });
+    bundle.bundleHash = sha256Hex(canonical(bundle));
+    return bundle;
+  }
+  function verifyVerificationBundle(bundle) {
+    var checks = [];
+    function add(name, ok, detail) { checks.push({ name: name, ok: ok === true, detail: detail }); }
+    if (!isPlainObject(bundle) || bundle.kind !== "fairtable-verification-bundle-v1") {
+      add("Bundle kind", false, "Not a FairTable verification bundle.");
+      return { ok: false, checks: checks };
+    }
+    var copy = {};
+    Object.keys(bundle).forEach(function (key) {
+      if (key !== "bundleHash") copy[key] = bundle[key];
+    });
+    add("Bundle hash", sha256Hex(canonical(copy)) === bundle.bundleHash,
+      "Bundle contents match its SHA-256 hash.");
+    var sheet = bundle.receipt && bundle.receipt.sheet;
+    if (bundle.receipt) {
+      add("Receipt", verifyReceipt(bundle.receipt).ok,
+        "Receipt hash, sheet fingerprint and audit chain verify.");
+    }
+    if (bundle.signedManifest && bundle.signedManifest.manifest) {
+      add("Manifest binding", !!sheet &&
+        bundle.signedManifest.manifest.sheetFingerprint === sheet.fingerprint,
+        "Signed manifest binds the same sheet fingerprint as the receipt. Signature verification itself runs in the browser or the independent verifier.");
+    }
+    if (bundle.paymentAttestation) {
+      add("Payment attestation prepared",
+        verifyPaymentAttestation(bundle.paymentAttestation, { sheet: sheet }).ok,
+        "Payment attestation is prepared, not settled, and binds the receipt sheet.");
+    }
+    if (bundle.publicKey && bundle.publicKey.jwks) {
+      add("JWKS", validateJwks(bundle.publicKey.jwks,
+        bundle.signedManifest && bundle.signedManifest.publicKeyFingerprint).ok,
+        "JWKS key id matches the signed manifest fingerprint.");
+    }
+    add("No private mandate keys", PRIVATE_KEYS.every(function (key) {
+      return JSON.stringify(bundle).indexOf('"' + key + '"') === -1;
+    }), "Private mandate fields are absent from the whole bundle.");
+    return { ok: checks.every(function (check) { return check.ok; }), checks: checks };
+  }
+
+  /* Property based fuzzing. Each config is generated from the seed and
+     its own index, so any failure reproduces from seed plus index alone
+     and runs can be chunked. Generated mandates are sample figures and
+     are never written into the report. Passing 10,000 generated configs
+     is evidence about those configs, not a proof about every input. */
+  function fuzzRand(seed, index) {
+    var state = (seed ^ Math.imul(index + 1, 2654435761)) >>> 0;
+    return function () {
+      state = (state + 0x6D2B79F5) >>> 0;
+      var t = state;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function fuzzConfig(seed, index) {
+    var rand = fuzzRand(seed, index);
+    function pick(list) { return list[Math.floor(rand() * list.length)]; }
+    function int(min, max) { return min + Math.floor(rand() * (max - min + 1)); }
+    var mode = index % 10;
+    var format = pick(["Vertical 9:16", "Landscape 16:9", "Square 1:1"]);
+    var usageType = pick(["Paid social", "Organic social", "Website and ads"]);
+    var deliverables = int(1, 12);
+    var deadline = int(1, 14);
+    var revisions = int(0, 4);
+    var usageDays = pick([7, 14, 30, 60, 90]);
+    var exclusivity = pick([0, 7, 14, 30]);
+    var brief = { title: "Fuzz brief " + index, deliverableCount: deliverables,
+      deliverable: pick(["short product clips", "product photos", "launch posters"]),
+      format: format, captions: rand() < 0.8, deadlineDays: deadline,
+      revisions: revisions, usageDays: usageDays, usageType: usageType,
+      exclusivityDays: exclusivity, sourceFilesRequired: rand() < 0.5,
+      feedbackDays: int(1, 5), cancellationRequired: true };
+    var splits = [[100], [40, 60], [30, 70], [25, 25, 50], [20, 30, 50],
+      [33, 33, 34], [10, 20, 30, 40], [50, 50]];
+    var split = mode === 6 ? pick([[33, 33, 34], [10, 20, 30, 40], [17, 29, 54]])
+      : pick(splits);
+    var offer = { creatorName: "Fuzz creator", service: "Fuzz service",
+      deliverableCount: deliverables + int(0, 2), format: format,
+      captions: true, deliveryDays: Math.max(1, deadline - int(0, 2)),
+      revisions: revisions + int(0, 2), usageDays: usageDays + pick([0, 0, 15]),
+      usageType: usageType, exclusivityDays: exclusivity + pick([0, 7]),
+      sourceFilesIncluded: true, feedbackDays: brief.feedbackDays + int(0, 2),
+      cancellationTerms: "Either side may cancel before work starts.",
+      milestones: split.map(function (percent, i) {
+        return { label: "Milestone " + (i + 1), percent: percent };
+      }),
+      evidence: mode === 7
+        ? [{ claim: "Forged verified claim", label: "verified",
+            url: "https://example.com/portfolio", sourceType: "sample",
+            ownership: "unverified" }]
+        : [{ claim: "Portfolio", label: "linked",
+            url: "https://example.com/portfolio", sourceType: "sample",
+            ownership: "unverified" }] };
+    if (mode === 3) { offer.usageDays = null; offer.cancellationTerms = ""; }
+    if (mode === 4) { offer.format = format === "Vertical 9:16" ? "Landscape 16:9" : "Vertical 9:16"; offer.deliveryDays = deadline + 3; }
+    if (mode === 8) { offer.deliveryDays = deadline; }
+    var sellerMin = int(20, 800) * 1000 + pick([0, 250, 500, 999]);
+    var buyerMax;
+    if (mode === 0) buyerMax = sellerMin;
+    else if (mode === 1) buyerMax = Math.max(1000, sellerMin - int(1, 200) * 1000);
+    else if (mode === 2) buyerMax = sellerMin + int(1, 9000);
+    else if (mode === 5) buyerMax = sellerMin + int(100, 900) * 1000;
+    else buyerMax = sellerMin + int(-150, 400) * 1000 + pick([0, 1, 4999, 5000]);
+    if (buyerMax <= 0) buyerMax = sellerMin + 5000;
+    return { brief: brief, offer: offer,
+      mandates: { buyerMax: buyerMax, sellerMin: sellerMin, currency: "NGN" },
+      mode: mode };
+  }
+  var FUZZ_PROPERTIES = [
+    { key: "arbiter-bounds", title: "Offer inside both mandates, or no deal" },
+    { key: "determinism", title: "Same config, same outcome twice" },
+    { key: "privacy", title: "No private mandate key or figure leaks" },
+    { key: "terms-gate", title: "Blocked terms never issue a sheet" },
+    { key: "milestone-sum", title: "Milestone amounts sum to the price" },
+    { key: "approval-binding", title: "Dual approval binds one fingerprint" },
+    { key: "audit-tamper", title: "Audit chain verifies, tamper breaks it" },
+    { key: "payment-prepared", title: "Payment prepared, memo bound, never settled" },
+    { key: "capability-attenuation", title: "Child grant never widens parent" }
+  ];
+  function runPropertyFuzz(options) {
+    options = isPlainObject(options) ? options : {};
+    var seed = isWholeNumber(options.seed, 1) ? options.seed : 20261224;
+    var configs = isWholeNumber(options.configs, 1)
+      ? Math.min(options.configs, 50000) : 10000;
+    var startIndex = isWholeNumber(options.startIndex, 0) ? options.startIndex : 0;
+    var rows = {};
+    FUZZ_PROPERTIES.forEach(function (property) {
+      rows[property.key] = { key: property.key, title: property.title,
+        cases: 0, passed: 0, failed: 0 };
+    });
+    var failures = [];
+    var outcomes = { deal: 0, "no-deal": 0, blocked: 0, invalid: 0 };
+    function record(key, index, ok, detail) {
+      var row = rows[key];
+      row.cases += 1;
+      if (ok) row.passed += 1;
+      else {
+        row.failed += 1;
+        if (failures.length < 5) failures.push({ index: index, property: key,
+          detail: detail, reproduce: "seed " + seed + ", config index " + index });
+      }
+    }
+    for (var n = 0; n < configs; n += 1) {
+      var index = startIndex + n;
+      var config = fuzzConfig(seed, index);
+      var brief = config.brief, offer = config.offer, mandates = config.mandates;
+      var check = checkTerms(brief, offer);
+      var result = arbitrate(mandates);
+      var outcome = check.blocked ? "blocked" : result.outcome;
+      if (outcomes[outcome] !== undefined) outcomes[outcome] += 1;
+
+      var boundsOk = mandates.buyerMax < mandates.sellerMin
+        ? result.outcome === "no-deal" && result.offer === null
+        : result.outcome === "deal" && result.offer >= mandates.sellerMin &&
+          result.offer <= mandates.buyerMax &&
+          (mandates.buyerMax === mandates.sellerMin ||
+            (result.offer > mandates.sellerMin && result.offer < mandates.buyerMax));
+      record("arbiter-bounds", index, boundsOk,
+        "Outcome " + result.outcome + " broke the mandate bounds rule.");
+
+      var again = arbitrate(mandates);
+      var checkAgain = checkTerms(brief, offer);
+      record("determinism", index,
+        result.outcome === again.outcome && result.offer === again.offer &&
+        check.blocked === checkAgain.blocked &&
+        check.blockers.length === checkAgain.blockers.length &&
+        check.items.length === checkAgain.items.length,
+        "Repeated run changed the outcome or checklist.");
+
+      var built = buildDealSheet(brief, offer, result, 1);
+      var sheet = built.ok ? built.sheet : null;
+      var publicText = JSON.stringify({ result: result,
+        creatorView: toCreatorView(brief, result),
+        brandView: toBrandView(offer, result), sheet: sheet });
+      var resultNumbers = [];
+      (function collect(value) {
+        if (typeof value === "number") resultNumbers.push(value);
+        else if (Array.isArray(value)) value.forEach(collect);
+        else if (isPlainObject(value)) Object.keys(value).forEach(function (k) { collect(value[k]); });
+      })(result);
+      var figureLeak = mandates.buyerMax !== mandates.sellerMin &&
+        resultNumbers.some(function (value) {
+          return value === mandates.buyerMax || value === mandates.sellerMin;
+        });
+      record("privacy", index,
+        PRIVATE_KEYS.every(function (key) {
+          return publicText.indexOf('"' + key + '"') === -1;
+        }) && !figureLeak && (result.outcome === "deal" || result.offer === null),
+        "Private mandate key or exact figure appeared in public output.");
+
+      record("terms-gate", index,
+        check.blocked ? !built.ok : (result.outcome !== "deal" || built.ok),
+        "Blocked terms issued a sheet, or a clear deal could not issue one.");
+
+      if (sheet) {
+        var milestoneTotal = sheet.milestones.reduce(function (sum, m) {
+          return sum + m.amount;
+        }, 0);
+        record("milestone-sum", index, milestoneTotal === sheet.price,
+          "Milestones did not sum to the sheet price.");
+
+        var oneSide = decideDealSheet(sheet, "approved", "brand");
+        var bothSides = oneSide.ok
+          ? decideDealSheet(oneSide.sheet, "approved", "creator") : { ok: false };
+        var rejected = index % 2 === 0
+          ? decideDealSheet(sheet, "rejected", "creator")
+          : { ok: true, sheet: { status: "rejected" } };
+        var tamperedSheet = JSON.parse(JSON.stringify(sheet));
+        tamperedSheet.price += 1;
+        record("approval-binding", index,
+          oneSide.ok && oneSide.sheet.status === "pending-approval" &&
+          bothSides.ok && bothSides.sheet.status === "approved" &&
+          bothSides.sheet.fingerprint === sheet.fingerprint &&
+          rejected.ok && rejected.sheet.status === "rejected" &&
+          !verifyDealSheet(tamperedSheet),
+          "Approval state or fingerprint binding broke.");
+      }
+
+      if (index % 5 === 0) {
+        var at = "2026-12-23T00:00:00.000Z";
+        var log = [];
+        log = appendAudit(log, { at: at, type: "terms", summary: "Terms checked for config " + index + "." });
+        log = appendAudit(log, { at: at, type: "arbiter", summary: "Outcome " + outcome + "." });
+        log = appendAudit(log, { at: at, type: "sheet", summary: sheet ? "Sheet " + sheet.fingerprint + "." : "No sheet issued." });
+        var tamper = tamperAuditCopy(log, 1);
+        record("audit-tamper", index,
+          tamper.originalVerification.ok && !tamper.verification.ok,
+          "Audit chain failed to verify, or tamper went undetected.");
+      }
+      if (index % 5 === 1 && sheet) {
+        var approvedSheet = decideDealSheet(
+          decideDealSheet(sheet, "approved", "brand").sheet,
+          "approved", "creator").sheet;
+        var prepared = buildPaymentAttestation({ sheet: approvedSheet,
+          rail: pickRail(index), preparedAt: "2026-12-23T00:00:00.000Z" });
+        var attestation = prepared.ok ? prepared.attestation : null;
+        var edited = attestation ? JSON.parse(JSON.stringify(attestation)) : null;
+        if (edited) edited.milestones[0].amount += 1;
+        record("payment-prepared", index, !!attestation &&
+          verifyPaymentAttestation(attestation, { sheet: approvedSheet }).ok &&
+          attestation.status === "prepared-not-settled" &&
+          attestation.settlementClaimed === false &&
+          attestation.memo.indexOf(attestation.transfer_id) !== -1 &&
+          !verifyPaymentAttestation(edited, { sheet: approvedSheet }).ok,
+          "Payment attestation was not prepared, bound and tamper evident.");
+      }
+      if (index % 5 === 2) {
+        var parent = capabilityClaims({ aud: "creator",
+          sub: "fuzz-deal-" + index, scopes: ["view:brief", "verify:audit"],
+          iat: 1000, ttlSeconds: 3600, jti: "fuzz-parent-" + index,
+          singleUse: index % 10 === 2 });
+        var child = attenuateCapability(parent, { scopes: ["view:brief"],
+          exp: parent.exp - 600, jti: "fuzz-child-" + index });
+        var widened = attenuateCapability(parent,
+          { scopes: ["view:brief", "approve:sheet"],
+            jti: "fuzz-wide-" + index });
+        record("capability-attenuation", index,
+          child.ok && child.claims.scopes.length === 1 &&
+          child.claims.exp <= parent.exp && !widened.ok,
+          "Child grant widened scope or expiry, or narrowing failed.");
+      }
+    }
+    function pickRail(index) {
+      return ["bank-transfer", "mobile-money", "payment-link"][index % 3];
+    }
+    var properties = FUZZ_PROPERTIES.map(function (property) { return rows[property.key]; });
+    var totalChecks = properties.reduce(function (sum, row) { return sum + row.cases; }, 0);
+    var totalPassed = properties.reduce(function (sum, row) { return sum + row.passed; }, 0);
+    var totalFailed = properties.reduce(function (sum, row) { return sum + row.failed; }, 0);
+    var report = { kind: "fairtable-property-fuzz-report-v1", seed: seed,
+      startIndex: startIndex, configs: configs, outcomes: outcomes,
+      properties: properties, totalChecks: totalChecks,
+      totalPassed: totalPassed, totalFailed: totalFailed, failures: failures,
+      reproduce: { browser: "Open verify.html#fuzz and run 10,000 configs with seed " + seed + ".",
+        node: "npm run fuzz", ci: ".github/workflows/fairtable.yml runs npm test and npm run fuzz and uploads the fuzz log and report." },
+      limits: "Generated configs only. Passing is evidence about these " + configs +
+        " configs and the named properties, not a proof about every input, not official conformance, and not a payment or settlement claim." };
+    report.reportHash = sha256Hex(canonical(report));
+    return sanitizeForPublic(report);
+  }
+  function verifyPropertyFuzzReport(report) {
+    var checks = [];
+    function add(name, ok, detail) { checks.push({ name: name, ok: ok === true, detail: detail }); }
+    if (!isPlainObject(report) || report.kind !== "fairtable-property-fuzz-report-v1") {
+      add("Report kind", false, "Not a FairTable property fuzz report.");
+      return { ok: false, checks: checks };
+    }
+    var copy = {};
+    Object.keys(report).forEach(function (key) {
+      if (key !== "reportHash") copy[key] = report[key];
+    });
+    var properties = Array.isArray(report.properties) ? report.properties : [];
+    add("Report hash", sha256Hex(canonical(copy)) === report.reportHash,
+      "Report contents match its SHA-256 hash.");
+    add("Counts add up",
+      properties.reduce(function (s, r) { return s + r.cases; }, 0) === report.totalChecks &&
+      properties.reduce(function (s, r) { return s + r.passed; }, 0) === report.totalPassed &&
+      properties.reduce(function (s, r) { return s + r.failed; }, 0) === report.totalFailed &&
+      report.totalPassed + report.totalFailed === report.totalChecks,
+      "Property cases, passes and failures add up to the totals.");
+    add("Outcome counts", isPlainObject(report.outcomes) &&
+      Object.keys(report.outcomes).reduce(function (s, k) {
+        return s + report.outcomes[k];
+      }, 0) === report.configs,
+      "Deal, no deal, blocked and invalid outcomes add up to the config count.");
+    add("No private mandate keys", PRIVATE_KEYS.every(function (key) {
+      return JSON.stringify(report).indexOf('"' + key + '"') === -1;
+    }), "Generated mandate figures are not written into the report.");
+    return { ok: checks.every(function (check) { return check.ok; }), checks: checks };
+  }
+
 
   function formatMoney(amount, currency) {
     if (!isPositiveNumber(amount)) return "Not set";
@@ -2686,6 +3206,18 @@
     parseCapabilityTokenInput: parseCapabilityTokenInput,
     signedManifestPayload: signedManifestPayload,
     normalizeFingerprint: normalizeFingerprint,
-    parseSignedManifestEnvelope: parseSignedManifestEnvelope
+    parseSignedManifestEnvelope: parseSignedManifestEnvelope,
+    PAYMENT_RAILS: PAYMENT_RAILS,
+    paymentTransferId: paymentTransferId,
+    paymentDeepLink: paymentDeepLink,
+    parsePaymentDeepLink: parsePaymentDeepLink,
+    buildPaymentAttestation: buildPaymentAttestation,
+    verifyPaymentAttestation: verifyPaymentAttestation,
+    validateJwks: validateJwks,
+    buildVerificationBundle: buildVerificationBundle,
+    verifyVerificationBundle: verifyVerificationBundle,
+    FUZZ_PROPERTIES: FUZZ_PROPERTIES,
+    runPropertyFuzz: runPropertyFuzz,
+    verifyPropertyFuzzReport: verifyPropertyFuzzReport
   };
 });

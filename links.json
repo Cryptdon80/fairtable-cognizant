@@ -1,6 +1,6 @@
 {
   "name": "FairTable",
-  "version": "0.2.0-prototype",
+  "version": "0.4.0-prototype",
   "links": [
     {
       "rel": "home",
@@ -91,6 +91,54 @@
       "href": "invariants.html#token-lifecycle",
       "type": "text/html",
       "title": "Capability token lifecycle and revocation"
+    },
+    {
+      "rel": "verify",
+      "href": "verify.html",
+      "type": "text/html",
+      "title": "Independent verifier, JWKS, payment attestation prepared not settled, and property fuzz"
+    },
+    {
+      "rel": "independent-verifier",
+      "href": "verifier/verify.mjs",
+      "type": "text/javascript",
+      "title": "Zero dependency independent verifier, Node standard library only"
+    },
+    {
+      "rel": "public-key",
+      "href": "api/public-key",
+      "type": "application/json",
+      "title": "Audit signing public key, fingerprint, kid and JWKS"
+    },
+    {
+      "rel": "jwks",
+      "href": ".well-known/jwks.json",
+      "type": "application/jwk-set+json",
+      "title": "JWKS for the audit signing key, kid is the key fingerprint"
+    },
+    {
+      "rel": "payment-attestation",
+      "href": "verify.html#payment",
+      "type": "text/html",
+      "title": "Payment rail attestation prepared, not settled, transfer_id memo"
+    },
+    {
+      "rel": "fuzz-report",
+      "href": "reports/fuzz-report.json",
+      "type": "application/json",
+      "title": "Property fuzz report, 10000 configs"
+    },
+    {
+      "rel": "fuzz-log",
+      "href": "reports/fuzz.log",
+      "type": "text/plain",
+      "title": "Property fuzz CI log"
+    },
+    {
+      "rel": "ci-workflow",
+      "href": ".github/workflows/fairtable.yml",
+      "type": "text/yaml",
+      "title": "CI workflow: tests, verifier self test, fuzz, log upload"
     }
   ]
 }

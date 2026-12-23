@@ -1,0 +1,96 @@
+{
+  "report": {
+    "kind": "fairtable-property-fuzz-report-v1",
+    "seed": 20261224,
+    "startIndex": 0,
+    "configs": 10000,
+    "outcomes": {
+      "deal": 5956,
+      "no-deal": 2044,
+      "blocked": 2000,
+      "invalid": 0
+    },
+    "properties": [
+      {
+        "key": "arbiter-bounds",
+        "title": "Offer inside both mandates, or no deal",
+        "cases": 10000,
+        "passed": 10000,
+        "failed": 0
+      },
+      {
+        "key": "determinism",
+        "title": "Same config, same outcome twice",
+        "cases": 10000,
+        "passed": 10000,
+        "failed": 0
+      },
+      {
+        "key": "privacy",
+        "title": "No private mandate key or figure leaks",
+        "cases": 10000,
+        "passed": 10000,
+        "failed": 0
+      },
+      {
+        "key": "terms-gate",
+        "title": "Blocked terms never issue a sheet",
+        "cases": 10000,
+        "passed": 10000,
+        "failed": 0
+      },
+      {
+        "key": "milestone-sum",
+        "title": "Milestone amounts sum to the price",
+        "cases": 5956,
+        "passed": 5956,
+        "failed": 0
+      },
+      {
+        "key": "approval-binding",
+        "title": "Dual approval binds one fingerprint",
+        "cases": 5956,
+        "passed": 5956,
+        "failed": 0
+      },
+      {
+        "key": "audit-tamper",
+        "title": "Audit chain verifies, tamper breaks it",
+        "cases": 2000,
+        "passed": 2000,
+        "failed": 0
+      },
+      {
+        "key": "payment-prepared",
+        "title": "Payment prepared, memo bound, never settled",
+        "cases": 743,
+        "passed": 743,
+        "failed": 0
+      },
+      {
+        "key": "capability-attenuation",
+        "title": "Child grant never widens parent",
+        "cases": 2000,
+        "passed": 2000,
+        "failed": 0
+      }
+    ],
+    "totalChecks": 56655,
+    "totalPassed": 56655,
+    "totalFailed": 0,
+    "failures": [],
+    "reproduce": {
+      "browser": "Open verify.html#fuzz and run 10,000 configs with seed 20261224.",
+      "node": "npm run fuzz",
+      "ci": ".github/workflows/fairtable.yml runs npm test and npm run fuzz and uploads the fuzz log and report."
+    },
+    "limits": "Generated configs only. Passing is evidence about these 10000 configs and the named properties, not a proof about every input, not official conformance, and not a payment or settlement claim.",
+    "reportHash": "a896856d31d62cfc7d6fdad55500fbd3c20310153f6ad05891f1c3bba81256a0"
+  },
+  "run": {
+    "startedAt": "2026-12-23T15:18:38.808Z",
+    "durationMs": 5091,
+    "node": "v24.22.1",
+    "command": "node scripts/fuzz.mjs --seed 20261224 --configs 10000"
+  }
+}

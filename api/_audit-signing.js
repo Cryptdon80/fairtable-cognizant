@@ -35,13 +35,24 @@ function fingerprint(publicKey) {
   const der = publicKey.export({ format: "der", type: "spki" });
   return crypto.createHash("sha256").update(der).digest("hex");
 }
+function publicKeyInfo() {
+  const pair = keyPair();
+  const kid = fingerprint(pair.publicKey);
+  const jwk = pair.publicKey.export({ format: "jwk" });
+  return { algorithm: "Ed25519", kid,
+    publicKey: publicKeyPem(pair.publicKey),
+    publicKeyFingerprint: kid, keySource: pair.keySource,
+    jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x,
+      kid, use: "sig", alg: "EdDSA" } };
+}
 function signManifest(manifest, canonicalJson) {
   const pair = keyPair();
   const payload = "fairtable-audit-manifest-v1\n" + canonicalJson(manifest);
   const signature = crypto.sign(null, Buffer.from(payload, "utf8"), pair.privateKey);
+  const info = publicKeyInfo();
   return { algorithm: "Ed25519", signature: signature.toString("base64url"),
-    publicKey: publicKeyPem(pair.publicKey),
-    publicKeyFingerprint: fingerprint(pair.publicKey),
+    kid: info.kid, publicKey: info.publicKey,
+    publicKeyFingerprint: info.publicKeyFingerprint,
     keySource: pair.keySource, signedPayload: payload };
 }
 function verifyManifestSignature(manifest, signature, publicKeyPemText, canonicalJson) {
@@ -59,4 +70,4 @@ function verifyManifestSignature(manifest, signature, publicKeyPemText, canonica
       detail: "Public key or signature could not be parsed." };
   }
 }
-module.exports = { signManifest, verifyManifestSignature };
+module.exports = { signManifest, verifyManifestSignature, publicKeyInfo };

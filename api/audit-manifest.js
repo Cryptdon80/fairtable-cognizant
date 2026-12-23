@@ -25,7 +25,8 @@ module.exports = async (req, res) => {
       const signed = signing.signManifest(manifest, core.canonicalJson);
       return res.status(200).json(core.sanitizeForPublic({ ok: true,
         kind: "fairtable-signed-audit-manifest-v1", manifest,
-        algorithm: signed.algorithm, signature: signed.signature,
+        algorithm: signed.algorithm, kid: signed.kid,
+        signature: signed.signature,
         publicKey: signed.publicKey,
         publicKeyFingerprint: signed.publicKeyFingerprint,
         keySource: signed.keySource,

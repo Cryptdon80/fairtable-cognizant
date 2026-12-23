@@ -1,11 +1,13 @@
 {
   "name": "fairtable",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "FairTable prototype. A small brand and an independent creator agree the whole deal with private mandates, a deterministic arbiter and human approval of the exact deal sheet.",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/core.test.mjs tests/artifacts.test.mjs tests/review.test.mjs tests/review98.test.mjs tests/review98-2.test.mjs tests/review98-3.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/artifacts.test.mjs tests/review.test.mjs tests/review98.test.mjs tests/review98-2.test.mjs tests/review98-3.test.mjs tests/review98-4.test.mjs",
+    "fuzz": "node scripts/fuzz.mjs",
+    "verify": "node verifier/verify.mjs --self-test",
     "start": "python3 -m http.server 4173"
   }
 }

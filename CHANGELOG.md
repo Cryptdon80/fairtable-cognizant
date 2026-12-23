@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 fourth Arena review fixes
+- Zero dependency independent verifier at verifier/verify.mjs, Node standard library only, no FairTable code imported. Recomputes bundle, receipt, sheet, audit, manifest and payment hashes, Ed25519 signature, JWKS bytes, kid and pinned fingerprint. Refuses settled claims. Self test and CLI exit codes.
+- Public key and JWKS endpoint at api/public-key, plain JWKS form, well known rewrite after deployment, kid as key fingerprint, ephemeral key labelled and no-store, configured key cacheable. Verify page section fetches and pins.
+- Payment rail attestation prepared, not settled. Dual approval required, deterministic transfer_id in the memo field, milestone memos, deep link verify.html#payment-<transfer_id>, no account details, no rail connected, no settlement claimed.
+- Property based fuzzing over 10,000 generated configs, seed 20261224, 56,655 checks, committed report and log, CI workflow running tests, verifier self test and fuzz with log upload, report page with live chunked run.
+- Tests 70 to 78. Not deployed in this pass.
+
 ## 2026-12-23 third Arena review fixes
 - Client side signed manifest verification with WebCrypto Ed25519 on Audit, pinned fingerprint check, tamper a copy demo, server route kept as cross check, unsupported browsers fail closed.
 - Corpus transparency expansion on Invariants: attack class, generator, oracle and not covered per invariant, coverage by attack class, reproduce steps, exportable self hashed report.

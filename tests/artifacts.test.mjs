@@ -15,7 +15,7 @@ const network = readJson("fairtable.network.json");
 const creator = readJson("creator.network.json");
 const links = readJson("links.json");
 const wellKnown = readJson(".well-known/agent-manifest.json");
-const PAGES = ["index.html","brief.html","offer.html","checks.html","arbiter.html","deal-sheet.html","audit.html","trust.html","conformance.html","judge.html","invariants.html"];
+const PAGES = ["index.html","brief.html","offer.html","checks.html","arbiter.html","deal-sheet.html","audit.html","trust.html","conformance.html","judge.html","invariants.html","verify.html"];
 const pageHtml = Object.fromEntries(PAGES.map((name) => [name, readFileSync(new URL("../" + name, import.meta.url), "utf8")]));
 const indexHtml = PAGES.map((name) => pageHtml[name]).join("\n");
 const stylesCss = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -153,7 +153,7 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
   assert.ok(indexHtml.includes("One approval is not a deal"));
   assert.ok(!indexHtml.includes('class="menu-num"'), "menu uses arrows, not numbers");
   for (const name of PAGES) {
-    assert.equal((pageHtml[name].match(/class="menu-arrow"/g) || []).length, 11, name + " menu has Home plus 8 own pages plus Judge flow and Invariants appendices, small arrows not numbers");
+    assert.equal((pageHtml[name].match(/class="menu-arrow"/g) || []).length, 12, name + " menu has Home plus 8 own pages plus Judge flow, Invariants and Verify appendices, small arrows not numbers");
     assert.ok(pageHtml[name].includes('href="brief.html"'), name + " links Brief page");
     assert.ok(pageHtml[name].includes('href="conformance.html"'), name + " links Conformance page");
     assert.ok(pageHtml[name].includes('href="judge.html"'), name + " links Judge flow appendix");
@@ -171,6 +171,10 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
   assert.ok(pageHtml["conformance.html"].includes('id="conformance"'));
   assert.ok(pageHtml["invariants.html"].includes('id="corpus"'));
   assert.ok(pageHtml["invariants.html"].includes('id="capability"'));
+  assert.ok(pageHtml["verify.html"].includes('id="verifier"'));
+  assert.ok(pageHtml["verify.html"].includes('id="public-key"'));
+  assert.ok(pageHtml["verify.html"].includes('id="payment"'));
+  assert.ok(pageHtml["verify.html"].includes('id="fuzz"'));
   assert.ok(stylesCss.includes("font-size:clamp(16px,5vw,27px)"), "menu words stay inside half the page");
   assert.ok(stylesCss.includes(".menu-nav a span{max-width:calc(50vw - 24px)}"), "menu word width capped at half page");
   assert.ok(stylesCss.includes(".menu-nav a:focus-visible{outline:none;background:#ffffff14}"), "menu focus has no green outline box");

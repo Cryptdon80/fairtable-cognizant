@@ -1,7 +1,7 @@
 {
   "id": "fairtable",
   "name": "FairTable",
-  "version": "0.2.0-prototype",
+  "version": "0.4.0-prototype",
   "status": "local-prototype-not-officially-verified",
   "description": "FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights. A deterministic arbiter returns a fair offer or no deal inside private mandates. Brand and creator both approve the exact deal sheet before any commitment.",
   "homepage": "index.html",
@@ -40,7 +40,15 @@
     "signed_audit_manifest": "audit.html#signed-manifest",
     "client_manifest_verify": "audit.html#signed-manifest",
     "race_proofs": "invariants.html#race-proofs",
-    "token_lifecycle": "invariants.html#token-lifecycle"
+    "token_lifecycle": "invariants.html#token-lifecycle",
+    "verify": "verify.html",
+    "independent_verifier": "verifier/verify.mjs",
+    "public_key": "api/public-key",
+    "jwks": ".well-known/jwks.json",
+    "payment_attestation": "verify.html#payment",
+    "fuzz_report": "reports/fuzz-report.json",
+    "fuzz_log": "reports/fuzz.log",
+    "ci_workflow": ".github/workflows/fairtable.yml"
   },
   "peer_policy": {
     "default": "deny",
@@ -488,7 +496,8 @@
       "expiry"
     ],
     "key": "Set FAIRTABLE_AUDIT_PRIVATE_KEY in production. Without it an ephemeral prototype key is used and labelled. Signer identity needs the public key fingerprint pinned through a trusted channel.",
-    "client_verification": "audit.html verifies the Ed25519 signature in the reader browser with WebCrypto, recomputes the public key fingerprint, and checks an optional pinned fingerprint. Nothing is uploaded for the browser check. A browser without WebCrypto Ed25519 support reports unsupported and claims nothing as verified. The server route remains a cross check."
+    "client_verification": "audit.html verifies the Ed25519 signature in the reader browser with WebCrypto, recomputes the public key fingerprint, and checks an optional pinned fingerprint. Nothing is uploaded for the browser check. A browser without WebCrypto Ed25519 support reports unsupported and claims nothing as verified. The server route remains a cross check.",
+    "kid": "The kid is the SHA-256 fingerprint of the Ed25519 public key and matches the JWKS kid at api/public-key and .well-known/jwks.json after deployment."
   },
   "trace_deep_links": {
     "examples": [
@@ -522,5 +531,74 @@
     ],
     "counterexample": "Naive check then set double spends in 72 of 90 interleavings of three actors. The atomic synchronous claim has zero violations.",
     "limit": "Exhaustive for the named actor counts inside one JavaScript server instance. Across instances production needs a shared store with a unique key or a transaction."
+  },
+  "independent_verifier": {
+    "page": "verify.html#verifier",
+    "file": "verifier/verify.mjs",
+    "dependencies": "none, Node standard library only, no FairTable code imported",
+    "command": "node verifier/verify.mjs fairtable-verification-bundle.json --pin <fingerprint>",
+    "self_test": "node verifier/verify.mjs --self-test",
+    "checks": [
+      "bundle, receipt, sheet, audit chain, manifest and payment hashes recomputed",
+      "Ed25519 signature over the canonical manifest payload",
+      "public key shape, recomputed fingerprint and kid",
+      "JWKS key bytes matching the signing key",
+      "pinned fingerprint when supplied",
+      "payment prepared not settled, transfer_id memo binding",
+      "no account details or private mandate fields"
+    ],
+    "limit": "Without a pinned fingerprint a pass proves integrity under the carried key, not signer identity. Nothing here is official conformance."
+  },
+  "public_key_jwks": {
+    "page": "verify.html#public-key",
+    "endpoint": "api/public-key",
+    "jwks": ".well-known/jwks.json",
+    "jwks_form": "api/public-key?format=jwks",
+    "kid": "SHA-256 fingerprint of the SPKI Ed25519 public key",
+    "key": "Set FAIRTABLE_AUDIT_PRIVATE_KEY in production. Without it an ephemeral prototype key is published and labelled, no-store, and its fingerprint changes on instance restart.",
+    "limit": "Publishing a public key does not prove signer identity. Pin the fingerprint through a trusted channel."
+  },
+  "payment_attestation": {
+    "page": "verify.html#payment",
+    "kind": "fairtable-payment-attestation-v1",
+    "status": "prepared-not-settled",
+    "settlement_claimed": false,
+    "rails": [
+      "bank-transfer",
+      "mobile-money",
+      "payment-link"
+    ],
+    "memo_field": "transfer_id",
+    "deep_link": "verify.html#payment-<transfer_id>",
+    "rule": "Prepared only after brand and creator approve the exact sheet fingerprint. The payer pays outside FairTable and puts the transfer_id in the memo field. No account details are collected and no rail is connected.",
+    "limit": "Prepared is not settled. Settlement can only be read from the payment rail record carrying the transfer_id in its memo field, checked outside FairTable."
+  },
+  "property_fuzz": {
+    "page": "verify.html#fuzz",
+    "seed": 20261224,
+    "configs": 10000,
+    "checks": 56655,
+    "outcomes": {
+      "deal": 5956,
+      "no-deal": 2044,
+      "blocked": 2000,
+      "invalid": 0
+    },
+    "properties": [
+      "arbiter-bounds",
+      "determinism",
+      "privacy",
+      "terms-gate",
+      "milestone-sum",
+      "approval-binding",
+      "audit-tamper",
+      "payment-prepared",
+      "capability-attenuation"
+    ],
+    "report": "reports/fuzz-report.json",
+    "log": "reports/fuzz.log",
+    "command": "npm run fuzz",
+    "ci": ".github/workflows/fairtable.yml runs npm test, the verifier self test and npm run fuzz, then uploads the fuzz log and report.",
+    "limit": "Generated configs only. Passing is evidence about those configs, not a proof about every input and not official conformance."
   }
 }

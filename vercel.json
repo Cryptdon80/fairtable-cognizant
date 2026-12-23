@@ -29,7 +29,7 @@
       ]
     },
     {
-      "source": "/.well-known/(.*)",
+      "source": "/.well-known/agent-manifest.json",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
@@ -53,6 +53,46 @@
           "value": "public, max-age=3600"
         }
       ]
+    },
+    {
+      "source": "/(reports/fuzz-report.json|reports/fuzz.log|verifier/verify.mjs)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/(jwks.json|fairtable-public-key.json)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/.well-known/jwks.json",
+      "destination": "/api/public-key?format=jwks"
+    },
+    {
+      "source": "/.well-known/fairtable-public-key.json",
+      "destination": "/api/public-key"
     }
   ]
 }

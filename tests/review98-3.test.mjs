@@ -70,6 +70,11 @@ test("client verify: tamper, wrong pin, swapped key and bad shapes fail closed",
     pair.privateKey).toString("base64url");
   forged.publicKeyFingerprint = crypto.createHash("sha256")
     .update(pair.publicKey.export({ format: "der", type: "spki" })).digest("hex");
+  // Fourth review: the envelope kid must match the fingerprint, so a
+  // swapped key carrying the original kid now fails closed on its own.
+  assert.equal((await clientVerify.verifySignedManifestClient(forged)).ok, false,
+    "stale kid from the original signer fails closed");
+  forged.kid = forged.publicKeyFingerprint;
   assert.equal((await clientVerify.verifySignedManifestClient(forged)).ok, true,
     "integrity under attacker key, which is why pinning matters");
   assert.equal((await clientVerify.verifySignedManifestClient(forged,
