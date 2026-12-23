@@ -2,6 +2,7 @@ name: Extract FairTable
 on:
   push:
     paths:
+      - fairtable-no-research.zip
       - fairtable-research-questions.zip
       - fairtable-kwara-fintech.zip
       - fairtable-typing-motion.zip
@@ -21,7 +22,7 @@ jobs:
         run: |
           set -e
           ZIP=""
-          for z in fairtable-research-questions.zip fairtable-typing-motion.zip fairtable-kwara-fintech.zip fairtable-seesaw-redesign.zip fairtable-deploy-prep.zip; do
+          for z in fairtable-no-research.zip fairtable-research-questions.zip fairtable-typing-motion.zip fairtable-kwara-fintech.zip fairtable-seesaw-redesign.zip fairtable-deploy-prep.zip; do
             if [ -f "$z" ]; then ZIP="$z"; break; fi
           done
           if [ -z "$ZIP" ]; then echo "No deploy zip present; nothing to extract."; exit 0; fi
@@ -37,6 +38,7 @@ jobs:
             fi
           fi
           cp -a /tmp/ft/. .
+          if [ "$ZIP" = "fairtable-no-research.zip" ]; then rm -f RESEARCH-QUESTIONS.md; fi
           rm -f "$ZIP"
           ls -la
       - name: Commit extracted files
