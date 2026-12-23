@@ -1,0 +1,15 @@
+name: Deploy restored
+on:
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          z=fairtable-restored-original.zip; [ -f "$z" ] || exit 0
+          rm -rf /tmp/u; mkdir /tmp/u; unzip -q -o "$z" -d /tmp/u; rm -rf /tmp/u/.github; s=/tmp/u; if [ ! -f $s/index.html ]; then d=$(find /tmp/u -mindepth 2 -maxdepth 4 -name index.html | head -1); [ -n "$d" ] && s=$(dirname "$d"); fi; cp -a "$s"/. .; rm -f "$z"
+          git checkout -- .github 2>/dev/null || true; git clean -fd .github 2>/dev/null || true
+          git config user.name github-actions; git config user.email a@github.com; git add -A; git diff --cached --quiet && exit 0; git commit -m "Deploy restored FairTable site"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase origin main || exit 1; done; exit 1
