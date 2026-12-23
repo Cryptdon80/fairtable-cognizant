@@ -1,7 +1,7 @@
 name: Extract proof
 on:
   push:
-    paths: ['*-proof.zip']
+    paths: ['*-menu-x.zip']
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - name: Extract proof build, preserve screenshots and firebase
         run: |
           shopt -s nullglob
-          zips=(*-proof.zip)
+          zips=(*-menu-x.zip)
           if [ ${#zips[@]} -eq 0 ]; then echo no-proof-zip; exit 0; fi
           mkdir -p /tmp/x /tmp/keep
           if [ -f firebase-config.js ]; then cp firebase-config.js /tmp/keep/; fi
