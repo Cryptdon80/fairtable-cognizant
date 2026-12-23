@@ -1,7 +1,7 @@
 name: Extract proof
 on:
   push:
-    paths: ['*-menu-x.zip']
+    paths: ['*-motion.zip']
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - name: Extract proof build, preserve screenshots and firebase
         run: |
           shopt -s nullglob
-          zips=(*-menu-x.zip)
+          zips=(*-motion.zip)
           if [ ${#zips[@]} -eq 0 ]; then echo no-proof-zip; exit 0; fi
           mkdir -p /tmp/x /tmp/keep
           if [ -f firebase-config.js ]; then cp firebase-config.js /tmp/keep/; fi
@@ -20,7 +20,7 @@ jobs:
           for z in "${zips[@]}"; do unzip -o -q "$z" -d /tmp/x; rm "$z"; done
           rm -rf /tmp/x/__MACOSX
           src=/tmp/x
-          while [ ! -f "$src/package.json" ] && [ ! -f "$src/index.html" ] && [ ! -f "$src/vercel.json" ]; do e=("$src"/*/); if [ ${#e[@]} -eq 1 ] && [ -d "${e[0]}" ]; then src="${e[0]%/}"; else break; fi; done
+          while [ ! -f "$src/package.json" ] && [ ! -f "$src/index.html" ] && [ ! -f "$src/vercel.json" ]; do entries=("$src"/*/); if [ ${#entries[@]} -ne 1 ]; then break; fi; src="${entries[0]%/}"; done
           rm -rf "$src/.git" "$src/.github"
           if [ -d /tmp/keep/screenshots ]; then rm -rf "$src/screenshots"; fi
           if [ -f /tmp/keep/firebase-config.js ]; then rm -f "$src/firebase-config.js"; fi
