@@ -102,7 +102,7 @@ try {
     <a href="#arbiter">Arbiter</a>
     <a href="#deal-sheet-anchor">Deal sheet</a>
     <a href="#audit">Audit</a>
-    <a href="#research">Research</a>
+    <a href="#trust">Trust Protocol</a>
     <a href="#conformance">Conformance</a>
   </nav>
   <button type="button" class="btn btn-topbar-cta js-sample-deal">
@@ -126,7 +126,7 @@ try {
     <a href="#arbiter"><span class="menu-num">04</span> Arbiter</a>
     <a href="#deal-sheet-anchor"><span class="menu-num">05</span> Deal sheet</a>
     <a href="#audit"><span class="menu-num">06</span> Audit</a>
-    <a href="#research"><span class="menu-num">07</span> Research questions</a>
+    <a href="#trust"><span class="menu-num">07</span> Trust Protocol</a>
     <a href="#conformance"><span class="menu-num">08</span> Conformance</a>
   </nav>
   <button type="button" class="btn btn-menu-cta js-sample-deal">
@@ -564,64 +564,38 @@ try {
     </ol>
   </section>
 
-  <section class="card card-research reveal" id="research" aria-labelledby="research-heading">
+
+
+  <section class="card card-trust reveal" id="trust" aria-labelledby="trust-heading">
     <div class="card-head">
       <span class="step-badge"><svg aria-hidden="true"><use href="#icon-shield"></use></svg></span>
       <div>
-        <p class="card-kicker">07 / Research questions</p>
-        <h2 id="research-heading">Hard questions, answered in the build</h2>
-        <p>These are the questions a judge, a brand or a creator should ask. Each answer points at a working control on this page, not a promise.</p>
+        <p class="card-kicker">07 / FairTable Trust Protocol</p>
+        <h2 id="trust-heading">Evidence backed. Sealed limits. Human signs last.</h2>
+        <p>Independent brand and creator agents negotiate with evidence, sealed limits and explicit consent, then produce one verifiable agreement both people approve.</p>
       </div>
     </div>
-    <div class="research-grid">
-      <article class="research-card">
-        <p class="research-q">Why not a normal form or marketplace?</p>
-        <p>A form cannot represent both sides, check missing rights, negotiate inside private mandates and issue one exact agreement. FairTable does that journey in one flow.</p>
-        <a href="#checks">Run the checks</a>
-      </article>
-      <article class="research-card">
-        <p class="research-q">Can either side probe for the other limit?</p>
-        <p>Identical terms get 3 runs. This brand and creator pair gets 6 total, even when terms change. Mandates lock, clear from the fields, and leave only salted commitments.</p>
-        <a href="#views">Inspect the privacy boundary</a>
-      </article>
-      <article class="research-card">
-        <p class="research-q">Why is the price fair?</p>
-        <p>Deterministic code splits the overlap equally, then bands the figure inside both mandates where possible. A model may explain. It never sets or talks the price around.</p>
-        <a href="#arbiter">See the arbiter</a>
-      </article>
-      <article class="research-card">
-        <p class="research-q">What stops a fake portfolio claim?</p>
-        <p>A link alone is only linked. Verified needs an HTTPS source, source type, ownership check and check date. Sample links can never be verified.</p>
-        <a href="#offer">See evidence labels</a>
-      </article>
-      <article class="research-card">
-        <p class="research-q">What terms usually cause disputes?</p>
-        <p>Usage, exclusivity, source files, revision scope, feedback window, milestones and exit terms are checked before price. Missing terms block the deal.</p>
-        <a href="#brief">See the brief</a>
-      </article>
-      <article class="research-card">
-        <p class="research-q">Who actually agrees?</p>
-        <p>Both people. Brand and creator approve the same SHA-256 sheet fingerprint. One approval stays pending. Either rejection closes that version.</p>
-        <a href="#deal-sheet-anchor">See the deal sheet</a>
-      </article>
-      <article class="research-card">
-        <p class="research-q">Can the record be edited later?</p>
-        <p>The audit trail is hash chained. Change an old entry and verification fails. Private mandates are stripped before logging.</p>
-        <a href="#audit">See the audit trail</a>
-      </article>
-      <article class="research-card research-card-limit">
-        <p class="research-q">What is not claimed yet?</p>
-        <p>No payment, escrow, identity check, legal guarantee or official conformance pass. The creator peer and model runtime still need live official checker verification.</p>
-        <a href="#conformance">See honest conformance status</a>
-      </article>
+    <div class="trust-grid">
+      <article><h3>1. Evidence Integrity Engine</h3><p>Claims are labelled verified, linked or unproven, with a freshness index. Sample links can never be verified.</p><ul id="freshness-list"></ul></article>
+      <article><h3>2. Sealed Negotiation Vault</h3><p>Creator floor and brand ceiling lock separately, clear from the fields, and leave salted commitments. Neither side view carries the other limit.</p><a href="#views">Inspect the boundary</a></article>
+      <article><h3>3. Peer Agent Negotiation</h3><p>Brand and creator agents publish Agent Card style capabilities and permissions. Live A2A transport is not claimed yet.</p><div id="agent-card-list" class="agent-cards"></div></article>
+      <article><h3>4. Consent you can revoke</h3><p id="consent-state" aria-live="polite"></p><div class="conformance-actions"><button type="button" class="btn btn-ghost" id="consent-revoke">Revoke consent</button><button type="button" class="btn btn-ghost" id="consent-restore">Restore consent</button></div></article>
+      <article><h3>5. Verifiable Deal Sheet</h3><p>Deliverables, price, usage, exclusivity, milestones and exit terms in one fingerprint. Both people approve the same version.</p><a href="#deal-sheet-anchor">See the sheet</a></article>
+      <article><h3>6. Open Conformance Lab</h3><p>Judges can test the trust claims in the open. Official conformance stays not claimed until the official checker passes live.</p><ul id="trust-check-list" class="trust-checks"></ul></article>
     </div>
+    <h3 class="subhead">Counterfactual Deal Simulator</h3>
+    <p class="trust-note">Negotiation as value exchange, not price squeezing. Illustrative figures from public scope and rights only, based on the sample deal. Not a quote and never derived from a private limit.</p>
+    <div id="counterfactual-list" class="counterfactual-grid"></div>
+    <h3 class="subhead">Why this price, in public factors</h3>
+    <ul id="explain-list" class="explain-list"></ul>
+    <p class="trust-note">Negotiation Replay lives in the hash chained audit trail above. Every step can be replayed in order, and editing an old entry breaks verification.</p>
   </section>
 
   <section class="card card-conformance reveal" id="conformance" aria-labelledby="conformance-heading">
     <div class="card-head">
       <span class="step-badge"><svg aria-hidden="true"><use href="#icon-network"></use></svg></span>
       <div>
-        <p class="card-kicker">Open Agentic Web artifacts</p>
+        <p class="card-kicker">08 / Open Agentic Web artifacts</p>
         <h2 id="conformance-heading">Conformance, checked in the open</h2>
         <p>FairTable publishes an agent manifest, a resolved data only network graph with front_man at the front, a creator peer network, links and a well known manifest. This panel fetches those public files and reports pass or fail honestly. Local checks only. Not verified against the official checker.</p>
       </div>
@@ -691,6 +665,7 @@ try {
 <script src="app.js"></script>
 <script src="menu.js"></script>
 <script src="home.js"></script>
+<script src="trust.js"></script>
 <script src="conformance.js"></script>
 </body>
 </html>

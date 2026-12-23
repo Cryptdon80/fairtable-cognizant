@@ -133,7 +133,8 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
     "conformance", "run-conformance", "conformance-list", "conformance-summary",
     "connect-creator-peer", "peer-consent-dialog", "peer-consent-approve",
     "peer-consent-decline", "byok-key", "byok-save", "byok-clear",
-    "research", "path-panel", "approve-brand", "approve-creator",
+    "trust", "consent-revoke", "consent-restore", "counterfactual-list",
+    "freshness-list", "trust-check-list", "path-panel", "approve-brand", "approve-creator",
     "reject-brand", "reject-creator", "buyer-mandate-status",
     "seller-mandate-status", "brief-exclusivity", "offer-cancellation",
     "menu-button", "theme-button"
@@ -141,7 +142,9 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
     assert.ok(indexHtml.includes('id="' + id + '"'), id);
   }
   assert.ok(indexHtml.includes("Not verified against the official checker"));
-  assert.ok(indexHtml.includes("Hard questions, answered in the build"));
+  assert.ok(!indexHtml.includes('id="research"'), "no research section on the website");
+  assert.ok(!indexHtml.includes("Research questions"), "research stays internal, not on the website");
+  assert.ok(indexHtml.includes("FairTable Trust Protocol"));
   assert.ok(indexHtml.includes("One approval is not a deal"));
   assert.ok(!indexHtml.includes("\u2014"), "no em dash in the page");
 });

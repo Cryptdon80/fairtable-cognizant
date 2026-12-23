@@ -77,7 +77,7 @@ The tests cover a deal inside both mandates, determinism, equal mandates, no dea
 - `creator.network.json` is the resolved data only sample creator peer graph with public offer terms only. It is a local sample file for judge mode. In production the creator peer lives on the creator own origin.
 - `links.json` lists the public artifacts. `.well-known/agent-manifest.json` is the well known copy of the manifest.
 - `conformance.js` runs the local conformance panel checks, the peer consent dialog flow and the session only BYOK field. The creator peer is only read after consent. Declining makes no call.
-- `RESEARCH-QUESTIONS.md` records the hard judge and user questions, the implemented answers, honest limits, sources and next implementation order.
+- `RESEARCH-QUESTIONS.md` is internal research that guides the build. It is not a section on the website. It records the hard judge and user questions, the implemented answers, honest limits, sources and next implementation order.
 
 ## Design identity
 

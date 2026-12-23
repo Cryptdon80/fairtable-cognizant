@@ -351,3 +351,38 @@ test("deal sheet: identical terms keep one fingerprint across versions", () => {
   assert.equal(first.fingerprint.length, 16);
   assert.equal(core.verifyDealSheet(second), true);
 });
+
+test("trust: consent scope, expiry and revocation block restricted actions", () => {
+  const c = core.createConsent(["negotiate"], "2027-01-11T17:00:00+01:00");
+  assert.equal(core.canAct(c, "negotiate", "2026-12-23T12:00:00+01:00"), true);
+  assert.equal(core.canAct(c, "sign", "2026-12-23T12:00:00+01:00"), false);
+  assert.equal(core.canAct(c, "negotiate", "2027-02-01T12:00:00+01:00"), false);
+  assert.equal(core.canAct(core.revokeConsent(c, "2026-12-23"), "negotiate"), false);
+});
+
+test("trust: evidence freshness never upgrades a sample link", () => {
+  const f = core.evidenceFreshness({ ...offer.evidence[0], sourceType: "sample" }, "2026-12-23");
+  assert.equal(f.label, "linked");
+  assert.equal(f.index, 0);
+  const real = core.evidenceFreshness({ ...offer.evidence[0], sourceType: "portfolio", url: "https://creator.work/portfolio" }, "2026-12-23");
+  assert.equal(real.label, "verified");
+  assert.equal(real.index, 100);
+});
+
+test("trust: counterfactuals trade value and leak no private limit", () => {
+  const rows = core.counterfactuals(brief, 150000);
+  assert.ok(rows.length >= 4);
+  assert.ok(rows[1].illustrativePrice < 150000);
+  assertNoPrivateLeak("counterfactuals", rows);
+  assertNoPrivateLeak("explain", core.explainPrice(brief, offer, { outcome: "deal", offer: 150000 }));
+  assertNoPrivateLeak("agent card", core.agentCard("creator"));
+});
+
+test("trust: replay and checks stay honest about conformance", () => {
+  let log = core.appendAudit([], { type: "brief", summary: "Brief received" });
+  log = core.appendAudit(log, { type: "deal", summary: "Fair offer found" });
+  assert.equal(core.negotiationReplay(log).length, 2);
+  assert.equal(core.negotiationReplay(log)[0].verifiedChain, true);
+  const checks = core.trustChecks({ publicOutputClean: true, consentRevocable: true, evidenceHonest: true, dualApproval: true, auditVerified: true });
+  assert.equal(checks.at(-1).pass, false);
+});

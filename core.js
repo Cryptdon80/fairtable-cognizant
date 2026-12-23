@@ -888,6 +888,120 @@
     return true;
   }
 
+
+  /* FairTable Trust Protocol: consent, evidence freshness, counterfactuals,
+     replay and explainability. Public terms only, never private mandates. */
+  function createConsent(scopes, expiresAt) {
+    return { scopes: Array.isArray(scopes) ? scopes.slice() : [],
+      expiresAt: cleanText(expiresAt) || null, revokedAt: null };
+  }
+  function revokeConsent(consent, at) {
+    var copy = JSON.parse(JSON.stringify(consent || createConsent([])));
+    copy.revokedAt = cleanText(at) || "revoked";
+    return copy;
+  }
+  function canAct(consent, scope, nowIso) {
+    if (!isPlainObject(consent) || consent.revokedAt) return false;
+    if (!Array.isArray(consent.scopes) || consent.scopes.indexOf(scope) === -1) return false;
+    if (consent.expiresAt) {
+      var exp = new Date(consent.expiresAt).getTime();
+      var now = nowIso ? new Date(nowIso).getTime() : Date.now();
+      if (!isFinite(exp) || !isFinite(now) || now >= exp) return false;
+    }
+    return true;
+  }
+  function evidenceFreshness(entry, nowIso) {
+    var assessed = classifyEvidence(entry);
+    var checked = cleanText(entry && entry.checkedAt);
+    var t = checked ? new Date(checked).getTime() : NaN;
+    var now = nowIso ? new Date(nowIso).getTime() : Date.now();
+    if (assessed.label !== "verified" || !isFinite(t)) {
+      return { claim: assessed.claim, label: assessed.label, ageDays: null,
+        index: 0, state: assessed.label === "linked" ? "linked, not verified" : "unproven" };
+    }
+    var age = Math.max(0, Math.floor((now - t) / 86400000));
+    var index = Math.max(0, Math.round(100 * Math.exp(-age / 90)));
+    return { claim: assessed.claim, label: "verified", ageDays: age, index: index,
+      state: age <= 30 ? "fresh" : age <= 90 ? "ageing, recheck soon" : "stale, recheck before pricing" };
+  }
+  function counterfactuals(brief, basePrice) {
+    if (!isPlainObject(brief) || !isPositiveNumber(basePrice)) return [];
+    var n = isWholeNumber(brief.deliverableCount, 1) ? brief.deliverableCount : 1;
+    var usage = isWholeNumber(brief.usageDays, 1) ? brief.usageDays : 30;
+    function row(title, detail, factor) {
+      return { title: title, detail: detail,
+        illustrativePrice: Math.round(basePrice * factor / 1000) * 1000,
+        basis: "Public scope and rights only. Illustrative, not a mandate or a quote." };
+    }
+    var rows = [row("As briefed", n + " items, " + usage + " days usage, exclusivity as briefed.", 1)];
+    if (n > 1) rows.push(row("Smaller first batch",
+      (n - 1) + " items instead of " + n + ", same usage.", (n - 1) / n));
+    rows.push(row("Shorter usage",
+      n + " items, " + Math.max(7, Math.floor(usage / 2)) + " days usage, renew if it performs.", 0.88));
+    if (isWholeNumber(brief.exclusivityDays, 1)) rows.push(row("No exclusivity",
+      n + " items, " + usage + " days usage, creator free for other brands.", 0.92));
+    rows.push(row("More time, same scope",
+      n + " items with a longer delivery window, less rush load.", 0.95));
+    return rows;
+  }
+  function explainPrice(brief, offer, result) {
+    var factors = [];
+    if (isPlainObject(brief)) {
+      factors.push(brief.deliverableCount + " x " + cleanText(brief.deliverable));
+      factors.push(brief.usageDays + " days " + cleanText(brief.usageType).toLowerCase() + " usage");
+      if (brief.exclusivityDays) factors.push(brief.exclusivityDays + " days category exclusivity");
+      if (brief.sourceFilesRequired) factors.push("editable source files");
+      factors.push(brief.revisions + " revision round, " + brief.deadlineDays + " day deadline");
+    }
+    var evidence = (offer && Array.isArray(offer.evidence) ? offer.evidence : []).map(classifyEvidence);
+    return sanitizeForPublic({
+      outcome: result && result.outcome,
+      offer: result && result.offer,
+      rule: "Equal surplus split by deterministic code, coarse banded. A model never sets the price.",
+      publicFactors: factors,
+      evidenceLabels: evidence.map(function (e) { return e.claim + ": " + e.label; }),
+      neverUsed: "Neither private limit is shown, and no follower count alone sets the price."
+    });
+  }
+  function negotiationReplay(log) {
+    if (!Array.isArray(log)) return [];
+    return log.map(function (entry) {
+      return { seq: entry.seq, type: entry.type, summary: entry.summary,
+        hash: entry.hash, verifiedChain: verifyAudit(log) };
+    });
+  }
+  function agentCard(side) {
+    var creator = cleanText(side).toLowerCase() === "creator";
+    return {
+      name: creator ? "FairTable Creator Agent (sample)" : "FairTable Brand Agent (sample)",
+      protocol: "A2A style Agent Card shape, local prototype. Live A2A transport not claimed.",
+      capabilities: creator
+        ? ["publish public offer terms", "attach labelled evidence", "approve exact deal sheet"]
+        : ["publish public brief terms", "request peer consent", "approve exact deal sheet"],
+      permissionsRequired: ["negotiate", "share-public-terms"],
+      neverShares: ["private mandate", "api key"],
+      consequentialActionsNeedHuman: ["approve deal sheet", "sign", "pay"]
+    };
+  }
+  function trustChecks(input) {
+    input = isPlainObject(input) ? input : {};
+    function row(name, pass, detail) { return { name: name, pass: !!pass, detail: detail }; }
+    return [
+      row("Sealed limits absent from public output", input.publicOutputClean,
+        "Side views, sheet and audit carry no private mandate."),
+      row("Consent can be revoked", input.consentRevocable,
+        "Revoking blocks restricted actions immediately in canAct."),
+      row("Evidence labelled honestly", input.evidenceHonest,
+        "Sample links stay linked or unproven, never verified."),
+      row("Human approval before agreement", input.dualApproval,
+        "Both people approve the same fingerprint. One approval stays pending."),
+      row("Audit tamper evident", input.auditVerified,
+        "Hash chain verification fails if an old entry is edited."),
+      row("Official conformance claimed", false,
+        "Not claimed. Official runtime and checker still required.")
+    ];
+  }
+
   function formatMoney(amount, currency) {
     if (!isPositiveNumber(amount)) return "Not set";
     var symbol = currency === "NGN" ? "\u20A6" : (currency || "") + " ";
@@ -915,6 +1029,15 @@
     verifyDealSheet: verifyDealSheet,
     appendAudit: appendAudit,
     verifyAudit: verifyAudit,
-    formatMoney: formatMoney
+    formatMoney: formatMoney,
+    createConsent: createConsent,
+    revokeConsent: revokeConsent,
+    canAct: canAct,
+    evidenceFreshness: evidenceFreshness,
+    counterfactuals: counterfactuals,
+    explainPrice: explainPrice,
+    negotiationReplay: negotiationReplay,
+    agentCard: agentCard,
+    trustChecks: trustChecks
   };
 });
