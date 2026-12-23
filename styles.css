@@ -610,6 +610,7 @@ html[data-theme="dark"] .counterfactual-grid span,html[data-theme="dark"] .trust
 .menu-nav a span{max-width:calc(50vw - 24px)}
 .menu-arrow{width:14px;height:14px;flex:none;color:var(--green);opacity:.9;transition:transform .25s cubic-bezier(.23,1,.32,1),opacity .25s}
 .menu-nav a:hover,.menu-nav a:focus-visible{padding-left:8px}
+.menu-nav a:focus-visible{outline:none;background:#ffffff14}
 .menu-nav a:hover .menu-arrow,.menu-nav a:focus-visible .menu-arrow{transform:translate(2px,-2px);opacity:1}
 html[data-theme="dark"] .menu-arrow{color:#57d977}
 @media(prefers-reduced-motion:reduce){.menu-nav a,.menu-arrow{transition:none!important}}
@@ -630,7 +631,17 @@ html[data-theme="dark"] .menu-arrow{color:#57d977}
 .step-link{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;width:100%}
 .topnav a[aria-current="page"]{color:var(--ink)}
 .topnav a[aria-current="page"]::after{width:100%}
-.menu-nav a[aria-current="page"]{color:var(--green)}
+.menu-nav a[aria-current="page"]{color:inherit}
 html[data-theme="dark"] .page-head p:last-child{color:var(--ink-2)}
 html[data-theme="dark"] .empty-state{background:#0d2a20;border-color:#ffffff2b}
 @media(max-width:560px){.flow-nav .btn{flex:1 1 auto;justify-content:center}}
+/* Review upgrade: negotiation room, simulator, peer log */
+.agent-status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.agent-status-grid article{border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:14px;padding:12px}
+.agent-status-grid small{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:11px;opacity:.75}
+.timeline-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.timeline-list li{display:flex;gap:12px;align-items:flex-start}
+.timeline-list li>span{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--cobalt);color:#fff;font-size:13px;font-weight:700}
+.timeline-list small{display:block;opacity:.75;word-break:break-word}
+.card label input[type="range"]{width:100%;accent-color:var(--cobalt)}
+.peer-log{white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:14px;padding:14px;font-size:12px}

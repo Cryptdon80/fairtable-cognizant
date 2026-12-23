@@ -139,7 +139,7 @@ try {
   <section class="page-head reveal">
     <p class="page-kicker">Page 4 of the deal</p>
     <h1>The arbiter decides.</h1>
-    <p>Deterministic code returns one fair price inside both sealed mandates, no deal, or a block. Neither exact limit is shown.</p>
+    <p>The Mandate-Constrained Fair Offer Engine returns one offer inside both sealed mandates, no deal, or a block. Neither exact limit is shown.</p>
   </section>
   <div class="page-narrow">
   <section class="card reveal" id="arbiter-card" aria-labelledby="arbiter-heading">
@@ -158,6 +158,28 @@ try {
     <div id="arbiter-result" class="arbiter" hidden aria-live="polite"></div>
     <div id="path-panel" class="path-panel" hidden aria-live="polite"></div>
   </section>
+  <section class="card reveal" aria-labelledby="room-heading">
+    <p class="card-kicker">Live negotiation room</p>
+    <h2 id="room-heading">Agents, engine and humans in order</h2>
+    <p>Every event as it happened. Consent, evidence checks, arbitration and human approval stay separate steps.</p>
+    <div id="negotiation-timeline" aria-live="polite"></div>
+  </section>
+  <section class="card reveal" aria-labelledby="formula-heading">
+    <p class="card-kicker">Explainable arbiter</p>
+    <h2 id="formula-heading">How the offer is calculated</h2>
+    <p>If the brand maximum is below the creator minimum, no deal. Otherwise the engine starts at the midpoint, the equal surplus split, then moves to the nearest coarse 5,000 band strictly inside both mandates where the overlap allows. Evidence is labelled for trust and does not raise the price by itself. Terms decide eligibility and scope. A model never sets the price.</p>
+    <p>Equal surplus is not a market valuation. It guarantees an offer both mandates allow, not that every market would call it fair.</p>
+  </section>
+  <section class="card reveal" aria-labelledby="sim-heading">
+    <p class="card-kicker">Counterfactual simulator</p>
+    <h2 id="sim-heading">Change scope, see the direction</h2>
+    <p>Public terms only. Neither private mandate is used or revealed.</p>
+    <label>Deliverables <span id="sim-count-value">5</span><input type="range" id="sim-count" min="1" max="10" value="5"></label>
+    <label>Usage days <span id="sim-usage-value">30</span><input type="range" id="sim-usage" min="7" max="90" step="1" value="30"></label>
+    <label>Revision rounds <span id="sim-revisions-value">1</span><input type="range" id="sim-revisions" min="0" max="4" value="1"></label>
+    <label>Exclusivity days <span id="sim-exclusivity-value">14</span><input type="range" id="sim-exclusivity" min="0" max="60" value="14"></label>
+    <div id="simulator-output" aria-live="polite"></div>
+  </section>
   </div>
   <nav class="flow-nav" aria-label="Deal flow">
     <a class="btn btn-ghost" href="checks.html"><svg class="flow-back" aria-hidden="true"><use href="#icon-arrow"></use></svg> Back to checks</a>
@@ -165,7 +187,7 @@ try {
   </nav>
   <footer class="footer reveal">
     <img src="logo.svg" alt="" width="30" height="30">
-    <p><strong>Honest limits.</strong> This prototype uses disclosed sample data and runs fully in your browser. There is no payment, escrow, identity check, or legal guarantee here. A private mandate in this demo is kept only in this browser tab session so the deal can move page to page, is never rendered to the other side view, and is cleared when the tab closes or you reset the run. In production the creator minimum belongs behind an authenticated action on the creator own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
+    <p><strong>Honest limits.</strong> This prototype uses disclosed sample data. There is no payment, escrow, identity check, or legal guarantee here. When the server arbiter is reachable, private mandates are sealed server side and the browser holds sealed tokens only. If it is unreachable, a labelled local fallback holds figures in memory only. In production each mandate belongs behind an authenticated action on its owner own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
   </footer>
 </main>
 

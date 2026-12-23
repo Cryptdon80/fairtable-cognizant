@@ -1002,6 +1002,105 @@
     ];
   }
 
+
+  /* Review upgrade 2026-12-23: independent verification, evidence set
+     provenance, explainable arbiter, simulator, peer protocol helpers. */
+  function verifyAuditDetailed(log) {
+    if (!Array.isArray(log)) return { ok:false, rows:[{seq:0,ok:false,detail:"Audit log is not a list."}] };
+    var prev="genesis", rows=[];
+    for (var i=0;i<log.length;i+=1){
+      var e=log[i], problems=[];
+      if(!isPlainObject(e)){rows.push({seq:i+1,ok:false,detail:"Entry is not an object."});continue;}
+      if(e.seq!==i+1)problems.push("sequence out of order");
+      if(e.prevHash!==prev)problems.push("previous hash link broken");
+      var copy={};Object.keys(e).forEach(function(k){if(k!=="hash")copy[k]=e[k];});
+      if(sha256Hex(canonical(copy)).slice(0,16)!==e.hash)problems.push("entry hash does not match its contents");
+      rows.push({seq:e.seq,type:e.type||"event",at:e.at||null,hash:e.hash||null,
+        ok:problems.length===0,detail:problems.length?problems.join("; "):"Hash and chain link verified."});
+      prev=e.hash;
+    }
+    return {ok:rows.every(function(r){return r.ok;}),rows:rows,head:prev,count:log.length};
+  }
+  function buildReceipt(sheet,log,commitments,issuedAt){
+    var receipt=sanitizeForPublic({kind:"fairtable-receipt-v1",
+      issuedAt:cleanText(issuedAt)||null,sheet:sheet||null,audit:Array.isArray(log)?log:[],
+      mandateCommitments:commitments||null,
+      note:"Verify the sheet fingerprint and every audit hash independently. No private mandate is in this receipt."});
+    receipt.receiptHash=sha256Hex(canonical(receipt)).slice(0,32);
+    return receipt;
+  }
+  function verifyReceipt(receipt){
+    if(!isPlainObject(receipt)||receipt.kind!=="fairtable-receipt-v1")
+      return {ok:false,checks:[{name:"Receipt kind",ok:false,detail:"Not a FairTable receipt."}]};
+    var copy={};Object.keys(receipt).forEach(function(k){if(k!=="receiptHash")copy[k]=receipt[k];});
+    var audit=verifyAuditDetailed(receipt.audit||[]);
+    var checks=[
+      {name:"Receipt hash",ok:sha256Hex(canonical(copy)).slice(0,32)===receipt.receiptHash,detail:"Whole receipt contents match its hash."},
+      {name:"Deal sheet fingerprint",ok:receipt.sheet?verifyDealSheet(receipt.sheet):false,detail:receipt.sheet?"Sheet terms match the approved fingerprint.":"No sheet in receipt."},
+      {name:"Audit chain",ok:audit.ok,detail:audit.count+" entries checked event by event."},
+      {name:"No private mandate keys",ok:JSON.stringify(receipt).indexOf("buyerMax")===-1&&JSON.stringify(receipt).indexOf("sellerMin")===-1,detail:"Private mandate fields are absent."}
+    ];
+    return {ok:checks.every(function(c){return c.ok;}),checks:checks,audit:audit};
+  }
+  function assessEvidenceSet(evidence,nowIso){
+    var list=Array.isArray(evidence)?evidence:[],seen={},rows=list.map(function(entry){
+      var a=classifyEvidence(entry),url=cleanText(entry&&entry.url);
+      var host="";try{host=url?new URL(url).hostname:"";}catch(e){host="invalid url";}
+      var dupKey=normalizeTerm(a.claim)+"|"+url.toLowerCase();
+      var duplicate=!!seen[dupKey];seen[dupKey]=true;
+      var fresh=evidenceFreshness(entry,nowIso);
+      return {claim:a.claim,label:duplicate?"unproven":a.label,status:duplicate?"unproven":a.status,
+        url:duplicate?null:a.url,host:host,duplicate:duplicate,freshness:fresh,
+        provenance:{sourceType:cleanText(entry&&entry.sourceType)||"not stated",
+          ownership:cleanText(entry&&entry.ownership)||"not checked",
+          checkedAt:cleanText(entry&&entry.checkedAt)||null},
+        detail:duplicate?"Duplicate claim and source. Counted once, never verified twice.":
+          a.detail+(host?" Source host: "+host+".":"")+
+          " Verified means ownership and source type were checked on the stated date. It does not prove future performance."};
+    });
+    return {rows:rows,verified:rows.filter(function(r){return r.label==="verified";}).length,
+      linked:rows.filter(function(r){return r.label==="linked";}).length,
+      unproven:rows.filter(function(r){return r.label==="unproven";}).length,
+      duplicates:rows.filter(function(r){return r.duplicate;}).length};
+  }
+  function explainArbiter(){
+    return {name:"Mandate-Constrained Fair Offer Engine",
+      formula:"If brand maximum is below creator minimum, no deal. Otherwise start at the midpoint, the equal surplus split, then move to the nearest coarse 5,000 band strictly inside both mandates where the overlap allows.",
+      guarantees:["Offer is inside both mandates when a deal is returned.","Neither exact limit is returned.","A model never sets the price.","Missing or mismatched required terms block pricing."],
+      doesNotGuarantee:["Midpoint fairness in every market. It is equal surplus, not a market valuation.","Evidence quality. Evidence is labelled and can block trust, it does not raise the price by itself.","Delivery, payment or legal enforceability."],
+      probing:"At most 3 runs on identical terms and 6 total for the pair. Coarse bands reduce what an offer figure reveals. Repeated probing can still leak information over time."};
+  }
+  function valuationSimulator(base,changes){
+    if(!isPlainObject(base)||!isPlainObject(changes))return null;
+    function n(v,d){return isWholeNumber(v,0)?v:d;}
+    var baseCount=Math.max(1,n(base.deliverableCount,5)),count=Math.max(1,n(changes.deliverableCount,baseCount));
+    var baseUsage=Math.max(1,n(base.usageDays,30)),usage=Math.max(1,n(changes.usageDays,baseUsage));
+    var baseRev=n(base.revisions,1),rev=n(changes.revisions,baseRev);
+    var baseEx=n(base.exclusivityDays,14),ex=n(changes.exclusivityDays,baseEx);
+    var factor=(count/baseCount)*Math.pow(usage/baseUsage,0.18)*(1+(rev-baseRev)*0.04)*(1+((ex-baseEx)/30)*0.06);
+    factor=Math.max(0.35,Math.min(2.5,factor));
+    return {factor:Math.round(factor*1000)/1000,percentChange:Math.round((factor-1)*100),
+      basis:"Public scope and rights only. Deliverables scale linearly, usage and exclusivity use diminishing factors, revisions add load. Illustrative, never a mandate, quote or price decision."};
+  }
+  function createPeerRequest(brief,consent,nowIso){
+    if(!canAct(consent,"share-public-terms",nowIso))
+      return {ok:false,reason:"Consent to share public terms is missing, expired or revoked. No peer request was sent."};
+    return {ok:true,request:sanitizeForPublic({protocol:"fairtable-peer-v1",type:"public-brief",
+      sentAt:cleanText(nowIso)||null,brief:toCreatorView(brief,null).brief,
+      asks:["public offer terms","labelled evidence","human approval of exact deal sheet"],
+      neverAsks:["private mandate","api key","password"]})};
+  }
+  function validatePeerResponse(response){
+    if(!isPlainObject(response)||response.protocol!=="fairtable-peer-v1"||response.type!=="public-offer")
+      return {ok:false,reason:"Peer response is not a FairTable public offer."};
+    var text=JSON.stringify(response);
+    if(text.indexOf("buyerMax")!==-1||text.indexOf("sellerMin")!==-1||text.indexOf("privateMandate")!==-1)
+      return {ok:false,reason:"Peer response contains a private mandate field. Rejected."};
+    if(!isPlainObject(response.offer)||!cleanText(response.offer.creatorName))
+      return {ok:false,reason:"Peer offer has no creator identity."};
+    return {ok:true,offer:sanitizeForPublic(response.offer)};
+  }
+
   function formatMoney(amount, currency) {
     if (!isPositiveNumber(amount)) return "Not set";
     var symbol = currency === "NGN" ? "\u20A6" : (currency || "") + " ";
@@ -1038,6 +1137,14 @@
     explainPrice: explainPrice,
     negotiationReplay: negotiationReplay,
     agentCard: agentCard,
-    trustChecks: trustChecks
+    trustChecks: trustChecks,
+    verifyAuditDetailed: verifyAuditDetailed,
+    buildReceipt: buildReceipt,
+    verifyReceipt: verifyReceipt,
+    assessEvidenceSet: assessEvidenceSet,
+    explainArbiter: explainArbiter,
+    valuationSimulator: valuationSimulator,
+    createPeerRequest: createPeerRequest,
+    validatePeerResponse: validatePeerResponse
   };
 });

@@ -23,8 +23,10 @@
     panel.hidden = !open;
     document.body.classList.toggle("menu-open", open);
     if (open) {
+      var current = panel.querySelector('.menu-nav a[aria-current="page"]');
       var first = panel.querySelector("a, button");
-      if (first) first.focus();
+      var target = current || first;
+      if (target) target.focus();
     }
   }
 

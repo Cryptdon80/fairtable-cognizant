@@ -3,10 +3,10 @@
  *
  * Multi page flow: Brief, Offer, Checks, Arbiter, Deal sheet and Audit are
  * separate pages carrying one deal. Public terms, result, sheet and audit
- * live in sessionStorage for this tab only. Private mandates are kept in
- * that same tab session so pages can carry the deal, are cleared from the
- * masked fields at run time, are never rendered to the other side, never
- * logged, never written to the audit trail, and die with the tab.
+ * live in sessionStorage for this tab only. Private mandates are sealed
+ * by the server arbiter API when available. Only sealed tokens and salted
+ * commitments are stored in the tab. Raw figures are cleared from fields,
+ * never rendered to the other side, never logged, never in the audit.
  * Sample presets use disclosed demo figures so judges can run the flow.
  */
 (function () {
@@ -64,6 +64,10 @@
     lastSheetFingerprint: null,
     sideView: "creator",
     mandates: null,
+    pendingMandates: { buyerMax: null, sellerMin: null },
+    sealedTokens: null,
+    serverArbiter: false,
+    sheetHistory: [],
     mandateCommitments: null,
     checklist: null,
     lastBrief: null,
@@ -76,6 +80,8 @@
       var node = el(id);
       if (node) storedFields[id] = node.type === "checkbox" ? node.checked : node.value;
     });
+    delete storedFields["buyer-max"];
+    delete storedFields["seller-min"];
     try {
       sessionStorage.setItem(STORE_KEY, JSON.stringify({
         fields: storedFields, negotiation: state.negotiation, audit: state.audit,
@@ -83,7 +89,8 @@
         lastOffer: state.lastOffer, sheet: state.sheet,
         sheetVersion: state.sheetVersion,
         lastSheetFingerprint: state.lastSheetFingerprint,
-        mandates: state.mandates, mandateCommitments: state.mandateCommitments,
+        sealedTokens: state.sealedTokens, serverArbiter: state.serverArbiter,
+        sheetHistory: state.sheetHistory, mandateCommitments: state.mandateCommitments,
         attemptNote: state.attemptNote
       }));
     } catch (e) { /* session storage unavailable, page still works alone */ }
@@ -95,7 +102,7 @@
       var data = JSON.parse(raw);
       storedFields = data.fields || {};
       ["negotiation","audit","result","checklist","lastBrief","lastOffer","sheet",
-       "sheetVersion","lastSheetFingerprint","mandates","mandateCommitments",
+       "sheetVersion","lastSheetFingerprint","sealedTokens","serverArbiter","sheetHistory","mandateCommitments",
        "attemptNote"].forEach(function (key) {
         if (data[key] !== undefined && data[key] !== null) state[key] = data[key];
       });
@@ -183,37 +190,53 @@
    * DOM, kept only in this closure, and represented publicly by salted
    * commitments. Replacing a lock requires typing both figures again.
    */
-  function lockMandates() {
+  async function sealOne(side, amount) {
+    var response = await fetch("api/mandate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ side: side, amount: amount })
+    });
+    if (!response.ok) throw new Error("seal failed");
+    return response.json();
+  }
+  async function lockMandates() {
     var buyer = num("buyer-max");
     var seller = num("seller-min");
-    if (buyer === null && state.mandates) buyer = state.mandates.buyerMax;
-    if (seller === null && state.mandates) seller = state.mandates.sellerMin;
+    if (buyer === null) buyer = state.pendingMandates.buyerMax;
+    if (seller === null) seller = state.pendingMandates.sellerMin;
     if (buyer !== null || seller !== null) {
       if (!(buyer > 0) || !(seller > 0)) return null;
-      var already = state.mandates && state.mandates.buyerMax === buyer &&
-        state.mandates.sellerMin === seller && state.mandateCommitments;
-      state.mandates = { buyerMax: buyer, sellerMin: seller, currency: "NGN" };
-      if (!already) {
+      try {
+        var sealed = await Promise.all([sealOne("brand", buyer), sealOne("creator", seller)]);
+        state.sealedTokens = { brand: sealed[0].token, creator: sealed[1].token };
+        state.mandateCommitments = { brand: sealed[0].commitment, creator: sealed[1].commitment };
+        state.serverArbiter = true;
+        state.mandates = null;
+        log("mandates", "Both private mandates sealed by the server arbiter. Browser holds sealed tokens only.");
+      } catch (e) {
+        /* Local fallback, honestly labelled. Raw figures stay in memory only. */
+        state.serverArbiter = false;
+        state.sealedTokens = null;
+        state.mandates = { buyerMax: buyer, sellerMin: seller, currency: "NGN" };
         state.mandateCommitments = {
           brand: core.mandateCommitment("brand", buyer, randomSalt()),
           creator: core.mandateCommitment("creator", seller, randomSalt())
         };
+        log("mandates", "Server arbiter unavailable. Local prototype fallback used, figures held in memory only.");
       }
+      state.pendingMandates = { buyerMax: null, sellerMin: null };
       if (el("buyer-max")) el("buyer-max").value = "";
       if (el("seller-min")) el("seller-min").value = "";
       if (el("buyer-mandate-status")) el("buyer-mandate-status").textContent =
-        "Brand mandate locked. Commitment " + state.mandateCommitments.brand +
-        ". The figure has been cleared from this field.";
+        "Brand mandate sealed. Commitment " + state.mandateCommitments.brand + ".";
       if (el("seller-mandate-status")) el("seller-mandate-status").textContent =
-        "Creator mandate locked. Commitment " + state.mandateCommitments.creator +
-        ". The figure has been cleared from this field.";
-      if (!already) log("mandates", "Both private mandates locked. Public commitments issued, figures cleared from the page fields.");
+        "Creator mandate sealed. Commitment " + state.mandateCommitments.creator + ".";
     }
     saveStore();
-    return state.mandates;
+    return state.sealedTokens || state.mandates;
   }
 
   function renderAudit() {
+    if (typeof renderTimeline === "function") renderTimeline();
     var list = el("audit-list");
     if (!list) return;
     if (state.audit.length === 0) {
@@ -450,7 +473,7 @@
     el("reject-creator").disabled = decided || approvals.creator.status !== "pending";
   }
 
-  function runNegotiation() {
+  async function runNegotiation() {
     var brief = readBrief();
     var offer = readOffer();
     var briefCheck = core.validateBrief(brief);
@@ -469,10 +492,30 @@
     log("brief", "Brief read: " + brief.deliverableCount + " clips, " +
       brief.deadlineDays + " day deadline, " + brief.usageDays + " days of usage.");
 
-    var mandates = lockMandates();
-    var run = core.runNegotiation(state.negotiation, brief, offer, mandates || {
-      buyerMax: null, sellerMin: null, currency: "NGN"
-    });
+    var locked = await lockMandates();
+    var run;
+    if (state.serverArbiter && state.sealedTokens) {
+      try {
+        var response = await fetch("api/negotiate", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ brandToken: state.sealedTokens.brand,
+            creatorToken: state.sealedTokens.creator, brief: brief, offer: offer,
+            negotiation: state.negotiation })
+        });
+        var data = await response.json();
+        if (!response.ok || !data.ok) throw new Error(data.error || "server arbiter failed");
+        run = data;
+        log("arbiter", "Server Mandate-Constrained Fair Offer Engine ran. Raw mandates never returned to the browser.");
+      } catch (e) {
+        state.result = { outcome: "invalid", offer: null, currency: "NGN",
+          reason: "Sealed mandates could not be opened by the server. Re-lock both figures and run again." };
+        renderResult(state.result); saveStore(); return;
+      }
+    } else {
+      run = core.runNegotiation(state.negotiation, brief, offer, locked || {
+        buyerMax: null, sellerMin: null, currency: "NGN"
+      });
+    }
     state.negotiation = run.state;
     state.result = run.result;
     state.checklist = run.checklist;
@@ -503,6 +546,7 @@
           built.sheet.version = state.sheetVersion;
           state.lastSheetFingerprint = built.sheet.fingerprint;
           state.sheet = built.sheet;
+          state.sheetHistory = state.sheetHistory.concat([{version:built.sheet.version,fingerprint:built.sheet.fingerprint,price:built.sheet.price,status:built.sheet.status,at:new Date().toISOString()}]);
           log("deal sheet", "Deal sheet version " + state.sheet.version +
             " issued, fingerprint " + state.sheet.fingerprint + ". Waiting for both people.");
         }
@@ -539,7 +583,7 @@
   }
 
   function setField(id, value) {
-    storedFields[id] = value;
+    if (id !== "buyer-max" && id !== "seller-min") storedFields[id] = value;
     if (el(id)) el(id).value = value;
   }
   function setCheck(id, value) {
@@ -556,6 +600,9 @@
     state.sheetVersion = 0;
     state.lastSheetFingerprint = null;
     state.mandates = null;
+    state.pendingMandates = { buyerMax: null, sellerMin: null };
+    state.sealedTokens = null;
+    state.sheetHistory = [];
     state.mandateCommitments = null;
     state.checklist = null;
     /* Disclosed demo figures. Real mandates are typed by each side. */
@@ -590,14 +637,17 @@
     if (kind === "deal") {
       setField("buyer-max", 180000);
       setField("seller-min", 120000);
+      state.pendingMandates = { buyerMax: 180000, sellerMin: 120000 };
       log("sample", "Sample deal loaded. Demo mandates are disclosed sample figures.");
     } else if (kind === "no-deal") {
       setField("buyer-max", 90000);
       setField("seller-min", 120000);
+      state.pendingMandates = { buyerMax: 90000, sellerMin: 120000 };
       log("sample", "No deal sample loaded. Demo mandates are disclosed sample figures.");
     } else if (kind === "missing") {
       setField("buyer-max", 180000);
       setField("seller-min", 120000);
+      state.pendingMandates = { buyerMax: 180000, sellerMin: 120000 };
       setField("offer-usage-days", "");
       setField("offer-usage-type", "");
       setField("offer-revisions", "");
@@ -620,6 +670,9 @@
     state.sheetVersion = 0;
     state.lastSheetFingerprint = null;
     state.mandates = null;
+    state.pendingMandates = { buyerMax: null, sellerMin: null };
+    state.sealedTokens = null;
+    state.sheetHistory = [];
     state.mandateCommitments = null;
     state.checklist = null;
     state.lastBrief = null;
@@ -639,6 +692,96 @@
     renderSheet(null);
     renderAudit();
     renderSideView();
+  }
+
+
+  function renderTimeline() {
+    var box = el("negotiation-timeline");
+    if (!box) return;
+    var agents = [
+      ["Brand agent", state.lastBrief ? "Brief published" : "Waiting for brief"],
+      ["Creator agent", state.lastOffer ? "Public offer received" : "Waiting for offer"],
+      ["Fair Offer Engine", state.result ? state.result.outcome.replace("-", " ") : "Not run yet"],
+      ["Humans", state.sheet ? state.sheet.status.replace("-", " ") : "No sheet yet"]
+    ];
+    box.innerHTML = '<div class="agent-status-grid">' + agents.map(function (a) {
+      return '<article><small>' + esc(a[0]) + '</small><strong>' + esc(a[1]) + '</strong></article>';
+    }).join("") + '</div>' + (state.audit.length
+      ? '<ol class="timeline-list">' + state.audit.map(function (e) {
+          return '<li><span>' + e.seq + '</span><div><strong>' + esc(e.summary) + '</strong><small>' +
+            esc(e.type) + ' · ' + esc(e.at || "") + ' · hash ' + esc(e.hash) + '</small></div></li>';
+        }).join("") + '</ol>'
+      : '<p>No negotiation events yet. Run the sample deal.</p>');
+  }
+  function downloadJson(name, data) {
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
+  }
+  function renderAuditActions() {
+    var out = el("audit-action-output");
+    if (!out) return;
+    on("verify-audit", "click", function () {
+      var detailed = core.verifyAuditDetailed(state.audit);
+      out.innerHTML = '<strong>Chain ' + (detailed.ok ? "verified" : "broken") + '.</strong>' +
+        detailed.rows.map(function (r) {
+          return '<p>' + r.seq + '. ' + esc(r.type) + ': ' + (r.ok ? "verified" : "failed") + '. ' + esc(r.detail) + '</p>';
+        }).join("");
+    });
+    on("tamper-test", "click", function () {
+      if (!state.audit.length) { out.textContent = "Run a sample first, then tamper with a copy."; return; }
+      var copy = JSON.parse(JSON.stringify(state.audit));
+      copy[0].summary = "Tampered summary";
+      out.innerHTML = '<strong>Tamper test on a copy: ' +
+        (core.verifyAudit(copy) ? "not detected" : "detected, chain broken") +
+        '.</strong><p>Your real audit was not changed and still ' +
+        (core.verifyAudit(state.audit) ? "verifies." : "does not verify.") + '</p>';
+    });
+    on("export-receipt", "click", function () {
+      downloadJson("fairtable-receipt.json",
+        core.buildReceipt(state.sheet, state.audit, state.mandateCommitments, new Date().toISOString()));
+      out.textContent = "Receipt exported. It contains the sheet, audit chain and commitments. No private mandate.";
+    });
+  }
+  function renderSheetHistory() {
+    var box = el("sheet-history");
+    if (!box) return;
+    box.innerHTML = state.sheetHistory.length
+      ? state.sheetHistory.map(function (h) {
+          return '<p>Version ' + h.version + ' · ' + esc(core.formatMoney(h.price, "NGN")) +
+            ' · fingerprint ' + esc(h.fingerprint) + ' · ' + esc(h.at) + '</p>';
+        }).join("")
+      : '<p>No deal sheet versions yet.</p>';
+    on("export-sheet", "click", function () {
+      if (state.sheet) downloadJson("fairtable-deal-sheet.json",
+        core.buildReceipt(state.sheet, state.audit, state.mandateCommitments, new Date().toISOString()));
+    });
+  }
+  function renderSimulator() {
+    var out = el("simulator-output");
+    if (!out) return;
+    function update() {
+      var base = state.lastBrief || readBrief();
+      var sim = core.valuationSimulator(base, {
+        deliverableCount: num("sim-count"), usageDays: num("sim-usage"),
+        revisions: num("sim-revisions"), exclusivityDays: num("sim-exclusivity")
+      });
+      if (!sim) return;
+      var basePrice = state.result && state.result.offer ? state.result.offer : null;
+      out.innerHTML = '<strong>' + (sim.percentChange >= 0 ? "+" : "") + sim.percentChange +
+        '% indicative scope value</strong>' + (basePrice
+          ? '<p>Against the current fair offer, that scope reads about ' +
+            esc(core.formatMoney(Math.round(basePrice * sim.factor / 1000) * 1000, "NGN")) + '.</p>' : '') +
+        '<p>' + esc(sim.basis) + '</p>';
+      ["sim-count","sim-usage","sim-revisions","sim-exclusivity"].forEach(function (id) {
+        if (el(id + "-value")) el(id + "-value").textContent = el(id).value;
+      });
+    }
+    ["sim-count","sim-usage","sim-revisions","sim-exclusivity"].forEach(function (id) {
+      on(id, "input", update);
+    });
+    update();
   }
 
   on("preset-deal", "click", function () { loadSample("deal"); });
@@ -671,21 +814,16 @@
     if (!node) return;
     node.addEventListener("input", function () {
       var value = parseFloat(node.value);
-      state.mandates = state.mandates || { buyerMax: null, sellerMin: null, currency: "NGN" };
-      state.mandates[pair[1]] = isFinite(value) && value > 0 ? value : null;
+      state.pendingMandates[pair[1]] = isFinite(value) && value > 0 ? value : null;
       state.mandateCommitments = null;
-      saveStore();
+      state.sealedTokens = null;
     });
   });
-  if (state.mandates && state.mandates.buyerMax && el("buyer-mandate-status")) {
-    el("buyer-mandate-status").textContent = state.mandateCommitments
-      ? "Brand mandate locked. Commitment " + state.mandateCommitments.brand + ". The figure is sealed in this tab session."
-      : "Brand figure saved sealed in this tab session. It locks with a salted commitment when you run checks.";
+  if (state.sealedTokens && state.mandateCommitments && el("buyer-mandate-status")) {
+    el("buyer-mandate-status").textContent = "Brand mandate sealed server side. Commitment " + state.mandateCommitments.brand + ".";
   }
-  if (state.mandates && state.mandates.sellerMin && el("seller-mandate-status")) {
-    el("seller-mandate-status").textContent = state.mandateCommitments
-      ? "Creator mandate locked. Commitment " + state.mandateCommitments.creator + ". The figure is sealed in this tab session."
-      : "Creator figure saved sealed in this tab session. It locks with a salted commitment when you run checks.";
+  if (state.sealedTokens && state.mandateCommitments && el("seller-mandate-status")) {
+    el("seller-mandate-status").textContent = "Creator mandate sealed server side. Commitment " + state.mandateCommitments.creator + ".";
   }
 
   renderAudit();
@@ -698,6 +836,10 @@
   }
   if (state.attemptNote && el("attempt-note")) el("attempt-note").textContent = state.attemptNote;
   renderSheet(state.sheet);
+  renderTimeline();
+  renderAuditActions();
+  renderSheetHistory();
+  renderSimulator();
 
   /* Sample links from Home and the menu land here and run once. */
   try {

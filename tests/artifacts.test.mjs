@@ -19,6 +19,7 @@ const PAGES = ["index.html","brief.html","offer.html","checks.html","arbiter.htm
 const pageHtml = Object.fromEntries(PAGES.map((name) => [name, readFileSync(new URL("../" + name, import.meta.url), "utf8")]));
 const indexHtml = PAGES.map((name) => pageHtml[name]).join("\n");
 const stylesCss = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+const menuJs = readFileSync(new URL("../menu.js", import.meta.url), "utf8");
 const conformanceJs = readFileSync(new URL("../conformance.js", import.meta.url), "utf8");
 
 test("artifacts: manifest names front_man and publishes every artifact", () => {
@@ -169,5 +170,8 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
   assert.ok(pageHtml["conformance.html"].includes('id="conformance"'));
   assert.ok(stylesCss.includes("font-size:clamp(16px,5vw,27px)"), "menu words stay inside half the page");
   assert.ok(stylesCss.includes(".menu-nav a span{max-width:calc(50vw - 24px)}"), "menu word width capped at half page");
+  assert.ok(stylesCss.includes(".menu-nav a:focus-visible{outline:none;background:#ffffff14}"), "menu focus has no green outline box");
+  assert.ok(stylesCss.includes('.menu-nav a[aria-current="page"]{color:inherit}'), "current menu page is not green");
+  assert.ok(menuJs.includes("panel.querySelector('.menu-nav a[aria-current=\"page\"]')"), "menu focuses current page, not always Home");
   assert.ok(!indexHtml.includes("\u2014"), "no em dash in the page");
 });

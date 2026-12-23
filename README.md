@@ -14,7 +14,7 @@ A plain listing page cannot fix this. The fix needs both sides represented, term
 
 1. The brand enters a brief. Five clips, vertical format, captions, delivery in three days, one revision round, 30 days of paid social usage.
 2. The brand sets a private maximum budget. On run it locks in memory, clears from the field, and leaves only a salted SHA-256 commitment. It is never rendered in the creator view, the deal sheet, or the audit trail.
-3. The creator offer carries its public terms and a private minimum. In this prototype both sides are simulated across the Brief and Offer pages in one browser tab session so the boundary can be inspected. Private figures stay in that tab session only and clear when the tab closes or the run is reset. In the live version the creator minimum stays on the creator own site, behind the creator own action.
+3. The creator offer carries its public terms and a private minimum. In this prototype both sides are simulated across the Brief and Offer pages in one browser tab session so the boundary can be inspected. Private figures are sealed by the server arbiter API when reachable. The browser tab stores sealed tokens and commitments only. In the live version the creator minimum stays on the creator own site, behind the creator own action.
 4. The evidence and terms checklist runs first. Deliverables, format, captions, deadline, revisions, usage, exclusivity, source files, feedback window, cancellation terms and milestones are checked. Missing or mismatched required terms block the deal before price is considered. A link alone is labelled linked, not verified. Verified needs HTTPS source type, ownership check and check date. Sample links are never verified.
 5. The arbiter is deterministic code in `core.js`. A language model may coordinate and explain. It does not set the price. If the private mandates overlap, equal surplus splitting and coarse banding return one fair offer strictly inside both limits where possible. If they do not overlap, it returns no deal and a path to deal panel suggests scope or rights trades without revealing the gap.
 6. Identical terms can be run at most three times, and the same brand and creator pair gets six total runs across term changes. Changing terms does not reset the probing budget.
@@ -77,7 +77,6 @@ The tests cover a deal inside both mandates, determinism, equal mandates, no dea
 - `creator.network.json` is the resolved data only sample creator peer graph with public offer terms only. It is a local sample file for judge mode. In production the creator peer lives on the creator own origin.
 - `links.json` lists the public artifacts. `.well-known/agent-manifest.json` is the well known copy of the manifest.
 - `conformance.js` runs the local conformance panel checks, the peer consent dialog flow and the session only BYOK field. The creator peer is only read after consent. Declining makes no call.
-- `RESEARCH-QUESTIONS.md` is internal research that guides the build. It is not a section on the website. It records the hard judge and user questions, the implemented answers, honest limits, sources and next implementation order.
 
 ## Design identity
 
@@ -87,7 +86,7 @@ Seesaw level editorial gallery, original to FairTable. Bone ground, ink grotesk 
 
 - Sample brand and sample creator only. No real marketplace, payment, escrow, identity verification or legal guarantee.
 - Approving a deal sheet records the decision. It does not move money.
-- A private mandate in this demo locks in browser memory, clears from the field and leaves a salted commitment. That reduces same page exposure. It is not production sealing. In production the creator minimum belongs behind an authenticated action on the creator own origin.
+- A private mandate is sent once over HTTPS to `api/mandate`, sealed with AES-256-GCM, and only a sealed token plus salted commitment return. `api/negotiate` opens both tokens server side and returns only the public outcome. Set `FAIRTABLE_SEAL_SECRET` in production so tokens survive across function instances. Without the API, a labelled local fallback holds figures in memory only. This is still not authenticated production sealing. In production each mandate belongs behind an authenticated action on its owner own origin.
 - Any fair offer figure leaks some information when combined with your own limit. Coarse banding and attempt limits reduce that. They do not remove it.
 - The sample portfolio link is labelled linked sample and unproven. Verified evidence needs HTTPS source type, ownership check and check date.
 
@@ -115,3 +114,18 @@ Not verified and not claimed:
 ## Next step
 
 Deploy this build to a public URL, then run the official conformance checker against the live URL and fix what it flags. After that, split the creator peer onto its own origin and wire a real BYOK provider route, then run the checker again with a real model request.
+
+## Review upgrade, 2026-12-23
+
+A top model review of the live build scored concept 9/10 and production readiness 3/10. Implemented from that review:
+
+- Server sealed mandates. `api/mandate` and `api/negotiate` are Vercel serverless functions. Raw figures are never stored in tab storage, never returned, never logged by the app. A storage leak found in testing, sample figures in stored fields, was fixed and regression checked in a real browser.
+- Mandate-Constrained Fair Offer Engine. Formula, guarantees and non guarantees are stated on the Arbiter page. Equal surplus midpoint, coarse 5,000 band strictly inside both mandates, evidence labelled for trust and does not set price.
+- Live negotiation room. Agent status plus event timeline on the Arbiter page.
+- Interactive counterfactual simulator. Deliverables, usage, revisions and exclusivity sliders, public terms only.
+- Evidence provenance set checks. Duplicate claim and source detection, source host, ownership, source type, check date and freshness. Verified still requires all checks.
+- Independent audit verification. Verify every event, tamper test on a copy, exportable verifiable receipt JSON, deal sheet version history and sheet receipt export.
+- Creator peer exchange page. Discovery, consent, revocation, origin checked postMessage public terms exchange and response validation. Host `creator-peer.html` on a separate creator origin for an independent agent proof. Same origin use is labelled a demo.
+- Tests cover the five judge scenarios, sealed tokens, server negotiation, audit tamper, receipt verification, evidence duplicates and simulator. 42 tests pass.
+
+Still not claimed: official conformance, live A2A transport, authenticated production mandates, payment, escrow, identity or legal guarantee. Next: deploy, set `FAIRTABLE_SEAL_SECRET`, host creator peer on its own origin, run official checker, record demo with real voice.
