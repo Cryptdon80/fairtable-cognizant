@@ -68,7 +68,7 @@
   var receipt = core.buildReceipt(approvedSheet, sampleAudit,
     sample.commitments, nowIso);
   var state = { attestation: null, signedManifest: null,
-    publicKey: null, bundle: null, fuzzReport: null };
+    publicKey: null, bundle: null, fuzzReport: null, checkpoint: null };
 
   function rebuildBundle() {
     state.bundle = core.buildVerificationBundle({
@@ -363,6 +363,83 @@
     step(0);
   }
 
+
+  /* Tamper toggle demo and prepared transparency anchor. Both run on
+     the disclosed sample record. Tampering edits copies only. The
+     anchor payload is prepared locally and never published here. */
+  var sampleManifest = core.buildAuditManifest({ sheet: approvedSheet,
+    audit: sampleAudit, commitments: sample.commitments, issuedAt: nowIso });
+  function renderTamper() {
+    var result = core.tamperDemoState(
+      { sheet: approvedSheet, audit: sampleAudit, manifest: sampleManifest },
+      { audit: el("tamper-audit").checked,
+        manifest: el("tamper-manifest").checked,
+        deal: el("tamper-deal").checked });
+    el("tamper-output").innerHTML =
+      '<p class="tamper-verdict ' + (result.ok ? "verdict-pass" : "verdict-fail") +
+      '"><strong>Verification ' + result.status + ".</strong> " +
+      (result.ok
+        ? "No toggle is on. Audit, manifest and deal sheet all match their stored hashes."
+        : "A tampered copy failed verification. Turn its toggle off and it passes again.") +
+      '</p><ul class="adversarial-list">' + result.rows.map(function (row) {
+        return '<li class="' + (row.ok ? "row-pass" : "row-fail") + '"><strong>' +
+          row.status + ": " + esc(row.label) + "</strong>" +
+          (row.tampered
+            ? "<small>Tampered copy: " + esc(row.changedField) + " was edited.</small>"
+            : "<small>Untouched copy.</small>") +
+          "<small>" + esc(row.detail) + "</small>" +
+          '<small>Stored hash <span class="mono hash-wrap">' + esc(row.expectedHash) +
+          '</span></small><small>Recomputed hash <span class="mono hash-wrap">' +
+          esc(row.actualHash) + "</span></small>" +
+          (row.expectedHash === row.actualHash
+            ? "<small>Hashes match.</small>"
+            : '<small class="import-error">Hash mismatch. Stored and recomputed hashes differ.</small>') +
+          "</li>";
+      }).join("") + '</ul><p class="trace-note">' + esc(result.limits) + "</p>";
+    return result;
+  }
+  function renderAnchor() {
+    state.checkpoint = core.buildTransparencyCheckpoint({
+      audit: sampleAudit, sheet: approvedSheet, issuedAt: new Date().toISOString() });
+    var checkpoint = state.checkpoint;
+    var verified = core.verifyTransparencyCheckpoint(checkpoint, sampleAudit);
+    el("anchor-output").innerHTML =
+      '<p class="tamper-verdict verdict-prepared"><strong>PREPARED, NOT ANCHORED.</strong> ' +
+      "Checkpoint and anchor payload built in this tab. Nothing was published to a " +
+      "transparency log, chain or timestamp service.</p>" +
+      '<p class="judge-result">Tree size ' + checkpoint.treeSize +
+      ' audit entries. Merkle root <span class="mono hash-wrap">' +
+      esc(checkpoint.merkleRoot) + '</span>. Audit head <span class="mono hash-wrap">' +
+      esc(checkpoint.auditHead) + '</span>. Sheet fingerprint <span class="mono hash-wrap">' +
+      esc(checkpoint.sheetFingerprint) + "</span>.</p>" +
+      '<pre class="peer-log" aria-label="Checkpoint text">' +
+      esc(checkpoint.checkpointText) + "</pre>" +
+      '<p class="trace-note">Checkpoint hash <span class="mono hash-wrap">' +
+      esc(checkpoint.checkpointHash) + '</span>. Anchor payload hash <span class="mono hash-wrap">' +
+      esc(checkpoint.anchorPayload.payloadHash) + "</span>. Intended targets, not contacted: " +
+      esc(checkpoint.anchorPayload.intendedTargets.join(", ")) + ".</p>" +
+      checkList(verified.checks) +
+      '<p class="trace-note">' + esc(checkpoint.note) + "</p>";
+    return checkpoint;
+  }
+  function verifyAnchorProof() {
+    if (!state.checkpoint) renderAnchor();
+    var index = Number(el("anchor-proof-index").value);
+    var proof = core.inclusionProof(sampleAudit, index);
+    var verified = core.verifyInclusionProof(
+      sampleAudit[index], proof, state.checkpoint.merkleRoot);
+    el("anchor-output").insertAdjacentHTML("beforeend",
+      '<div class="anchor-proof"><p class="judge-result"><strong>Inclusion proof ' +
+      (verified.ok ? "verified locally." : "FAILED locally.") + "</strong> Audit entry " +
+      (index + 1) + " of " + proof.treeSize + ', leaf <span class="mono hash-wrap">' +
+      esc(proof.leafHash) + '</span>, ' + proof.steps.length +
+      " proof steps, computed root <span class=\"mono hash-wrap\">" +
+      esc(verified.computedRoot) + "</span>.</p>" + checkList(verified.checks) +
+      '<p class="trace-note">Local verification only. The root itself is prepared, ' +
+      "not anchored, so this does not prove the entry existed at any time to a third party.</p></div>");
+    return verified;
+  }
+
   el("prepare-payment").addEventListener("click", preparePayment);
   el("payment-rail").addEventListener("change", preparePayment);
   el("download-bundle").addEventListener("click", function () {
@@ -402,15 +479,37 @@
     }
   });
 
+  ["tamper-audit", "tamper-manifest", "tamper-deal"].forEach(function (id) {
+    el(id).addEventListener("change", renderTamper);
+  });
+  el("prepare-anchor").addEventListener("click", function () {
+    renderAnchor(); verifyAnchorProof();
+  });
+  el("verify-anchor-proof").addEventListener("click", verifyAnchorProof);
+  el("download-anchor").addEventListener("click", function () {
+    if (!state.checkpoint) renderAnchor();
+    downloadJson("fairtable-anchor-payload-prepared.json",
+      state.checkpoint.anchorPayload);
+  });
+  sampleAudit.forEach(function (entry, index) {
+    var option = document.createElement("option");
+    option.value = index;
+    option.textContent = "Entry " + entry.seq + ", " + entry.type;
+    if (index === sampleAudit.length - 1) option.selected = true;
+    el("anchor-proof-index").appendChild(option);
+  });
+  renderTamper();
+  renderAnchor();
+  verifyAnchorProof();
   preparePayment();
   loadCommittedFuzz();
 
-  /* Deep links: verify.html#verifier, #public-key, #payment,
+  /* Deep links: verify.html#verifier, #public-key, #payment, #tamper, #anchor,
      #payment-ft_... and #fuzz highlight the named section. */
   var paymentLink = core.parsePaymentDeepLink(window.location.href);
   var targetId = paymentLink ? "payment"
     : window.location.hash.replace("#", "");
-  if (["verifier", "public-key", "payment", "fuzz"].indexOf(targetId) !== -1) {
+  if (["verifier", "public-key", "payment", "fuzz", "tamper", "anchor"].indexOf(targetId) !== -1) {
     var target = el(targetId);
     if (target) {
       target.classList.add("trace-target");

@@ -720,3 +720,34 @@ html[data-theme="dark"] .invariant-detail summary{color:var(--ink)}
 #fuzz-progress{min-height:20px;color:var(--ink-2);font-size:13px}
 #payment-transfer-id{font-family:var(--mono);font-size:13px}
 html[data-theme="dark"] .code-line{background:var(--bone-2)}
+
+/* Fifth Arena review fixes: tamper toggle demo, brief import and the
+   prepared transparency anchor. Ink, cobalt and vermilion only.
+   Menu styling is untouched. */
+.tamper-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.tamper-toggle{display:flex;align-items:center;gap:10px;border:1.5px solid var(--ink);border-radius:14px;padding:12px;background:var(--bone);font-weight:700;cursor:pointer;min-height:52px}
+.tamper-toggle{position:relative}.tamper-toggle input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.tamper-toggle .toggle-track{flex:0 0 46px;height:26px;border-radius:999px;border:1.5px solid var(--ink);background:#fff;position:relative;transition:background .2s}
+.tamper-toggle .toggle-track::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:var(--ink);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.tamper-toggle input:checked + .toggle-track{background:var(--vermilion)}
+.tamper-toggle input:checked + .toggle-track::after{transform:translateX(20px);background:#fff}
+.tamper-toggle input:focus-visible + .toggle-track{outline:3px solid var(--cobalt);outline-offset:2px}
+.tamper-verdict{border:1.5px solid var(--ink);border-radius:14px;padding:14px 16px;font-size:17px;overflow-wrap:anywhere}
+.verdict-pass{background:#dbeafe;color:#173a5e}
+.verdict-fail{background:#fee2e2;color:#7f1d1d;border-color:var(--vermilion)}
+.verdict-prepared{background:#fef3c7;color:#713f12}
+.adversarial-list li.row-fail{border-color:var(--vermilion);background:#fee2e266}
+.adversarial-list li.row-pass{border-color:var(--cobalt)}
+.import-error{color:#991b1b;font-weight:700}
+.import-apply{margin-top:10px}
+#brief-import-file{width:100%;min-width:0}
+#anchor-status{font-family:var(--mono);font-size:13px;font-weight:800}
+.anchor-proof{border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent);margin-top:18px;padding-top:6px}
+html[data-theme="dark"] .tamper-toggle{background:var(--bone-2)}
+html[data-theme="dark"] .tamper-toggle .toggle-track{background:#04120c}
+html[data-theme="dark"] .verdict-pass{background:#3b82f626;color:#bfdbfe}
+html[data-theme="dark"] .verdict-fail{background:#f8717130;color:#fecaca}
+html[data-theme="dark"] .verdict-prepared{background:#f5b84c26;color:#ffd98a}
+html[data-theme="dark"] .import-error{color:#fecaca}
+@media(max-width:760px){.tamper-toggles{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.tamper-toggle .toggle-track,.tamper-toggle .toggle-track::after{transition:none!important}}

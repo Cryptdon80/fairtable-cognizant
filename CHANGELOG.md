@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-23 fifth Arena review fixes
+- Tamper proof toggle demo on Verify: audit, manifest and deal toggles edit copies, verification visibly FAILS with stored and recomputed hashes and the mismatch named, toggle off passes again, originals untouched, honest limits stated.
+- CSV and JSON brief ingestion on Brief: paste or upload up to 256 KB and 100 rows, local parsing, field mapping with aliases, per row and per field errors, valid rows apply individually, unknown fields warn, private limit fields reject the row with the value never kept or echoed. Sample files at samples/brief-sample.csv and samples/brief-sample.json.
+- Transparency log anchor PREPARED only on Verify: domain separated Merkle root over audit entries, signed note style checkpoint format, anchor payload prepared and downloadable but not published, inclusion proofs verified locally, anchored claims without an external receipt refused. Not anchored live.
+- Tests 78 to 88. Not deployed in this pass.
+
 ## 2026-12-23 fourth Arena review fixes
 - Zero dependency independent verifier at verifier/verify.mjs, Node standard library only, no FairTable code imported. Recomputes bundle, receipt, sheet, audit, manifest and payment hashes, Ed25519 signature, JWKS bytes, kid and pinned fingerprint. Refuses settled claims. Self test and CLI exit codes.
 - Public key and JWKS endpoint at api/public-key, plain JWKS form, well known rewrite after deployment, kid as key fingerprint, ephemeral key labelled and no-store, configured key cacheable. Verify page section fetches and pins.

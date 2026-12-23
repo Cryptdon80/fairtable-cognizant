@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Independent verifier, JWKS, payment attestation and fuzz | FairTable</title>
+<title>Tamper toggle, prepared anchor, verifier, JWKS, payment and fuzz | FairTable</title>
 <meta name="description" content="FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights, with private mandates and human approval.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <script>
@@ -90,6 +90,12 @@ try {
     <symbol id="icon-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12 2.5l2.2 6.1 6.3 2.4-6.3 2.4L12 19.5l-2.2-6.1L3.5 11l6.3-2.4z"/>
     </symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5"/><path d="M4 16v3.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V16"/>
+    </symbol>
+    <symbol id="icon-anchor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="5" r="2.4"/><path d="M12 7.4V21M5 13H2.5a9.5 9.5 0 0 0 19 0H19"/><path d="M5 13l-1.6-2.4M5 13l2.8.6M19 13l1.6-2.4M19 13l-2.8.6"/>
+    </symbol>
   </defs>
 </svg>
 
@@ -146,7 +152,7 @@ try {
   <section class="page-head reveal">
     <p class="page-kicker">Independent proof</p>
     <h1>Verify it yourself.</h1>
-    <p>Do not trust this page. Export the bundle, run the zero dependency verifier offline, pin the public key fingerprint from the JWKS endpoint, and read the fuzz report. Payment here is prepared, not settled. No official conformance is claimed.</p>
+    <p>Do not trust this page. Flip a tamper toggle and watch verification fail, prepare a transparency anchor without publishing it, export the bundle, run the zero dependency verifier offline, pin the public key fingerprint from the JWKS endpoint, and read the fuzz report. The anchor and the payment here are prepared, not published or settled. No official conformance is claimed.</p>
   </section>
 <div class="page-narrow">
 
@@ -235,6 +241,53 @@ try {
     </div>
     <div id="payment-output" aria-live="polite"></div>
     <p class="trace-note">Sample approvals in this tab only, on disclosed sample data. A pending sheet is refused: one approval is not a deal, so nothing is prepared for payment until both sides approve the same fingerprint.</p>
+  </section>
+
+
+  <section class="card reveal verify-section" id="tamper" aria-labelledby="tamper-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-alert"></use></svg></span>
+      <div>
+        <p class="card-kicker">Tamper proof toggle</p>
+        <h2 id="tamper-heading">Edit a copy. Watch it fail.</h2>
+        <p>Each toggle edits one copy of the sample record and reruns verification on that copy. On means tampered, and the row must read FAIL with the stored hash beside the recomputed hash. Off restores the untouched copy and the row passes again. The originals in this tab are never edited.</p>
+      </div>
+    </div>
+    <div class="tamper-toggles" role="group" aria-label="Tamper toggles">
+      <label class="tamper-toggle"><input type="checkbox" id="tamper-audit"><span class="toggle-track" aria-hidden="true"></span><span>Tamper audit entry</span></label>
+      <label class="tamper-toggle"><input type="checkbox" id="tamper-manifest"><span class="toggle-track" aria-hidden="true"></span><span>Tamper manifest</span></label>
+      <label class="tamper-toggle"><input type="checkbox" id="tamper-deal"><span class="toggle-track" aria-hidden="true"></span><span>Tamper deal price</span></label>
+    </div>
+    <div id="tamper-output" aria-live="polite"></div>
+    <p class="trace-note">Honest limit. A hash check detects an edit only against a hash held from a trusted copy. Rewriting the record and every copy of its hash defeats it. That is why the signed manifest needs a pinned key, and why an external anchor would need to be published and checked independently. This demo publishes nothing.</p>
+  </section>
+
+  <section class="card reveal verify-section" id="anchor" aria-labelledby="anchor-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-anchor"></use></svg></span>
+      <div>
+        <p class="card-kicker">Transparency log anchor</p>
+        <h2 id="anchor-heading">Prepared only. Not anchored live.</h2>
+        <p>FairTable builds a Merkle tree over the sample audit entries, a checkpoint in a signed note style format, and the exact anchor payload a transparency log or public timestamp service would receive. The payload is prepared in this tab and not published anywhere. Inclusion proofs verify locally against the checkpoint root. Until the payload is anchored somewhere you can check independently and an anchor receipt comes back, this proves nothing about time or third party witnessing.</p>
+      </div>
+    </div>
+    <div class="proof-grid">
+      <div class="field">
+        <label for="anchor-proof-index">Audit entry to prove</label>
+        <select id="anchor-proof-index"></select>
+      </div>
+      <div class="field">
+        <label for="anchor-status">Anchor status</label>
+        <input id="anchor-status" type="text" readonly value="PREPARED, NOT ANCHORED">
+      </div>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-primary" id="prepare-anchor">Prepare checkpoint and payload</button>
+      <button type="button" class="btn btn-ghost" id="verify-anchor-proof">Verify inclusion proof locally</button>
+      <button type="button" class="btn btn-ghost" id="download-anchor">Download prepared payload</button>
+    </div>
+    <div id="anchor-output" aria-live="polite"></div>
+    <p class="trace-note">Leaf and node hashes are domain separated SHA-256. An unpaired hash is promoted unchanged, and the proof records that step. The checkpoint binds tree size, Merkle root, audit head and sheet fingerprint, and its status line reads prepared-not-anchored. A checkpoint claiming anchored without an external receipt fails verification here.</p>
   </section>
 
   <section class="card reveal verify-section" id="fuzz" aria-labelledby="fuzz-heading">

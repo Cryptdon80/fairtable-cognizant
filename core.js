@@ -3122,6 +3122,611 @@
   }
 
 
+  /* Fifth Arena review fixes: tamper toggle demo, CSV and JSON brief
+     ingestion, and a transparency log anchor that is PREPARED only.
+     The anchor payload is built and inclusion proofs verify locally.
+     Nothing is published to any log, chain or timestamp service here,
+     and every surface that shows it says prepared, not anchored. */
+
+  var BRIEF_IMPORT_LIMITS = { maxBytes: 262144, maxRows: 100 };
+  var BRIEF_FIELD_SPECS = [
+    { key: "title", type: "string", required: true, maxLength: 160,
+      aliases: ["title", "briefTitle", "name", "campaign", "campaignTitle"] },
+    { key: "deliverableCount", type: "int", required: true, min: 1, max: 1000,
+      aliases: ["deliverableCount", "count", "clips", "numberOfClips", "quantity", "items"] },
+    { key: "deliverable", type: "string", required: true, maxLength: 160,
+      aliases: ["deliverable", "deliverables", "item", "work"] },
+    { key: "format", type: "format", required: true,
+      aliases: ["format", "aspectRatio", "orientation"] },
+    { key: "captions", type: "bool", required: false, fallback: false,
+      aliases: ["captions", "captionsRequired", "subtitles"] },
+    { key: "deadlineDays", type: "int", required: true, min: 1, max: 365,
+      aliases: ["deadlineDays", "deadline", "deliveryDays", "turnaroundDays"] },
+    { key: "revisions", type: "int", required: true, min: 0, max: 20,
+      aliases: ["revisions", "revisionRounds", "revision"] },
+    { key: "usageDays", type: "int", required: true, min: 1, max: 3650,
+      aliases: ["usageDays", "usagePeriodDays", "usagePeriod", "rightsDays"] },
+    { key: "usageType", type: "usageType", required: true,
+      aliases: ["usageType", "usage", "rightsType", "usageRights"] },
+    { key: "exclusivityDays", type: "int", required: false, min: 0, max: 365, fallback: 0,
+      aliases: ["exclusivityDays", "exclusivity", "categoryExclusivityDays"] },
+    { key: "sourceFilesRequired", type: "bool", required: false, fallback: false,
+      aliases: ["sourceFilesRequired", "sourceFiles", "editableSourceFiles"] },
+    { key: "feedbackDays", type: "int", required: false, min: 1, max: 90, fallback: 2,
+      aliases: ["feedbackDays", "feedbackWindowDays", "feedbackWindow"] },
+    { key: "cancellationRequired", type: "bool", required: false, fallback: false,
+      aliases: ["cancellationRequired", "cancellationTermsRequired", "cancellation"] }
+  ];
+  var PRIVATE_IMPORT_ALIASES = ["buyerMax", "sellerMin", "privateMax", "privateMin",
+    "maxBudget", "minPrice", "privateLimit", "privateMandate", "budget",
+    "maximumBudget", "minimumPrice", "priceLimit", "mandate", "reservePrice"];
+  function importKey(value) {
+    return cleanText(value).toLowerCase().replace(/[^a-z0-9]+/g, "");
+  }
+  var BRIEF_ALIAS_MAP = {};
+  BRIEF_FIELD_SPECS.forEach(function (spec) {
+    spec.aliases.forEach(function (alias) { BRIEF_ALIAS_MAP[importKey(alias)] = spec; });
+  });
+  var PRIVATE_IMPORT_KEYS = {};
+  PRIVATE_IMPORT_ALIASES.concat(PRIVATE_KEYS).forEach(function (alias) {
+    PRIVATE_IMPORT_KEYS[importKey(alias)] = alias;
+  });
+
+  var SAMPLE_BRIEF_CSV = [
+    "title,deliverableCount,deliverable,format,captions,deadlineDays,revisions,usageDays,usageType,exclusivityDays,sourceFilesRequired,feedbackDays,cancellationRequired",
+    '"Five product clips, skincare launch",5,short product clips,Vertical 9:16,true,3,1,30,Paid social,14,true,2,true',
+    '"Three launch photos",3,product photos,Square 1:1,false,5,2,60,Organic social,0,false,3,true'
+  ].join("\n") + "\n";
+  var SAMPLE_BRIEF_JSON = JSON.stringify({ briefs: [
+    { title: "Five product clips for a skincare launch", deliverableCount: 5,
+      deliverable: "short product clips", format: "Vertical 9:16", captions: true,
+      deadlineDays: 3, revisions: 1, usageDays: 30, usageType: "Paid social",
+      exclusivityDays: 14, sourceFilesRequired: true, feedbackDays: 2,
+      cancellationRequired: true },
+    { title: "Three launch photos", deliverableCount: 3,
+      deliverable: "product photos", format: "Square 1:1", captions: false,
+      deadlineDays: 5, revisions: 2, usageDays: 60, usageType: "Organic social",
+      exclusivityDays: 0, sourceFilesRequired: false, feedbackDays: 3,
+      cancellationRequired: true }
+  ] }, null, 2) + "\n";
+
+  function coerceBriefValue(spec, value) {
+    if (spec.type === "string") {
+      if (typeof value !== "string" && typeof value !== "number") {
+        return { error: spec.key + " must be text." };
+      }
+      var text = cleanText(String(value));
+      if (!text) return { error: spec.key + " is empty." };
+      if (text.length > spec.maxLength) {
+        return { error: spec.key + " is longer than " + spec.maxLength + " characters." };
+      }
+      return { value: text };
+    }
+    if (spec.type === "int") {
+      var number = typeof value === "number" ? value
+        : (/^-?\d+$/.test(cleanText(String(value))) ? Number(cleanText(String(value))) : NaN);
+      if (!isFinite(number) || Math.floor(number) !== number) {
+        return { error: spec.key + " must be a whole number." };
+      }
+      if (number < spec.min || number > spec.max) {
+        return { error: spec.key + " must be between " + spec.min + " and " + spec.max + "." };
+      }
+      return { value: number };
+    }
+    if (spec.type === "bool") {
+      if (typeof value === "boolean") return { value: value };
+      var word = cleanText(String(value)).toLowerCase();
+      if (["true", "yes", "y", "1", "required"].indexOf(word) !== -1) return { value: true };
+      if (["false", "no", "n", "0", "not required", ""].indexOf(word) !== -1) return { value: false };
+      return { error: spec.key + " must be true or false." };
+    }
+    if (spec.type === "format") {
+      var format = normalizeTerm(String(value || ""));
+      var formats = { "vertical 9 16": "Vertical 9:16", "vertical": "Vertical 9:16",
+        "portrait": "Vertical 9:16", "9 16": "Vertical 9:16",
+        "landscape 16 9": "Landscape 16:9", "landscape": "Landscape 16:9",
+        "16 9": "Landscape 16:9", "square 1 1": "Square 1:1",
+        "square": "Square 1:1", "1 1": "Square 1:1" };
+      if (!formats[format]) {
+        return { error: "format must be Vertical 9:16, Landscape 16:9 or Square 1:1." };
+      }
+      return { value: formats[format] };
+    }
+    if (spec.type === "usageType") {
+      var usage = normalizeTerm(String(value || ""));
+      var usages = { "paid social": "Paid social", "paid": "Paid social",
+        "paid ads": "Paid social", "organic social": "Organic social",
+        "organic": "Organic social", "website and ads": "Website and ads",
+        "website ads": "Website and ads", "web and ads": "Website and ads" };
+      if (!usages[usage]) {
+        return { error: "usageType must be Paid social, Organic social or Website and ads." };
+      }
+      return { value: usages[usage] };
+    }
+    return { error: spec.key + " could not be read." };
+  }
+
+  /* One imported row becomes one brief, or a list of per field errors.
+     A private limit field rejects the whole row and its value is never
+     copied, echoed or stored. Unknown fields warn and are ignored. */
+  function mapBriefImportRow(raw, rowNumber) {
+    var errors = [], warnings = [], brief = {}, seen = {};
+    if (!isPlainObject(raw)) {
+      return { row: rowNumber, ok: false, brief: null, warnings: warnings,
+        errors: [{ row: rowNumber, field: null, message: "Row is not an object of brief fields." }] };
+    }
+    Object.keys(raw).forEach(function (name) {
+      var key = importKey(name);
+      if (PRIVATE_IMPORT_KEYS[key]) {
+        errors.push({ row: rowNumber, field: name,
+          message: "Private limit field " + name + " was rejected and its value was not kept. " +
+            "Set private limits only in the sealed mandate field, never in a shared brief file." });
+        return;
+      }
+      var spec = BRIEF_ALIAS_MAP[key];
+      if (!spec) {
+        warnings.push({ row: rowNumber, field: name,
+          message: "Unknown field " + name + " was ignored." });
+        return;
+      }
+      if (seen[spec.key]) {
+        errors.push({ row: rowNumber, field: name,
+          message: "Field " + name + " repeats " + spec.key + " in the same row." });
+        return;
+      }
+      seen[spec.key] = true;
+      var coerced = coerceBriefValue(spec, raw[name]);
+      if (coerced.error) {
+        errors.push({ row: rowNumber, field: spec.key, message: coerced.error });
+      } else {
+        brief[spec.key] = coerced.value;
+      }
+    });
+    BRIEF_FIELD_SPECS.forEach(function (spec) {
+      if (brief[spec.key] !== undefined || seen[spec.key]) return;
+      if (spec.required) {
+        errors.push({ row: rowNumber, field: spec.key,
+          message: spec.key + " is missing." });
+      } else {
+        brief[spec.key] = spec.fallback;
+      }
+    });
+    if (errors.length === 0) {
+      var valid = validateBrief(brief);
+      if (!valid.ok) {
+        valid.errors.forEach(function (message) {
+          errors.push({ row: rowNumber, field: null, message: message });
+        });
+      }
+    }
+    return { row: rowNumber, ok: errors.length === 0,
+      brief: errors.length === 0 ? sanitizeForPublic(brief) : null,
+      errors: errors, warnings: warnings };
+  }
+  function briefImportResult(format, rows, topErrors) {
+    var errors = (topErrors || []).slice(), warnings = [], briefs = [];
+    rows.forEach(function (row) {
+      errors = errors.concat(row.errors || []);
+      warnings = warnings.concat(row.warnings || []);
+      if (row.ok && row.brief) briefs.push(row.brief);
+    });
+    return { ok: briefs.length > 0 && errors.length === 0,
+      usable: briefs.length > 0, format: format, briefs: briefs, rows: rows,
+      errors: errors, warnings: warnings,
+      note: "Public brief terms only. Private limits are rejected from import files " +
+        "and are never kept from them. Nothing was uploaded, parsing ran locally." };
+  }
+  function briefImportSizeError(text, format) {
+    if (typeof text !== "string" || !cleanText(text)) {
+      return briefImportResult(format, [], [{ row: null, field: null,
+        message: "Nothing to import. Paste CSV or JSON, or choose a file." }]);
+    }
+    if (text.length > BRIEF_IMPORT_LIMITS.maxBytes) {
+      return briefImportResult(format, [], [{ row: null, field: null,
+        message: "Import is larger than 256 KB and was refused before parsing." }]);
+    }
+    return null;
+  }
+
+  /* CSV with quoted fields, embedded commas, doubled quotes and CRLF.
+     The header row names the fields. Row numbers in errors are the
+     spreadsheet line numbers, so the first data row is row 2. */
+  function parseCsvRows(text) {
+    var rows = [], row = [], field = "", quoted = false, line = 1, rowLine = 1;
+    var source = String(text).replace(/^\uFEFF/, "");
+    for (var i = 0; i < source.length; i += 1) {
+      var ch = source[i];
+      if (quoted) {
+        if (ch === '"') {
+          if (source[i + 1] === '"') { field += '"'; i += 1; }
+          else quoted = false;
+        } else {
+          if (ch === "\n") line += 1;
+          field += ch;
+        }
+      } else if (ch === '"' && field === "") {
+        quoted = true;
+      } else if (ch === ",") {
+        row.push(field); field = "";
+      } else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && source[i + 1] === "\n") i += 1;
+        row.push(field); field = "";
+        rows.push({ line: rowLine, cells: row }); row = [];
+        line += 1; rowLine = line;
+      } else {
+        field += ch;
+      }
+    }
+    if (quoted) return { error: "A quoted CSV field is never closed." };
+    if (field !== "" || row.length) {
+      row.push(field);
+      rows.push({ line: rowLine, cells: row });
+    }
+    return { rows: rows.filter(function (entry) {
+      return entry.cells.some(function (cell) { return cleanText(cell) !== ""; });
+    }) };
+  }
+  function parseCsvBrief(text) {
+    var sizeError = briefImportSizeError(text, "csv");
+    if (sizeError) return sizeError;
+    var parsed = parseCsvRows(text);
+    if (parsed.error) {
+      return briefImportResult("csv", [], [{ row: null, field: null, message: parsed.error }]);
+    }
+    if (!parsed.rows.length) {
+      return briefImportResult("csv", [], [{ row: null, field: null,
+        message: "CSV has no header row." }]);
+    }
+    var headers = parsed.rows[0].cells.map(function (cell) { return cleanText(cell); });
+    var headerErrors = [], seenHeaders = {};
+    headers.forEach(function (header) {
+      if (!header) headerErrors.push({ row: 1, field: null, message: "A CSV header cell is empty." });
+      if (seenHeaders[importKey(header)]) {
+        headerErrors.push({ row: 1, field: header, message: "CSV header " + header + " repeats." });
+      }
+      seenHeaders[importKey(header)] = true;
+    });
+    if (headerErrors.length) return briefImportResult("csv", [], headerErrors);
+    var dataRows = parsed.rows.slice(1);
+    if (!dataRows.length) {
+      return briefImportResult("csv", [], [{ row: 1, field: null,
+        message: "CSV has a header but no brief rows." }]);
+    }
+    if (dataRows.length > BRIEF_IMPORT_LIMITS.maxRows) {
+      return briefImportResult("csv", [], [{ row: null, field: null,
+        message: "CSV has more than " + BRIEF_IMPORT_LIMITS.maxRows + " brief rows and was refused." }]);
+    }
+    var rows = dataRows.map(function (entry) {
+      if (entry.cells.length !== headers.length) {
+        return { row: entry.line, ok: false, brief: null, warnings: [],
+          errors: [{ row: entry.line, field: null,
+            message: "Row has " + entry.cells.length + " cells but the header has " +
+              headers.length + "." }] };
+      }
+      var raw = {};
+      headers.forEach(function (header, index) { raw[header] = entry.cells[index]; });
+      return mapBriefImportRow(raw, entry.line);
+    });
+    return briefImportResult("csv", rows, []);
+  }
+  function parseJsonBrief(text) {
+    var sizeError = briefImportSizeError(text, "json");
+    if (sizeError) return sizeError;
+    var data;
+    try { data = JSON.parse(text); } catch (e) {
+      return briefImportResult("json", [], [{ row: null, field: null,
+        message: "JSON could not be parsed. Check brackets and quotes, then try again." }]);
+    }
+    var list = null;
+    if (Array.isArray(data)) list = data;
+    else if (isPlainObject(data) && Array.isArray(data.briefs)) list = data.briefs;
+    else if (isPlainObject(data) && isPlainObject(data.brief)) list = [data.brief];
+    else if (isPlainObject(data)) list = [data];
+    if (!list || !list.length) {
+      return briefImportResult("json", [], [{ row: null, field: null,
+        message: "JSON must be a brief object, a list of briefs, or an object with a briefs list." }]);
+    }
+    if (list.length > BRIEF_IMPORT_LIMITS.maxRows) {
+      return briefImportResult("json", [], [{ row: null, field: null,
+        message: "JSON has more than " + BRIEF_IMPORT_LIMITS.maxRows + " briefs and was refused." }]);
+    }
+    return briefImportResult("json",
+      list.map(function (entry, index) { return mapBriefImportRow(entry, index + 1); }), []);
+  }
+  function parseBriefImport(text, format) {
+    var wanted = cleanText(format).toLowerCase();
+    if (wanted === "csv") return parseCsvBrief(text);
+    if (wanted === "json") return parseJsonBrief(text);
+    var head = cleanText(typeof text === "string" ? text : "").charAt(0);
+    return (head === "{" || head === "[") ? parseJsonBrief(text) : parseCsvBrief(text);
+  }
+
+  /* Tamper toggle demo. Each toggle edits a copy, never the original.
+     Verification reruns on the copy, so the row flips to FAIL and the
+     stored hash sits beside the recomputed hash. Toggling off restores
+     the untouched copy and the row passes again. Honest limit: this
+     detects edits against a hash the reader already holds. Rewriting
+     the record and every copy of its hash defeats any hash check, which
+     is why the manifest signature and the prepared anchor exist. */
+  function cloneJson(value) { return JSON.parse(JSON.stringify(value)); }
+  function tamperDemoState(input, toggles) {
+    input = isPlainObject(input) ? input : {};
+    toggles = isPlainObject(toggles) ? toggles : {};
+    var sheet = isPlainObject(input.sheet) ? input.sheet : null;
+    var audit = Array.isArray(input.audit) ? input.audit : [];
+    var manifest = isPlainObject(input.manifest) ? input.manifest
+      : buildAuditManifest({ sheet: sheet, audit: audit,
+          commitments: input.commitments || null,
+          issuedAt: cleanText(input.issuedAt) || null });
+    var auditCopy = cloneJson(audit);
+    var auditIndex = auditCopy.length > 1 ? 1 : 0;
+    var auditChanged = null;
+    if (toggles.audit && auditCopy.length) {
+      auditChanged = "audit entry " + auditCopy[auditIndex].seq + " summary";
+      auditCopy[auditIndex].summary =
+        String(auditCopy[auditIndex].summary || "") + " [tampered copy]";
+    }
+    var auditCheck = verifyAuditDetailed(auditCopy);
+    var auditExpected = auditCopy.length ? auditCopy[auditIndex].hash : null;
+    var auditActual = null;
+    if (auditCopy.length) {
+      var auditRest = {};
+      Object.keys(auditCopy[auditIndex]).forEach(function (key) {
+        if (key !== "hash") auditRest[key] = auditCopy[auditIndex][key];
+      });
+      auditActual = sha256Hex(canonical(auditRest)).slice(0, 16);
+    }
+    var manifestCopy = cloneJson(manifest);
+    var manifestChanged = null;
+    if (toggles.manifest) {
+      manifestChanged = "manifest audit count";
+      manifestCopy.auditCount = (manifestCopy.auditCount || 0) + 1;
+    }
+    var manifestCheck = verifyAuditManifest(manifestCopy, {});
+    var manifestRest = {};
+    Object.keys(manifestCopy).forEach(function (key) {
+      if (key !== "manifestHash") manifestRest[key] = manifestCopy[key];
+    });
+    var dealCopy = sheet ? cloneJson(sheet) : null;
+    var dealChanged = null;
+    if (toggles.deal && dealCopy) {
+      dealChanged = "deal sheet price";
+      dealCopy.price = dealCopy.price + 5000;
+    }
+    var rows = [
+      { key: "audit", label: "Audit chain", tampered: !!toggles.audit,
+        ok: auditCheck.ok, status: auditCheck.ok ? "PASS" : "FAIL",
+        changedField: auditChanged, expectedHash: auditExpected,
+        actualHash: auditActual,
+        detail: auditCheck.ok
+          ? auditCopy.length + " entries verify event by event against their stored hashes."
+          : "Entry hash mismatch. The edited summary no longer matches the hash stored for that entry, and the chain check fails." },
+      { key: "manifest", label: "Audit manifest", tampered: !!toggles.manifest,
+        ok: manifestCheck.ok, status: manifestCheck.ok ? "PASS" : "FAIL",
+        changedField: manifestChanged, expectedHash: manifestCopy.manifestHash || null,
+        actualHash: sha256Hex(canonical(manifestRest)),
+        detail: manifestCheck.ok
+          ? "Manifest contents match its stored SHA-256 hash."
+          : "Manifest hash mismatch. The edited audit count no longer matches the stored manifest hash." },
+      { key: "deal", label: "Deal sheet", tampered: !!toggles.deal,
+        ok: dealCopy ? verifyDealSheet(dealCopy) : false,
+        status: dealCopy && verifyDealSheet(dealCopy) ? "PASS" : "FAIL",
+        changedField: dealChanged,
+        expectedHash: dealCopy ? dealCopy.fingerprint : null,
+        actualHash: dealCopy ? sheetFingerprint(dealCopy) : null,
+        detail: dealCopy && verifyDealSheet(dealCopy)
+          ? "Sheet terms and price match the fingerprint both people approve."
+          : "Fingerprint mismatch. The edited price no longer matches the fingerprint both people approved." }
+    ];
+    return { ok: rows.every(function (row) { return row.ok; }),
+      status: rows.every(function (row) { return row.ok; }) ? "PASS" : "FAIL",
+      rows: rows, audit: auditCopy, manifest: manifestCopy, sheet: dealCopy,
+      limits: "Tampering edits a copy in this tab. The originals are untouched. " +
+        "A hash check detects an edit only against a hash the reader already holds " +
+        "from a trusted copy. Rewriting the record and every copy of its hash " +
+        "defeats it, which is why a pinned signature and an external anchor matter. " +
+        "No anchor is published by this demo." };
+  }
+
+  /* Transparency anchor, prepared only. Leaves are domain separated
+     SHA-256 hashes of audit entries. Pairwise node hashes use a second
+     domain. An unpaired hash is promoted unchanged to the next level,
+     and the inclusion proof records that step explicitly. The
+     checkpoint binds tree size, root, audit head and sheet fingerprint.
+     The anchor payload is the exact bytes a log or timestamp service
+     would receive later. Preparing it publishes nothing. */
+  function merkleLeafHash(entry) {
+    return sha256Hex("fairtable-leaf-v1|" + canonical(sanitizeForPublic(entry || {})));
+  }
+  function merkleNodeHash(left, right) {
+    return sha256Hex("fairtable-node-v1|" + left + "|" + right);
+  }
+  function merkleLevels(leafHashes) {
+    var levels = [leafHashes.slice()];
+    while (levels[levels.length - 1].length > 1) {
+      var level = levels[levels.length - 1], next = [];
+      for (var i = 0; i < level.length; i += 2) {
+        next.push(i + 1 < level.length
+          ? merkleNodeHash(level[i], level[i + 1]) : level[i]);
+      }
+      levels.push(next);
+    }
+    return levels;
+  }
+  function merkleRoot(leafHashes) {
+    var leaves = Array.isArray(leafHashes) ? leafHashes.filter(function (hash) {
+      return /^[0-9a-f]{64}$/.test(cleanText(hash));
+    }) : [];
+    if (!leaves.length) return sha256Hex("fairtable-empty-tree-v1|");
+    var levels = merkleLevels(leaves);
+    return levels[levels.length - 1][0];
+  }
+  function auditLeafHashes(audit) {
+    return (Array.isArray(audit) ? audit : []).map(merkleLeafHash);
+  }
+  function inclusionProof(audit, index) {
+    var entries = Array.isArray(audit) ? audit : [];
+    if (!isWholeNumber(index, 0) || index >= entries.length) return null;
+    var leaves = auditLeafHashes(entries);
+    var levels = merkleLevels(leaves);
+    var steps = [], position = index;
+    for (var level = 0; level < levels.length - 1; level += 1) {
+      var nodes = levels[level];
+      if (position % 2 === 1) {
+        steps.push({ side: "left", hash: nodes[position - 1] });
+      } else if (position + 1 < nodes.length) {
+        steps.push({ side: "right", hash: nodes[position + 1] });
+      } else {
+        steps.push({ side: "promoted", hash: null });
+      }
+      position = Math.floor(position / 2);
+    }
+    return { kind: "fairtable-inclusion-proof-v1", leafIndex: index,
+      treeSize: entries.length, leafHash: leaves[index], steps: steps,
+      merkleRoot: merkleRoot(leaves) };
+  }
+  function verifyInclusionProof(entry, proof, expectedRoot) {
+    var checks = [];
+    function add(name, ok, detail) { checks.push({ name: name, ok: ok === true, detail: detail }); }
+    if (!isPlainObject(proof) || proof.kind !== "fairtable-inclusion-proof-v1" ||
+        !Array.isArray(proof.steps)) {
+      add("Proof kind", false, "Not a FairTable inclusion proof.");
+      return { ok: false, checks: checks, computedRoot: null };
+    }
+    var leaf = merkleLeafHash(entry);
+    add("Leaf hash", leaf === proof.leafHash,
+      "The audit entry hashes to the leaf named in the proof.");
+    var current = leaf, shapeOk = true;
+    proof.steps.forEach(function (step) {
+      if (!isPlainObject(step)) { shapeOk = false; return; }
+      if (step.side === "promoted") return;
+      if (!/^[0-9a-f]{64}$/.test(cleanText(step.hash))) { shapeOk = false; return; }
+      if (step.side === "left") current = merkleNodeHash(step.hash, current);
+      else if (step.side === "right") current = merkleNodeHash(current, step.hash);
+      else shapeOk = false;
+    });
+    add("Proof steps", shapeOk, "Every step names a left or right sibling hash, or a promotion.");
+    add("Merkle root", shapeOk && current === proof.merkleRoot &&
+      (!expectedRoot || current === expectedRoot),
+      "Walking the proof from the leaf reaches the checkpoint root.");
+    add("Tree position", isWholeNumber(proof.leafIndex, 0) &&
+      isWholeNumber(proof.treeSize, 1) && proof.leafIndex < proof.treeSize,
+      "Leaf index sits inside the stated tree size.");
+    return { ok: checks.every(function (check) { return check.ok; }),
+      checks: checks, computedRoot: current };
+  }
+  function transparencyCheckpointText(checkpoint) {
+    return ["fairtable-checkpoint-v1",
+      "log: " + checkpoint.logId,
+      "tree-size: " + checkpoint.treeSize,
+      "merkle-root: " + checkpoint.merkleRoot,
+      "audit-head: " + (checkpoint.auditHead || "none"),
+      "sheet-fingerprint: " + (checkpoint.sheetFingerprint || "none"),
+      "status: prepared-not-anchored"].join("\n") + "\n";
+  }
+  function parseTransparencyCheckpoint(text) {
+    var lines = cleanText(text).split(/\r?\n/);
+    if (lines[0] !== "fairtable-checkpoint-v1") return null;
+    var fields = {};
+    lines.slice(1).forEach(function (line) {
+      var at = line.indexOf(":");
+      if (at > 0) fields[cleanText(line.slice(0, at))] = cleanText(line.slice(at + 1));
+    });
+    if (!fields.log || !/^\d+$/.test(fields["tree-size"] || "") ||
+        !/^[0-9a-f]{64}$/.test(fields["merkle-root"] || "") ||
+        fields.status !== "prepared-not-anchored") return null;
+    return { logId: fields.log, treeSize: Number(fields["tree-size"]),
+      merkleRoot: fields["merkle-root"],
+      auditHead: fields["audit-head"] === "none" ? null : fields["audit-head"],
+      sheetFingerprint: fields["sheet-fingerprint"] === "none"
+        ? null : fields["sheet-fingerprint"],
+      status: fields.status };
+  }
+  function buildTransparencyCheckpoint(input) {
+    input = isPlainObject(input) ? input : {};
+    var audit = Array.isArray(input.audit) ? input.audit : [];
+    var sheet = isPlainObject(input.sheet) ? input.sheet : null;
+    var leaves = auditLeafHashes(audit);
+    var checkpoint = { kind: "fairtable-transparency-checkpoint-v1",
+      status: "prepared-not-anchored", published: false, anchored: false,
+      logId: cleanText(input.logId) || "fairtable-prototype-log",
+      issuedAt: cleanText(input.issuedAt) || null,
+      treeSize: audit.length, merkleRoot: merkleRoot(leaves),
+      auditHead: audit.length ? audit[audit.length - 1].hash || null : null,
+      auditVerified: verifyAuditDetailed(audit).ok,
+      sheetFingerprint: sheet ? cleanText(sheet.fingerprint) || null : null,
+      hashFunction: "SHA-256, domain separated leaf and node hashes, unpaired hash promoted",
+      note: "Prepared only. This checkpoint and anchor payload were built locally " +
+        "and have not been published to any transparency log, chain or timestamp " +
+        "service. It proves nothing about time or third party witnessing until " +
+        "the payload is anchored somewhere the reader can check independently." };
+    checkpoint.checkpointText = transparencyCheckpointText(checkpoint);
+    checkpoint.checkpointHash = sha256Hex(canonical(checkpoint));
+    var payload = { kind: "fairtable-anchor-payload-v1",
+      status: "prepared-not-anchored", published: false, anchored: false,
+      logId: checkpoint.logId, issuedAt: checkpoint.issuedAt,
+      treeSize: checkpoint.treeSize, merkleRoot: checkpoint.merkleRoot,
+      checkpointHash: checkpoint.checkpointHash,
+      checkpointText: checkpoint.checkpointText,
+      intendedTargets: ["transparency log", "public timestamp service"],
+      submission: "Not submitted. A person or a configured service must publish " +
+        "this payload and return an anchor receipt before anyone may call it anchored." };
+    payload.payloadHash = sha256Hex(canonical(payload));
+    checkpoint.anchorPayload = payload;
+    return sanitizeForPublic(checkpoint);
+  }
+  function verifyTransparencyCheckpoint(checkpoint, audit) {
+    var checks = [];
+    function add(name, ok, detail) { checks.push({ name: name, ok: ok === true, detail: detail }); }
+    if (!isPlainObject(checkpoint) ||
+        checkpoint.kind !== "fairtable-transparency-checkpoint-v1") {
+      add("Checkpoint kind", false, "Not a FairTable transparency checkpoint.");
+      return { ok: false, checks: checks };
+    }
+    var copy = {};
+    Object.keys(checkpoint).forEach(function (key) {
+      if (key !== "checkpointHash" && key !== "anchorPayload") copy[key] = checkpoint[key];
+    });
+    add("Checkpoint hash", sha256Hex(canonical(copy)) === checkpoint.checkpointHash,
+      "Checkpoint contents match its SHA-256 hash.");
+    add("Prepared, not anchored", checkpoint.status === "prepared-not-anchored" &&
+      checkpoint.published === false && checkpoint.anchored === false,
+      "Status stays prepared. No live anchor is claimed without an external anchor receipt.");
+    var parsed = parseTransparencyCheckpoint(checkpoint.checkpointText || "");
+    add("Checkpoint text format", !!parsed && parsed.merkleRoot === checkpoint.merkleRoot &&
+      parsed.treeSize === checkpoint.treeSize && parsed.logId === checkpoint.logId,
+      "The signed note style checkpoint text parses and matches the checkpoint fields.");
+    var payload = checkpoint.anchorPayload;
+    var payloadCopy = {};
+    if (isPlainObject(payload)) {
+      Object.keys(payload).forEach(function (key) {
+        if (key !== "payloadHash") payloadCopy[key] = payload[key];
+      });
+    }
+    add("Anchor payload prepared", isPlainObject(payload) &&
+      payload.kind === "fairtable-anchor-payload-v1" &&
+      payload.status === "prepared-not-anchored" && payload.published === false &&
+      payload.anchored === false &&
+      payload.checkpointHash === checkpoint.checkpointHash &&
+      payload.merkleRoot === checkpoint.merkleRoot &&
+      sha256Hex(canonical(payloadCopy)) === payload.payloadHash,
+      "Anchor payload is complete, self hashed and still unpublished.");
+    if (Array.isArray(audit)) {
+      var leaves = auditLeafHashes(audit);
+      add("Merkle root recomputed", merkleRoot(leaves) === checkpoint.merkleRoot &&
+        audit.length === checkpoint.treeSize,
+        "Rebuilding the tree from the supplied audit entries reaches the same root.");
+      add("Audit head and chain", verifyAuditDetailed(audit).ok &&
+        (audit.length ? audit[audit.length - 1].hash : null) === checkpoint.auditHead,
+        "Supplied audit chain verifies and ends at the checkpoint head.");
+    }
+    add("No private mandate keys", PRIVATE_KEYS.every(function (key) {
+      return JSON.stringify(checkpoint).indexOf('"' + key + '"') === -1;
+    }), "Checkpoint and payload carry hashes and public terms only.");
+    return { ok: checks.every(function (check) { return check.ok; }), checks: checks };
+  }
+
+
   function formatMoney(amount, currency) {
     if (!isPositiveNumber(amount)) return "Not set";
     var symbol = currency === "NGN" ? "\u20A6" : (currency || "") + " ";
@@ -3218,6 +3823,20 @@
     verifyVerificationBundle: verifyVerificationBundle,
     FUZZ_PROPERTIES: FUZZ_PROPERTIES,
     runPropertyFuzz: runPropertyFuzz,
-    verifyPropertyFuzzReport: verifyPropertyFuzzReport
+    verifyPropertyFuzzReport: verifyPropertyFuzzReport,
+    BRIEF_IMPORT_LIMITS: BRIEF_IMPORT_LIMITS,
+    SAMPLE_BRIEF_CSV: SAMPLE_BRIEF_CSV,
+    SAMPLE_BRIEF_JSON: SAMPLE_BRIEF_JSON,
+    parseCsvBrief: parseCsvBrief,
+    parseJsonBrief: parseJsonBrief,
+    parseBriefImport: parseBriefImport,
+    tamperDemoState: tamperDemoState,
+    merkleLeafHash: merkleLeafHash,
+    merkleRoot: merkleRoot,
+    inclusionProof: inclusionProof,
+    verifyInclusionProof: verifyInclusionProof,
+    buildTransparencyCheckpoint: buildTransparencyCheckpoint,
+    verifyTransparencyCheckpoint: verifyTransparencyCheckpoint,
+    parseTransparencyCheckpoint: parseTransparencyCheckpoint
   };
 });

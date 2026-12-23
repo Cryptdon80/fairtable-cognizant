@@ -90,6 +90,12 @@ try {
     <symbol id="icon-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12 2.5l2.2 6.1 6.3 2.4-6.3 2.4L12 19.5l-2.2-6.1L3.5 11l6.3-2.4z"/>
     </symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 16V4m0 0l-4.5 4.5M12 4l4.5 4.5"/><path d="M4 16v3.5A1.5 1.5 0 0 0 5.5 21h13A1.5 1.5 0 0 0 20 19.5V16"/>
+    </symbol>
+    <symbol id="icon-anchor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="5" r="2.4"/><path d="M12 7.4V21M5 13H2.5a9.5 9.5 0 0 0 19 0H19"/><path d="M5 13l-1.6-2.4M5 13l2.8.6M19 13l1.6-2.4M19 13l-2.8.6"/>
+    </symbol>
   </defs>
 </svg>
 
@@ -243,6 +249,45 @@ try {
       </div>
     </section>
 
+    <section class="card reveal" id="brief-import" aria-labelledby="brief-import-heading">
+      <div class="card-head">
+        <span class="step-badge"><svg aria-hidden="true"><use href="#icon-upload"></use></svg></span>
+        <div>
+          <p class="card-kicker">Import a brief</p>
+          <h2 id="brief-import-heading">Paste or upload CSV or JSON.</h2>
+          <p>Public terms only, parsed in this browser and mapped into the brief fields above. Each row is validated on its own, with errors named by row and field. A private limit field in the file rejects that row and its value is never kept. Set your private maximum only in the sealed field above, never in a shared brief file.</p>
+        </div>
+      </div>
+      <div class="proof-grid">
+        <div class="field">
+          <label for="brief-import-format">Format</label>
+          <select id="brief-import-format">
+            <option value="auto" selected>Detect from content</option>
+            <option value="csv">CSV with a header row</option>
+            <option value="json">JSON brief, list, or briefs list</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="brief-import-file">Upload a .csv or .json file, 256 KB at most</label>
+          <input id="brief-import-file" type="file" accept=".csv,.json,text/csv,application/json">
+        </div>
+      </div>
+      <div class="field receipt-field">
+        <label for="brief-import-text">Or paste the brief here</label>
+        <textarea id="brief-import-text" rows="7" autocomplete="off" spellcheck="false" placeholder="title,deliverableCount,deliverable,format,captions,deadlineDays,revisions,usageDays,usageType"></textarea>
+      </div>
+      <div class="conformance-actions">
+        <button type="button" class="btn btn-primary" id="brief-import-parse">Parse and apply first valid brief</button>
+        <button type="button" class="btn btn-ghost" id="brief-import-sample-csv">Load sample CSV</button>
+        <button type="button" class="btn btn-ghost" id="brief-import-sample-json">Load sample JSON</button>
+        <a class="btn btn-ghost" href="samples/brief-sample.csv" download>Sample CSV file</a>
+        <a class="btn btn-ghost" href="samples/brief-sample.json" download>Sample JSON file</a>
+      </div>
+      <div id="brief-import-output" aria-live="polite">
+        <p class="trace-note">Fields map to title, deliverableCount, deliverable, format, captions, deadlineDays, revisions, usageDays, usageType, exclusivityDays, sourceFilesRequired, feedbackDays and cancellationRequired. Common aliases such as clips, deadline and usage are accepted. Unknown fields warn and are ignored. Nothing is uploaded.</p>
+      </div>
+    </section>
+
 </div>
   <nav class="flow-nav" aria-label="Deal flow">
     <a class="btn btn-ghost" href="index.html"><svg class="flow-back" aria-hidden="true"><use href="#icon-arrow"></use></svg> Home</a>
@@ -256,6 +301,7 @@ try {
 
 <script src="core.js"></script>
 <script src="app.js"></script>
+<script src="brief-import.js"></script>
 <script src="menu.js"></script>
 <script src="home.js"></script>
 </body>
