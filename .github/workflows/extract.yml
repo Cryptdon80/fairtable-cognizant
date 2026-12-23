@@ -21,7 +21,9 @@ jobs:
           rm -rf /tmp/x/__MACOSX
           src=/tmp/x
           while [ ! -f "$src/package.json" ] && [ ! -f "$src/index.html" ] && [ ! -f "$src/vercel.json" ]; do e=("$src"/*/); if [ ${#e[@]} -eq 1 ] && [ -d "${e[0]}" ]; then src="${e[0]%/}"; else break; fi; done
-          rm -rf "$src/.git" "$src/.github" "$src/screenshots" "$src/firebase-config.js"
+          rm -rf "$src/.git" "$src/.github"
+          if [ -d /tmp/keep/screenshots ]; then rm -rf "$src/screenshots"; fi
+          if [ -f /tmp/keep/firebase-config.js ]; then rm -f "$src/firebase-config.js"; fi
           cp -a "$src"/. .
           if [ -f /tmp/keep/firebase-config.js ]; then cp /tmp/keep/firebase-config.js ./firebase-config.js; fi
           if [ -d /tmp/keep/screenshots ]; then mkdir -p screenshots; cp -a /tmp/keep/screenshots/. screenshots/; fi
