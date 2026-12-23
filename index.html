@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairTable. Fair deals between brands and creators</title>
+<meta name="description" content="FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights, with private mandates and human approval.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="icon-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v18"/><path d="M5 21h14"/><path d="M12 6H5m7 0h7"/>
+      <path d="M5 6l-2.4 5a3.4 3.4 0 0 0 4.8 0L5 6z"/><path d="M19 6l-2.4 5a3.4 3.4 0 0 0 4.8 0L19 6z"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c5 0 8.5 4.2 10 7a13.6 13.6 0 0 1-3.2 3.9M6.6 6.9A13.4 13.4 0 0 0 2 12c1.5 2.8 5 7 10 7 1.5 0 2.9-.4 4.1-1"/>
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 12.5l5 5L19.5 7"/>
+    </symbol>
+    <symbol id="icon-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4L2.8 20h18.4L12 4z"/><path d="M12 10v4.4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 2.8h8L19 8v13.2H6z"/><path d="M13.8 2.8V8H19"/><path d="M9 13h6M9 16.5h6"/>
+    </symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>
+    </symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l7 2.6v5.6c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V5.6L12 3z"/><path d="M9 11.8l2.2 2.2L15.4 9.8"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12h15M13.5 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+      <path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.6" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="18" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+      <path d="M4 7h16M4 12h10M4 17h16"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="icon-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 10.5L5.6 4h12.8L20 10.5"/><path d="M4 10.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/>
+      <path d="M5.5 13.2V20h13v-6.8"/><path d="M9.5 20v-4.5h5V20"/>
+    </symbol>
+    <symbol id="icon-clapper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 9.5h17V20h-17z"/><path d="M3.8 5.2l16.4-1.9.5 4.2-16.4 1.9z"/>
+      <path d="M8 4.6l2.6 3.6M13.4 4l2.6 3.6"/><path d="M10.5 12.8l4.5 2.7-4.5 2.7z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 7L4 12l4.5 5M15.5 7L20 12l-4.5 5"/><path d="M13.4 4.5l-2.8 15"/>
+    </symbol>
+    <symbol id="icon-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2.5l2.2 6.1 6.3 2.4-6.3 2.4L12 19.5l-2.2-6.1L3.5 11l6.3-2.4z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="FairTable home">
+    <img class="brand-logo" src="logo.svg" alt="" width="40" height="40">
+    <span class="brand-word">FairTable</span>
+  </a>
+  <nav class="topnav" aria-label="Main">
+    <a href="#brief">Brief</a>
+    <a href="#offer">Offer</a>
+    <a href="#checks">Checks</a>
+    <a href="#arbiter">Arbiter</a>
+    <a href="#deal-sheet-anchor">Deal sheet</a>
+    <a href="#audit">Audit</a>
+  </nav>
+  <button type="button" class="btn btn-topbar-cta js-sample-deal">
+    Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+  </button>
+  <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="menu-panel" aria-label="Open menu">
+    <svg class="menu-icon-open" aria-hidden="true"><use href="#icon-menu"></use></svg>
+    <svg class="menu-icon-close" aria-hidden="true"><use href="#icon-close"></use></svg>
+  </button>
+</header>
+
+<div class="menu-panel" id="menu-panel" hidden>
+  <nav class="menu-nav" aria-label="Menu">
+    <a href="#brief"><span class="menu-num">01</span> Brief</a>
+    <a href="#offer"><span class="menu-num">02</span> Offer</a>
+    <a href="#checks"><span class="menu-num">03</span> Checks</a>
+    <a href="#arbiter"><span class="menu-num">04</span> Arbiter</a>
+    <a href="#deal-sheet-anchor"><span class="menu-num">05</span> Deal sheet</a>
+    <a href="#audit"><span class="menu-num">06</span> Audit</a>
+  </nav>
+  <button type="button" class="btn btn-menu-cta js-sample-deal">
+    Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+  </button>
+  <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
+</div>
+
+<main id="top" class="page">
+
+  <section class="hero reveal">
+    <span class="hero-orb hero-orb-coral" aria-hidden="true"></span>
+    <span class="hero-orb hero-orb-sky" aria-hidden="true"></span>
+    <span class="hero-chip hero-chip-one" aria-hidden="true">5 captioned clips</span>
+    <span class="hero-chip hero-chip-two" aria-hidden="true">30 days usage</span>
+    <span class="hero-chip hero-chip-three" aria-hidden="true">No limits shown</span>
+    <div class="hero-copy">
+      <p class="proof-pill"><span class="proof-dots" aria-hidden="true"><i></i><i></i><i></i></span> PROTOTYPE / SAMPLE DATA / NO PAYMENT</p>
+      <h1 aria-label="Brands and creators bargain blind. Agree the whole deal. Reveal neither limit.">
+        <span aria-hidden="true">Brands and creators</span>
+        <span class="hero-highlight typing-wrap" aria-hidden="true" data-tone="gold"><span id="typing-phrase">bargain blind.</span><span class="typing-caret"></span></span>
+      </h1>
+      <p class="lede">FairTable puts a brand brief and a creator offer on one table. Deliverables, deadline, revisions, usage rights and evidence are checked first. Then deterministic code returns a fair offer inside both private mandates, or no deal. Nothing is accepted until a person approves the exact deal sheet.</p>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-hero-primary" id="preset-deal">
+          Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" class="btn btn-hero-ghost" id="preset-no-deal">See a no deal</button>
+        <button type="button" class="btn btn-hero-ghost" id="preset-missing">See missing terms block</button>
+      </div>
+      <p class="hero-failure-note">The failure paths are part of the demo. No overlap returns no deal. Missing terms block before price is considered.</p>
+      <ul class="trust-row">
+        <li><svg aria-hidden="true"><use href="#icon-lock"></use></svg> Private mandates stay local</li>
+        <li><svg aria-hidden="true"><use href="#icon-scale"></use></svg> Code sets the price, not a model</li>
+        <li><svg aria-hidden="true"><use href="#icon-shield"></use></svg> Human approves the exact sheet</li>
+      </ul>
+    </div>
+
+    <aside class="deal-slip" aria-label="Sample deal slip summary">
+      <div class="slip-head">
+        <img src="logo.svg" alt="" width="34" height="34">
+        <div>
+          <p class="slip-title">Deal slip</p>
+          <p class="slip-sub">One table. Both sides. No limits shown.</p>
+        </div>
+        <span class="slip-stamp">Sample</span>
+      </div>
+      <dl class="slip-rows">
+        <div><dt>Brief</dt><dd>5 vertical clips, captions, 3 days</dd></div>
+        <div><dt>Usage</dt><dd>30 days, paid social</dd></div>
+        <div><dt>Checks</dt><dd>Terms and evidence first</dd></div>
+        <div><dt>Private limits</dt><dd class="slip-private">Not shown to either side</dd></div>
+        <div><dt>Arbiter</dt><dd>Deterministic code, not a model</dd></div>
+        <div><dt>Outcome</dt><dd>Fair offer, or no deal</dd></div>
+        <div><dt>Approval</dt><dd>Human, on the exact version</dd></div>
+      </dl>
+      <p class="slip-foot">Approving records the decision. It does not move money.</p>
+    </aside>
+  </section>
+
+  <section class="stats" aria-label="Sample deal at a glance">
+    <article class="stat-card stat-coral reveal" style="--tilt:-2deg;--reveal-delay:0ms">
+      <p class="stat-num">5</p>
+      <h2>Sample clips</h2>
+      <p>Vertical, captioned, due in 3 days in the sample brief.</p>
+    </article>
+    <article class="stat-card stat-sky reveal" style="--tilt:1.6deg;--reveal-delay:70ms">
+      <p class="stat-num">0</p>
+      <h2>Private limits shown</h2>
+      <p>Neither mandate is rendered in the other side view.</p>
+    </article>
+    <article class="stat-card stat-gold reveal" style="--tilt:-1.4deg;--reveal-delay:140ms">
+      <p class="stat-num">3</p>
+      <h2>Identical runs max</h2>
+      <p>An attempt limit slows probing for the other limit.</p>
+    </article>
+    <article class="stat-card stat-violet reveal" style="--tilt:2deg;--reveal-delay:210ms">
+      <p class="stat-num">1</p>
+      <h2>Exact deal sheet</h2>
+      <p>A person approves that version, or there is no deal.</p>
+    </article>
+  </section>
+
+  <section class="notes reveal" aria-roledescription="carousel" aria-label="Who sits at the table">
+    <div class="notes-head">
+      <div>
+        <p class="notes-kicker">At the table</p>
+        <h2>Four notes. One fair deal.</h2>
+        <p>Swipe or use the arrows. Brand, creator, arbiter and the deal terms each get a note.</p>
+      </div>
+      <div class="notes-controls">
+        <button type="button" class="notes-btn" id="notes-prev" aria-label="Previous note"><svg aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
+        <button type="button" class="notes-btn notes-btn-next" id="notes-next" aria-label="Next note"><svg aria-hidden="true"><use href="#icon-arrow"></use></svg></button>
+      </div>
+    </div>
+    <div class="notes-track" id="notes-track" tabindex="0" aria-label="Sticky notes, scrollable">
+    <article class="persona persona-brand note-coral" aria-roledescription="slide" aria-label="1 of 4, the brand">
+      <span class="persona-icon"><svg aria-hidden="true"><use href="#icon-store"></use></svg></span>
+      <p class="persona-role">The brand</p>
+      <h3>Sample skincare launch</h3>
+      <p>Needs five vertical clips in three days, captions on every clip, one revision round and 30 days of paid social usage. Its maximum budget stays private.</p>
+      <p class="note-foot">Private maximum: not shown</p>
+    </article>
+    <article class="persona persona-creator note-sky" aria-roledescription="slide" aria-label="2 of 4, the creator">
+      <span class="persona-icon"><svg aria-hidden="true"><use href="#icon-clapper"></use></svg></span>
+      <p class="persona-role">The creator</p>
+      <h3>Sample creator</h3>
+      <p>Offers five captioned clips with evidence labelled verified or unproven. The creator minimum stays private. In the live version it never leaves the creator own site.</p>
+      <p class="note-foot">Private minimum: not shown</p>
+    </article>
+    <article class="persona persona-arbiter note-violet" aria-roledescription="slide" aria-label="3 of 4, the arbiter">
+      <span class="persona-icon"><svg aria-hidden="true"><use href="#icon-code"></use></svg></span>
+      <p class="persona-role">The arbiter</p>
+      <h3>Deterministic code</h3>
+      <p>Code in <span class="mono">core.js</span> reads both mandates and returns one fair offer inside both, or no deal. A language model may explain. It does not set the price.</p>
+      <p class="note-foot">Code sets the price, not a model</p>
+    </article>
+    <article class="persona persona-terms note-gold" aria-roledescription="slide" aria-label="4 of 4, the deal terms">
+      <span class="persona-icon"><svg aria-hidden="true"><use href="#icon-list"></use></svg></span>
+      <p class="persona-role">The deal terms</p>
+      <h3>Checked before price</h3>
+      <p>Every term is checked first. Missing or mismatched terms block the deal before price is considered.</p>
+      <ul class="term-chips">
+        <li>Price</li><li>Deliverables</li><li>Deadline</li>
+        <li>Revisions</li><li>Usage rights</li><li>Evidence</li>
+      </ul>
+    </article>
+    </div>
+    <div class="notes-dots" id="notes-dots" aria-label="Choose a note">
+      <button type="button" class="is-active" data-note="0" aria-label="Show the brand note"></button>
+      <button type="button" data-note="1" aria-label="Show the creator note"></button>
+      <button type="button" data-note="2" aria-label="Show the arbiter note"></button>
+      <button type="button" data-note="3" aria-label="Show the deal terms note"></button>
+    </div>
+  </section>
+
+  <ol class="steps reveal" aria-label="Deal steps">
+    <li class="is-active"><span>1</span> Brief</li>
+    <li><span>2</span> Creator offer</li>
+    <li><span>3</span> Checks</li>
+    <li><span>4</span> Arbiter</li>
+    <li><span>5</span> Deal sheet</li>
+  </ol>
+
+  <div class="columns">
+    <section class="card card-brief reveal" id="brief" aria-labelledby="brief-heading">
+      <div class="card-head">
+        <span class="step-badge">1</span>
+        <div>
+          <p class="card-kicker">01 / Brief</p>
+          <h2 id="brief-heading">Brand brief</h2>
+          <p>What the brand needs, in clear terms.</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>Brief title</span>
+        <input id="brief-title" type="text" value="Five product clips for a skincare launch">
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Number of clips</span>
+          <input id="brief-count" type="number" min="1" step="1" value="5" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Format</span>
+          <select id="brief-format">
+            <option selected>Vertical 9:16</option>
+            <option>Landscape 16:9</option>
+            <option>Square 1:1</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Deliverable</span>
+        <input id="brief-deliverable" type="text" value="short product clips">
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Deadline in days</span>
+          <input id="brief-deadline" type="number" min="1" step="1" value="3" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Revision rounds</span>
+          <input id="brief-revisions" type="number" min="0" step="1" value="1" inputmode="numeric">
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Usage period in days</span>
+          <input id="brief-usage-days" type="number" min="1" step="1" value="30" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Usage type</span>
+          <select id="brief-usage-type">
+            <option selected>Paid social</option>
+            <option>Organic social</option>
+            <option>Website and ads</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="check-field">
+        <input id="brief-captions" type="checkbox" checked>
+        <span>Captions required on every clip</span>
+      </label>
+
+      <div class="private-box">
+        <label class="field">
+          <span><svg aria-hidden="true"><use href="#icon-eye-off"></use></svg> Private maximum budget in naira</span>
+          <input id="buyer-max" type="password" inputmode="numeric" autocomplete="off" placeholder="Only you see this">
+        </label>
+        <p>Kept in this browser tab only. It is never rendered in the creator view, the deal sheet, or the audit trail.</p>
+      </div>
+    </section>
+
+    <section class="card card-offer reveal" id="offer" aria-labelledby="offer-heading">
+      <div class="card-head">
+        <span class="step-badge">2</span>
+        <div>
+          <p class="card-kicker">02 / Offer</p>
+          <h2 id="offer-heading">Creator offer</h2>
+          <p>Sample creator. In the live version this arrives from the creator own agent site after you approve the connection.</p>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>Creator name</span>
+        <input id="offer-name" type="text" value="Sample creator">
+      </label>
+
+      <label class="field">
+        <span>Service</span>
+        <input id="offer-service" type="text" value="Short product clips with captions">
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Clips covered</span>
+          <input id="offer-count" type="number" min="0" step="1" value="5" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Format</span>
+          <select id="offer-format">
+            <option selected>Vertical 9:16</option>
+            <option>Landscape 16:9</option>
+            <option>Square 1:1</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Delivery in days</span>
+          <input id="offer-delivery" type="number" min="0" step="1" value="3" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Revision rounds</span>
+          <input id="offer-revisions" type="number" min="0" step="1" value="1" inputmode="numeric">
+        </label>
+      </div>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Usage period in days</span>
+          <input id="offer-usage-days" type="number" min="0" step="1" value="30" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Usage type</span>
+          <select id="offer-usage-type">
+            <option value="">Not stated</option>
+            <option selected>Paid social</option>
+            <option>Organic social</option>
+            <option>Website and ads</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="check-field">
+        <input id="offer-captions" type="checkbox" checked>
+        <span>Captions included</span>
+      </label>
+
+      <div class="evidence-box">
+        <h3>Evidence supplied</h3>
+        <ul>
+          <li><span class="pill pill-ok">Verified</span> Portfolio of product clips, linked source</li>
+          <li><span class="pill pill-warn">Unproven</span> Fast turnaround on past brand work, creator supplied</li>
+        </ul>
+        <p>Milestones offered: 40 percent on approval, 60 percent on delivery.</p>
+      </div>
+
+      <div class="private-box">
+        <label class="field">
+          <span><svg aria-hidden="true"><use href="#icon-eye-off"></use></svg> Creator private minimum in naira</span>
+          <input id="seller-min" type="password" inputmode="numeric" autocomplete="off" placeholder="Only the creator sees this">
+        </label>
+        <p>Shown here only to simulate both sides in one prototype. In the live version it stays on the creator site, behind the creator own action, and the brand never receives it.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="card card-views reveal" id="views" aria-labelledby="views-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-eye-off"></use></svg></span>
+      <div>
+        <p class="card-kicker">Privacy boundary</p>
+        <h2 id="views-heading">What each side can see</h2>
+        <p>Switch views to check the boundary yourself. The private limit of the other side is absent, not hidden behind a toggle.</p>
+      </div>
+    </div>
+    <div class="segmented" role="tablist" aria-label="Side view">
+      <button type="button" role="tab" id="tab-creator" aria-selected="true" class="is-active">Creator sees</button>
+      <button type="button" role="tab" id="tab-brand" aria-selected="false">Brand sees</button>
+    </div>
+    <dl class="view-list" id="side-view"></dl>
+    <p class="view-note" id="side-view-note"></p>
+  </section>
+
+  <section class="card run-card reveal" id="checks" aria-labelledby="run-heading">
+    <div class="card-head">
+      <span class="step-badge">3</span>
+      <div>
+        <p class="card-kicker">03 / Checks, then 04 / Arbiter</p>
+        <h2 id="run-heading">Check terms, then run the arbiter</h2>
+        <p>Missing or mismatched terms block the deal before price is considered. The arbiter is deterministic code. A model may coordinate and explain, but it does not set the price.</p>
+      </div>
+    </div>
+    <div class="run-actions">
+      <button type="button" class="btn btn-primary btn-large" id="run-negotiation">
+        Run checks and negotiation <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+      </button>
+      <button type="button" class="btn btn-ghost" id="reset-run">Reset run</button>
+    </div>
+    <p class="attempt-note" id="attempt-note">Identical terms can be run at most 3 times, so neither side can probe for the other limit.</p>
+
+    <div id="checklist-wrap" hidden>
+      <h3 class="subhead"><svg aria-hidden="true"><use href="#icon-list"></use></svg> Evidence and terms checklist</h3>
+      <ul class="checklist" id="checklist"></ul>
+    </div>
+
+    <span class="anchor-target" id="arbiter" aria-hidden="true"></span>
+    <div id="arbiter-result" class="arbiter" hidden aria-live="polite"></div>
+  </section>
+
+  <div id="deal-sheet-anchor" class="anchor-wrap">
+  <section class="card card-sheet" id="deal-sheet-card" aria-labelledby="sheet-heading" hidden>
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-file"></use></svg></span>
+      <div>
+        <p class="card-kicker">05 / Deal sheet</p>
+        <h2 id="sheet-heading">Deal sheet</h2>
+        <p>One page, every term, exact version. Approval binds to this version only.</p>
+      </div>
+    </div>
+    <div id="deal-sheet"></div>
+    <div class="sheet-actions" id="sheet-actions">
+      <button type="button" class="btn btn-primary" id="approve-sheet">
+        <svg aria-hidden="true"><use href="#icon-check"></use></svg> Approve this deal sheet
+      </button>
+      <button type="button" class="btn btn-danger-ghost" id="reject-sheet">
+        <svg aria-hidden="true"><use href="#icon-cross"></use></svg> Reject
+      </button>
+    </div>
+    <p class="sheet-note">Approving here records the decision in the audit trail. It does not move money. Payment and escrow are a later step and are not claimed in this prototype.</p>
+  </section>
+  </div>
+
+  <section class="card card-audit reveal" id="audit" aria-labelledby="audit-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-clock"></use></svg></span>
+      <div>
+        <p class="card-kicker">06 / Audit</p>
+        <h2 id="audit-heading">Audit trail</h2>
+        <p>Every step, in order. Private mandates are stripped before anything is logged.</p>
+      </div>
+    </div>
+    <ol class="audit" id="audit-list">
+      <li class="audit-empty">No steps yet. Load a sample or fill the brief, then run the checks.</li>
+    </ol>
+  </section>
+
+  <footer class="footer reveal">
+    <img src="logo.svg" alt="" width="30" height="30">
+    <p><strong>Honest limits.</strong> This prototype uses disclosed sample data and runs fully in your browser. There is no payment, escrow, identity check, or legal guarantee here. A private mandate in this demo is a browser value that is never rendered to the other side view. In production the creator minimum belongs behind an authenticated action on the creator own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
+  </footer>
+</main>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script src="menu.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

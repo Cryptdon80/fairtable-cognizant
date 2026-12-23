@@ -1,0 +1,27 @@
+# FairTable
+
+> FairTable is a local prototype for the Cognizant Open Agentic Web Challenge. A small brand and an independent creator negotiate five short product clips. Terms and evidence are checked first, a deterministic arbiter in core.js returns a fair offer inside both private mandates or no deal, and a person approves the exact versioned deal sheet. Neither side sees the other side private limit.
+
+Status: prototype with disclosed sample data. No payment, escrow, identity check or legal guarantee. No Open Agentic Web conformance is claimed. The official specification, conformance checker, peer creator site and real voice demo are still outstanding.
+
+## Key facts
+
+- Sample brief: five vertical clips with captions, delivery in three days, one revision round, 30 days of paid social usage.
+- Private mandates: the brand maximum and creator minimum are inputs to the arbiter only. They are never rendered in the other side view, the deal sheet or the audit trail.
+- Price rule: deterministic code sets the price, not a language model. The offer is rounded to a coarse band. Identical terms can be run at most three times to limit probing.
+- Failure paths: missing or mismatched terms block before price. Non overlapping mandates return no deal without revealing either figure.
+- Approval: a fair offer becomes a versioned deal sheet with a fingerprint. Human approval binds to that exact version. Approving records the decision and does not move money.
+- Evidence: claims are labelled verified only with a linked source. Other claims stay unproven.
+
+## Files
+
+- index.html: the interface, with sample deal, no deal and missing terms presets.
+- core.js: pure deterministic logic. Brief validation, terms and evidence checks, arbiter, attempt limit, side views, deal sheet, audit trail.
+- app.js: interface wiring. Private mandates are read at run time and never rendered elsewhere.
+- menu.js: mobile menu and sample shortcut wiring.
+- agent-manifest.json: draft manifest for the prototype. Not validated against the official specification.
+- tests/core.test.mjs: Node test suite for core.js. Run with: node --test tests/core.test.mjs
+
+## Run
+
+Open index.html in a browser, or serve the folder with any static file server. No build step and no dependencies.
