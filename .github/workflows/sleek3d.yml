@@ -1,22 +1,26 @@
 name: Extract sleek3d build
 on:
-  push:
-    branches: [main]
-    paths: ['*-sleek3d.zip']
+  push: {branches: [main], paths: ['*-sleek3d.zip']}
   workflow_dispatch:
-permissions:
-  contents: write
+permissions: {contents: write}
 jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract sleek3d zip to repo root
-        run: |
-          for z in *-sleek3d.zip; do [ -f "$z" ] || continue; unzip -o "$z" -d .; rm "$z"; done
-          rm -rf __MACOSX
-          git config user.name github-actions
-          git config user.email actions@github.com
-          git add -A
-          git commit -m 'Extract sleek3d build' || echo 'nothing to commit'
-          git push
+        with: {fetch-depth: 0}
+      - run: |
+          mkdir -p /tmp/x /tmp/keep
+          if [ -f firebase-config.js ]; then cp firebase-config.js /tmp/keep/; fi
+          if [ -d screenshots ]; then cp -a screenshots /tmp/keep/; fi
+          for z in *-sleek3d.zip; do unzip -o -q "$z" -d /tmp/x; rm "$z"; done
+          rm -rf /tmp/x/__MACOSX
+          src=/tmp/x
+          if [ ! -f "$src/index.html" ]; then for d in /tmp/x/*/; do if [ -f "${d}index.html" ]; then src="${d%/}"; fi; done; fi
+          rm -rf "$src/.git" "$src/.github" "$src/screenshots" "$src/firebase-config.js"
+          cp -a "$src"/. .
+          if [ -d /tmp/keep/screenshots ]; then rm -rf screenshots; cp -a /tmp/keep/screenshots .; fi
+          if [ -f /tmp/keep/firebase-config.js ]; then cp /tmp/keep/firebase-config.js .; fi
+          git config user.name github-actions; git config user.email actions@github.com
+          git add -A; git commit -m 'Extract sleek3d build' || echo nothing
+          for i in 1 2 3 4 5; do git pull --rebase origin main || { git checkout --theirs .; git add -A; GIT_EDITOR=true git rebase --continue; }; if git push origin HEAD:main; then break; fi; sleep 5; done
