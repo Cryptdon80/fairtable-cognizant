@@ -1,6 +1,6 @@
 /*
  * FairTable home motion.
- * Typing hero, sticky note carousel and scroll reveal only.
+ * Typing hero, gallery note carousel and scroll reveal only.
  * Negotiation, private mandates and approvals stay in core.js and app.js.
  * Reduced motion gets a static hero, no autoplay and instant reveal.
  */
@@ -29,9 +29,9 @@
   var phraseEl = document.getElementById("typing-phrase");
   var typingWrap = phraseEl ? phraseEl.closest(".typing-wrap") : null;
   var phrases = [
-    { text: "bargain blind.", tone: "gold" },
-    { text: "agree the whole deal.", tone: "sky" },
-    { text: "reveal neither limit.", tone: "pink" }
+    { text: "reveal neither limit.", tone: "cobalt" },
+    { text: "no bluffing.", tone: "cobalt" },
+    { text: "a human signs last.", tone: "cobalt" }
   ];
 
   if (phraseEl && typingWrap && !reduced.matches) {

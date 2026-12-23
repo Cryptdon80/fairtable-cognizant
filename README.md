@@ -74,6 +74,10 @@ The tests cover a deal inside both mandates, determinism, equal mandates, no dea
 - `tests/core.test.mjs` is the Node test suite for `core.js`.
 - `agent-manifest.json` is a draft manifest describing the agent roles, the deterministic arbiter tool, and typed actions with effect labels and human confirmation on writes.
 
+## Design identity
+
+Seesaw level editorial gallery, original to FairTable. Bone ground, ink grotesk with italic serif, cobalt and vermilion only. Signature moment: the sealed limits seesaw beam, two hidden mandates balancing on one level price. No dark green, dotted grid, paper slip or sticky note styling from the earlier build.
+
 ## Honest limits
 
 - Sample brand and sample creator only. No real marketplace, payment, escrow, identity verification or legal guarantee.
