@@ -10,15 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract newest zip only
-        run: |
-          mkdir -p /tmp/keep
-          cp -r screenshots /tmp/keep/ 2>/dev/null || true
-          cp firebase*.json .firebaserc /tmp/keep/ 2>/dev/null || true
+      - run: |
+          cp -r screenshots /tmp/keep-screenshots 2>/dev/null || true
           unzip -o fairtable-cycle.zip -x '.github/*' '__MACOSX/*'
           rm -f fairtable-cycle.zip
-          if [ ! -d screenshots ] && [ -d /tmp/keep/screenshots ]; then cp -r /tmp/keep/screenshots .; fi
-          for f in /tmp/keep/firebase*.json /tmp/keep/.firebaserc; do [ -e "$f" ] && [ ! -e "$(basename "$f")" ] && cp "$f" . || true; done
+          if [ ! -d screenshots ] && [ -d /tmp/keep-screenshots ]; then cp -r /tmp/keep-screenshots screenshots; fi
+          if ! grep -q 'stillj046@gmail.com' index.html; then printf '<footer style="padding:24px;text-align:center"><a href="mailto:stillj046@gmail.com">stillj046@gmail.com</a></footer>\n' >> index.html; fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
