@@ -2,7 +2,7 @@
 
 > FairTable is a local prototype for the Cognizant Open Agentic Web Challenge. A small brand and an independent creator negotiate five short product clips. Terms and evidence are checked first, a deterministic arbiter in core.js returns a fair offer inside both private mandates or no deal, and a person approves the exact versioned deal sheet. Neither side sees the other side private limit.
 
-Status: prototype with disclosed sample data. No payment, escrow, identity check or legal guarantee. No Open Agentic Web conformance is claimed. The official specification, conformance checker, peer creator site and real voice demo are still outstanding.
+Status: prototype with disclosed sample data. No payment, escrow, identity check or legal guarantee. Local Open Agentic Web artifacts and a local conformance panel are included. No official conformance is claimed. The official conformance checker run on a live URL, a separate creator peer site and a real voice demo are still outstanding.
 
 ## Key facts
 
@@ -19,8 +19,12 @@ Status: prototype with disclosed sample data. No payment, escrow, identity check
 - core.js: pure deterministic logic. Brief validation, terms and evidence checks, arbiter, attempt limit, side views, deal sheet, audit trail.
 - app.js: interface wiring. Private mandates are read at run time and never rendered elsewhere.
 - menu.js: mobile menu and sample shortcut wiring.
-- agent-manifest.json: draft manifest for the prototype. Not validated against the official specification.
-- tests/core.test.mjs: Node test suite for core.js. Run with: node --test tests/core.test.mjs
+- agent-manifest.json: manifest with front_man entry agent, typed actions, peer policy denying private mandates, BYOK session only placeholder router and zero key judge mode.
+- fairtable.network.json: resolved data only brand agent graph. No private mandates, no keys, no executable code.
+- creator.network.json: resolved data only sample creator peer graph, public offer terms only. Read only after visitor consent in the page.
+- links.json and .well-known/agent-manifest.json: public artifact index and well known manifest copy.
+- conformance.js: local conformance panel checks, peer consent dialog flow and session only BYOK field. Local checks are not the official checker.
+- tests/core.test.mjs and tests/artifacts.test.mjs: Node tests for core logic and public artifacts. Run with: npm test
 
 ## Run
 

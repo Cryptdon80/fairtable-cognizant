@@ -1,1 +1,438 @@
-{"actions":[{"description":"Validate and structure a brand brief for five short product clips.","effect":"read","id":"structure_brief","inputSchema":{"properties":{"captions":{"type":"boolean"},"deadlineDays":{"type":"number"},"deliverable":{"type":"string"},"deliverableCount":{"type":"number"},"format":{"type":"string"},"revisions":{"type":"number"},"title":{"type":"string"},"usageDays":{"type":"number"},"usageType":{"type":"string"}},"required":["title","deliverableCount","deliverable","format","deadlineDays","revisions","usageDays","usageType"],"type":"object"}},{"description":"Check a creator offer against the brief and label evidence. Missing or mismatched terms block negotiation.","effect":"read","id":"check_terms","inputSchema":{"properties":{"brief":{"type":"object"},"offer":{"type":"object"}},"required":["brief","offer"],"type":"object"}},{"description":"Deterministic price decision inside private mandates. Private mandate values are supplied at run time by each side and are never published. The result contains the outcome and the fair offer figure only.","effect":"read","id":"arbitrate","inputSchema":{"properties":{"currency":{"type":"string"}},"required":["currency"],"type":"object"},"outputSchema":{"properties":{"currency":{"type":"string"},"offer":{"type":["number","null"]},"outcome":{"enum":["deal","no-deal","blocked","attempt-limit","invalid"],"type":"string"},"reason":{"type":"string"}},"type":"object"}},{"description":"Issue a versioned deal sheet after a fair offer and a clear terms checklist. Human approval binds to the exact sheet fingerprint.","effect":"write","id":"issue_deal_sheet","inputSchema":{"properties":{"brief":{"type":"object"},"offer":{"type":"object"},"result":{"type":"object"}},"required":["brief","offer","result"],"type":"object"},"requiresHumanConfirmation":true},{"description":"Record a human approve or reject decision for one exact deal sheet version. No payment is taken by this action.","effect":"write","id":"record_decision","inputSchema":{"properties":{"decision":{"enum":["approved","rejected"],"type":"string"},"fingerprint":{"type":"string"}},"required":["fingerprint","decision"],"type":"object"},"requiresHumanConfirmation":true}],"agents":[{"actions":["start_deal","explain_result"],"id":"front","role":"Coordinates the deal journey and explains each step in plain language."},{"actions":["structure_brief"],"id":"brief","role":"Turns the brand request into structured deliverables and must have terms."},{"actions":["discover_creator","request_peer_consent"],"id":"discovery","role":"Finds a creator peer network and asks the visitor to approve the connection before any call."},{"actions":["check_evidence"],"id":"evidence","role":"Labels every claim as verified from a linked source, supplied by the creator, or unproven."},{"actions":["check_terms"],"id":"terms","role":"Checks deliverables, format, captions, deadline, revisions, usage rights and milestones. Missing or mismatched terms block the deal."},{"actions":["issue_deal_sheet","record_decision"],"id":"deal-sheet","role":"Issues the versioned deal sheet and records the human approve or reject decision bound to its fingerprint."}],"conformanceNote":"Draft manifest for the local prototype only. It has not been validated against the official Open Agentic Web specification or its conformance checker. Field names, the resolved network file, runtime and bridge files, CORS headers, peer consent flow and bring your own key configuration still need to be built and checked on a live URL before any conformance claim is made.","description":"FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights. A deterministic arbiter returns a fair offer or no deal inside private mandates. A person approves the exact deal sheet before any commitment.","limits":["No payment, escrow, identity verification or legal guarantee in this prototype.","No live peer connection, model runtime or bring your own key flow yet.","Repeated offers can leak information over time. Attempt limits and coarse price bands reduce the risk. They do not remove it."],"name":"FairTable","privacy":{"notes":["The brand maximum budget and the creator minimum are never placed in this manifest or any public network file.","Private mandates are inputs to the deterministic arbiter only. They are not copied into results, deal sheets, side views or audit entries.","In production the creator minimum belongs behind an authenticated action on the creator own site."],"privateMandatesInPublicFiles":false},"sampleData":{"disclosed":true,"notes":"The prototype ships one disclosed sample brand brief for five clips and one disclosed sample creator. Sample mandates in the interface presets are demo figures, not real limits."},"status":"local-prototype-not-conformance-checked","tools":[{"actions":["arbitrate"],"id":"arbiter","kind":"deterministic-code","role":"The only place price is decided. A language model does not set the price. Returns a fair offer inside both private mandates, rounded to a coarse band, or no deal. Never returns either private limit."}],"version":"0.1.0-prototype"}
+{
+  "id": "fairtable",
+  "name": "FairTable",
+  "version": "0.2.0-prototype",
+  "status": "local-prototype-not-officially-verified",
+  "description": "FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights. A deterministic arbiter returns a fair offer or no deal inside private mandates. A person approves the exact deal sheet before any commitment.",
+  "homepage": "index.html",
+  "base_url": null,
+  "base_url_note": "Relative artifact paths are used locally. Set the public base URL only after deployment, then run the official conformance checker against the live URL.",
+  "entry_agent": "front_man",
+  "networks": {
+    "brand": {
+      "id": "fairtable-brand-network",
+      "file": "fairtable.network.json",
+      "entry_agent": "front_man",
+      "resolved": true,
+      "data_only": true
+    },
+    "creator_peer": {
+      "id": "sample-creator-peer-network",
+      "file": "creator.network.json",
+      "entry_agent": "creator_front",
+      "resolved": true,
+      "data_only": true,
+      "consent_required": true,
+      "sample_local": true,
+      "note": "Sample creator peer is published as a local file for zero key judge mode. In production the creator peer lives on the creator own origin."
+    }
+  },
+  "artifacts": {
+    "manifest": "agent-manifest.json",
+    "network": "fairtable.network.json",
+    "creator_peer_network": "creator.network.json",
+    "links": "links.json",
+    "well_known_manifest": ".well-known/agent-manifest.json",
+    "llms": "llms.txt",
+    "conformance_panel": "index.html#conformance"
+  },
+  "peer_policy": {
+    "default": "deny",
+    "consent_required_before_peer_call": true,
+    "fail_closed": true,
+    "deny": [
+      "private mandates",
+      "brand private maximum",
+      "creator private minimum",
+      "api keys",
+      "session keys"
+    ],
+    "allow_public": [
+      "brief title",
+      "deliverable count",
+      "format",
+      "captions",
+      "deadline days",
+      "revision rounds",
+      "usage days",
+      "usage type",
+      "public creator offer terms",
+      "evidence labels"
+    ],
+    "write_actions_require_human_confirmation": true,
+    "note": "No peer call is made until the visitor approves it in the consent dialog. Declining or closing the dialog makes no call."
+  },
+  "llm_router": {
+    "mode": "byok",
+    "status": "placeholder-not-wired-to-a-provider",
+    "provider": null,
+    "endpoint": null,
+    "api_key": null,
+    "key_storage": "session-only",
+    "key_required": false,
+    "zero_key_judge_mode": true,
+    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and is not sent anywhere by this prototype because no provider endpoint is wired yet. The sample deal needs no key and no sign in."
+  },
+  "zero_key_judge_mode": {
+    "enabled": true,
+    "requires_sign_in": false,
+    "requires_api_key": false,
+    "sample_deal_button": "preset-deal",
+    "note": "Judges can run the disclosed sample deal, a no deal and missing terms with no key and no sign in. Price is deterministic code."
+  },
+  "conformance": {
+    "local_panel": "index.html#conformance",
+    "local_checks": [
+      "manifest parses and names front_man",
+      "resolved network graph references resolve",
+      "links resolve to local artifacts",
+      "well known manifest matches",
+      "peer policy denies private mandates and fails closed",
+      "BYOK is session only with no key in artifacts",
+      "zero key judge mode is enabled"
+    ],
+    "official_checker_verified": false,
+    "note": "Local checks only. Not verified against the official Open Agentic Web conformance checker."
+  },
+  "agents": [
+    {
+      "id": "front_man",
+      "aliases": [
+        "front"
+      ],
+      "role": "Coordinates the deal journey and explains each step in plain language.",
+      "actions": [
+        "start_deal",
+        "explain_result",
+        "run_conformance_checks"
+      ]
+    },
+    {
+      "id": "brief",
+      "role": "Turns the brand request into structured deliverables and must have terms.",
+      "actions": [
+        "structure_brief"
+      ]
+    },
+    {
+      "id": "discovery",
+      "role": "Finds a creator peer network and asks the visitor to approve the connection before any call.",
+      "actions": [
+        "discover_creator",
+        "request_peer_consent",
+        "connect_creator_peer"
+      ]
+    },
+    {
+      "id": "evidence",
+      "role": "Labels every claim as verified from a linked source, supplied by the creator, or unproven.",
+      "actions": [
+        "check_evidence"
+      ]
+    },
+    {
+      "id": "terms",
+      "role": "Checks deliverables, format, captions, deadline, revisions, usage rights and milestones. Missing or mismatched terms block the deal.",
+      "actions": [
+        "check_terms"
+      ]
+    },
+    {
+      "id": "deal-sheet",
+      "role": "Issues the versioned deal sheet and records the human approve or reject decision bound to its fingerprint.",
+      "actions": [
+        "issue_deal_sheet",
+        "record_decision"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "arbiter",
+      "kind": "deterministic-code",
+      "role": "The only place price is decided. A language model does not set the price. Returns a fair offer inside both private mandates, rounded to a coarse band, or no deal. Never returns either private limit.",
+      "actions": [
+        "arbitrate"
+      ]
+    },
+    {
+      "id": "conformance_auditor",
+      "kind": "deterministic-code",
+      "role": "Fetches the local public artifacts and reports pass or fail for each check. It does not claim official conformance.",
+      "actions": [
+        "run_conformance_checks"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "start_deal",
+      "description": "Start a deal from a brand brief. No sign in and no key required in judge mode.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "explain_result",
+      "description": "Explain a checklist, arbiter outcome or deal sheet in plain language. Explanation never sets the price.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "structure_brief",
+      "description": "Validate and structure a brand brief for five short product clips.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "title",
+          "deliverableCount",
+          "deliverable",
+          "format",
+          "deadlineDays",
+          "revisions",
+          "usageDays",
+          "usageType"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "deliverableCount": {
+            "type": "number"
+          },
+          "deliverable": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "captions": {
+            "type": "boolean"
+          },
+          "deadlineDays": {
+            "type": "number"
+          },
+          "revisions": {
+            "type": "number"
+          },
+          "usageDays": {
+            "type": "number"
+          },
+          "usageType": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "discover_creator",
+      "description": "Find the creator peer network reference. Discovery reads the local manifest only and makes no peer call.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "id": "request_peer_consent",
+      "description": "Ask the visitor to approve connecting to the creator peer before any peer call. Fail closed if declined.",
+      "effect": "read",
+      "requiresHumanConfirmation": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "peer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "peer"
+        ]
+      }
+    },
+    {
+      "id": "connect_creator_peer",
+      "description": "Read the creator peer public offer terms after consent. Private mandates are denied by peer policy and are never requested.",
+      "effect": "read",
+      "requiresHumanConfirmation": true,
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "peer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "peer"
+        ]
+      }
+    },
+    {
+      "id": "check_evidence",
+      "description": "Label every claim as verified from a linked source, supplied by the creator, or unproven.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "offer"
+        ]
+      }
+    },
+    {
+      "id": "check_terms",
+      "description": "Check a creator offer against the brief and label evidence. Missing or mismatched terms block negotiation.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "brief",
+          "offer"
+        ],
+        "properties": {
+          "brief": {
+            "type": "object"
+          },
+          "offer": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "id": "arbitrate",
+      "description": "Deterministic price decision inside private mandates. Private mandate values are supplied at run time by each side and are never published. The result contains the outcome and the fair offer figure only.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "currency"
+        ],
+        "properties": {
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "deal",
+              "no-deal",
+              "blocked",
+              "attempt-limit",
+              "invalid"
+            ]
+          },
+          "offer": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "issue_deal_sheet",
+      "description": "Issue a versioned deal sheet after a fair offer and a clear terms checklist. Human approval binds to the exact sheet fingerprint.",
+      "effect": "write",
+      "requiresHumanConfirmation": true,
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "brief",
+          "offer",
+          "result"
+        ],
+        "properties": {
+          "brief": {
+            "type": "object"
+          },
+          "offer": {
+            "type": "object"
+          },
+          "result": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "id": "record_decision",
+      "description": "Record a human approve or reject decision for one exact deal sheet version. No payment is taken by this action.",
+      "effect": "write",
+      "requiresHumanConfirmation": true,
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "fingerprint",
+          "decision"
+        ],
+        "properties": {
+          "fingerprint": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "run_conformance_checks",
+      "description": "Run local checks on the manifest, resolved network graph, links and well known artifact and report pass or fail honestly. This is not the official checker.",
+      "effect": "read",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
+  "privacy": {
+    "privateMandatesInPublicFiles": false,
+    "notes": [
+      "The brand maximum budget and the creator minimum are never placed in this manifest or any public network file.",
+      "Private mandates are inputs to the deterministic arbiter only. They are not copied into results, deal sheets, side views or audit entries.",
+      "In production the creator minimum belongs behind an authenticated action on the creator own site."
+    ]
+  },
+  "sampleData": {
+    "disclosed": true,
+    "notes": "The prototype ships one disclosed sample brand brief for five clips and one disclosed sample creator. Sample mandates in the interface presets are demo figures, not real limits."
+  },
+  "limits": [
+    "No payment, escrow, identity verification or legal guarantee in this prototype.",
+    "Creator peer is a disclosed sample local network file, not a separate live creator site yet.",
+    "LLM router is a BYOK placeholder with no provider endpoint wired and no key stored in artifacts.",
+    "Repeated offers can leak information over time. Attempt limits and coarse price bands reduce the risk. They do not remove it."
+  ],
+  "conformanceNote": "Local artifacts and a local conformance panel are included. This has not been validated against the official Open Agentic Web specification or its conformance checker, and no official conformance is claimed."
+}

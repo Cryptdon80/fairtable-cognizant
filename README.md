@@ -2,7 +2,7 @@
 
 FairTable helps a small brand and an independent creator agree the whole deal, not just the price. A brand brief for five short product clips meets a creator offer. FairTable checks deliverables, format, captions, deadline, revisions, usage rights, payment milestones and portfolio evidence. A deterministic arbiter then returns a fair offer or no deal. Neither side sees the other side private limit. Nothing is accepted until a person approves the exact deal sheet.
 
-Built for the Cognizant Open Agentic Web Challenge. Deadline 11 Jan 2027, 17:00 WAT. This folder is a local working prototype. It is not deployed and not submitted.
+Built for the Cognizant Open Agentic Web Challenge. Deadline 11 Jan 2027, 17:00 WAT. This folder is a local working prototype with Open Agentic Web artifacts and a local conformance panel. This upgrade is not deployed and not submitted, and it has not been verified against the official conformance checker.
 
 ## The problem
 
@@ -35,7 +35,7 @@ python3 -m http.server 4173
 Run the tests with Node:
 
 ```bash
-node --test tests/core.test.mjs
+node --test tests/core.test.mjs tests/artifacts.test.mjs
 # or
 npm test
 ```
@@ -44,7 +44,7 @@ npm test
 
 One metaphor runs through the page: the deal table and its paper deal slip. The hero puts both sides at a dark table with a dotted grid, a mono proof pill that states the prototype limits up front, and a paper deal slip with dotted leader lines summarising the brief, the checks, the private limits that are not shown, the arbiter and human approval. A personas strip names all three roles in the demo: the sample brand, the sample creator and the arbiter as deterministic code. The failure paths stay visible in the hero, with preset buttons for a no deal and for missing terms blocking before price.
 
-On desktop the top bar carries a sleek inline nav (Brief, Offer, Checks, Arbiter, Deal sheet, Audit) and one sample deal call to action. On mobile the top bar holds only the logo on the left and a hamburger button on the right. The hamburger opens a full overlay menu with the same links, a large sample deal button and the sample data note. It closes on link tap, on Escape and on resize to desktop width, and it locks page scroll while open. There is no sign in anywhere in the prototype.
+On desktop the top bar carries a sleek inline nav (Brief, Offer, Checks, Arbiter, Deal sheet, Audit, Conformance) and one sample deal call to action. On mobile the top bar holds only the logo on the left and a hamburger button on the right. The hamburger opens a full overlay menu with the same links, a large sample deal button and the sample data note. It closes on link tap, on Escape and on resize to desktop width, and it locks page scroll while open. There is no sign in anywhere in the prototype.
 
 The deal sheet itself is styled as the same paper slip, with dotted leader rows, a version and fingerprint header, and approve and reject actions bound to that exact version. Screenshots of the mobile and desktop layouts are in `screenshots/`.
 
@@ -53,7 +53,7 @@ The deal sheet itself is styled as the same paper slip, with dotted leader rows,
 This is a static site with no build step. Either route works:
 
 - GitHub Pages: push this folder to a repository, then in the repository settings enable Pages from the branch and folder that contain `index.html`. The site is served as plain static files.
-- Vercel: import the repository, choose the Other framework preset, leave the build command empty and set the output directory to the folder that contains `index.html`. The included `vercel.json` only sets clean URLs and two security headers.
+- Vercel: import the repository, choose the Other framework preset, leave the build command empty and set the output directory to the folder that contains `index.html`. The included `vercel.json` sets clean URLs, security headers and CORS for the public agent artifacts.
 
 Deploying the prototype does not make it conformant. See the honest limits and the official spec section below before making any conformance claim.
 
@@ -72,7 +72,11 @@ The tests cover a deal inside both mandates, determinism, equal mandates, no dea
 - `screenshots/` holds mobile and desktop captures of the current interface.
 - `core.js` is pure logic with no DOM, network or model calls. Brief validation, terms and evidence checks, the deterministic arbiter, attempt limiting, side views, deal sheet, decision, fingerprint verification and the audit trail.
 - `tests/core.test.mjs` is the Node test suite for `core.js`.
-- `agent-manifest.json` is a draft manifest describing the agent roles, the deterministic arbiter tool, and typed actions with effect labels and human confirmation on writes.
+- `agent-manifest.json` describes front_man and the other agent roles, the deterministic arbiter tool, typed actions with effect labels, peer policy, the BYOK placeholder router and zero key judge mode.
+- `fairtable.network.json` is the resolved data only brand agent graph. Agent definitions are inline, every edge and action reference resolves, and no private mandate or key is in the file.
+- `creator.network.json` is the resolved data only sample creator peer graph with public offer terms only. It is a local sample file for judge mode. In production the creator peer lives on the creator own origin.
+- `links.json` lists the public artifacts. `.well-known/agent-manifest.json` is the well known copy of the manifest.
+- `conformance.js` runs the local conformance panel checks, the peer consent dialog flow and the session only BYOK field. The creator peer is only read after consent. Declining makes no call.
 
 ## Design identity
 
@@ -86,22 +90,27 @@ Seesaw level editorial gallery, original to FairTable. Bone ground, ink grotesk 
 - Any fair offer figure leaks some information when combined with your own limit. Coarse banding and attempt limits reduce that. They do not remove it.
 - Evidence labels depend on linked sources. A verified label in the sample points at a placeholder portfolio link.
 
-## What still needs the official spec and a live URL
+## Conformance artifacts and honest status
 
-This prototype does not yet claim Open Agentic Web conformance. The following pieces still need the official specification, a public deployment, and the repo conformance checker run against the live URL before any conformance claim is made:
+Published locally in this folder:
 
-- The exact `agent-manifest.json` format from the specification. The draft here describes intent and must be rewritten to the official schema.
-- The resolved `.network.json` file describing the agent network, published at the location the spec requires.
-- The browser runtime that runs the network, plus any bridge files the spec requires.
-- CORS headers for the public agent files so other agents can fetch them cross origin.
-- A model and key configuration interface. Visitors bring their own key. The key goes only to the chosen model router. Test with a small model and a stronger model, and state any model requirement on the site.
-- A separate creator peer site with its own manifest, network file, runtime and offer actions, so cross site discovery and consent are real and not simulated on one page.
-- Peer connection consent before any cross site call, and confirmation before any write action, wired to the real actions.
-- Registered site actions with the official schema and effect label format.
-- Private context controls in the runtime, deny by default, so mandates cannot enter model context or public instructions.
-- A clean PASS from the official conformance checker against the live URL, with a real model request and not only a files only pass.
-- The site kept live and free through the judging period, a public demo video under two minutes with real voice, screenshots, and the Devpost description mapped to each rubric criterion.
+- `agent-manifest.json` with front_man as entry agent, typed actions, peer policy, BYOK placeholder router and zero key judge mode.
+- `fairtable.network.json`, a resolved data only brand agent graph.
+- `creator.network.json`, a resolved data only sample creator peer graph with public offer terms only.
+- `links.json` and `.well-known/agent-manifest.json`.
+- A visible Conformance panel in the page that fetches the manifest, network, links and well known artifact and shows pass, waiting or fail for each local check.
+- A peer consent dialog before any creator peer call. Declining or closing it makes no call. Peer policy defaults to deny and denies private mandates.
+- BYOK as a session only placeholder. No key is in any artifact, no provider endpoint is wired, and the sample deal needs no key and no sign in.
+- CORS headers for the public artifacts in `vercel.json`, ready for deployment.
+
+Not verified and not claimed:
+
+- No run against the official Open Agentic Web conformance checker. Local checks passing is not official conformance.
+- The exact official schema for the manifest, network file, runtime and bridge files still needs checking against the official specification on a live URL.
+- The creator peer is a disclosed sample local file, not a separate live creator site with its own origin yet.
+- The LLM router has no provider endpoint wired. A pasted key stays in session storage and is not sent anywhere by this prototype.
+- A real model request, the live URL kept free through judging, a demo video under two minutes with real voice, and the Devpost description mapped to each rubric criterion are still outstanding.
 
 ## Next step
 
-Deploy this prototype to a public URL early, then build the spec pieces in order. Manifest and network file first, runtime and bring your own key next, creator peer site and consent after that. Run the conformance checker after each piece lands, not at the end.
+Deploy this build to a public URL, then run the official conformance checker against the live URL and fix what it flags. After that, split the creator peer onto its own origin and wire a real BYOK provider route, then run the checker again with a real model request.

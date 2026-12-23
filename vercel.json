@@ -16,7 +16,7 @@
       ]
     },
     {
-      "source": "/(agent-manifest.json|llms.txt)",
+      "source": "/(agent-manifest.json|fairtable.network.json|creator.network.json|links.json|llms.txt)",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
@@ -25,6 +25,23 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=300"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
         }
       ]
     },

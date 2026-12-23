@@ -1,0 +1,54 @@
+{
+  "name": "FairTable",
+  "version": "0.2.0-prototype",
+  "links": [
+    {
+      "rel": "home",
+      "href": "index.html",
+      "type": "text/html",
+      "title": "FairTable"
+    },
+    {
+      "rel": "agent-manifest",
+      "href": "agent-manifest.json",
+      "type": "application/json",
+      "title": "Agent manifest"
+    },
+    {
+      "rel": "agent-network",
+      "href": "fairtable.network.json",
+      "type": "application/json",
+      "title": "Resolved brand agent network"
+    },
+    {
+      "rel": "creator-peer-network",
+      "href": "creator.network.json",
+      "type": "application/json",
+      "title": "Sample creator peer network, consent required before peer call"
+    },
+    {
+      "rel": "well-known-agent-manifest",
+      "href": ".well-known/agent-manifest.json",
+      "type": "application/json",
+      "title": "Well known agent manifest"
+    },
+    {
+      "rel": "links",
+      "href": "links.json",
+      "type": "application/json",
+      "title": "Links"
+    },
+    {
+      "rel": "llms",
+      "href": "llms.txt",
+      "type": "text/plain",
+      "title": "Machine readable summary"
+    },
+    {
+      "rel": "conformance",
+      "href": "index.html#conformance",
+      "type": "text/html",
+      "title": "Local conformance panel"
+    }
+  ]
+}

@@ -9,6 +9,25 @@
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  /* ---------- Theme ---------- */
+  var themeButton = document.getElementById("theme-button");
+  function paintThemeButton() {
+    if (!themeButton) return;
+    var dark = document.documentElement.dataset.theme === "dark";
+    themeButton.setAttribute("aria-pressed", dark ? "true" : "false");
+    themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    themeButton.title = dark ? "Light mode" : "Dark mode";
+  }
+  if (themeButton) {
+    paintThemeButton();
+    themeButton.addEventListener("click", function () {
+      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("fairtable-theme", next); } catch (e) {}
+      paintThemeButton();
+    });
+  }
+
   /* ---------- Scroll reveal ---------- */
   var revealEls = document.querySelectorAll(".reveal");
   if (reduced.matches || !("IntersectionObserver" in window)) {
@@ -29,9 +48,9 @@
   var phraseEl = document.getElementById("typing-phrase");
   var typingWrap = phraseEl ? phraseEl.closest(".typing-wrap") : null;
   var phrases = [
-    { text: "reveal neither limit.", tone: "cobalt" },
-    { text: "no bluffing.", tone: "cobalt" },
-    { text: "a human signs last.", tone: "cobalt" }
+    { text: "checks terms before price.", tone: "green" },
+    { text: "reveals neither limit.", tone: "green" },
+    { text: "lets a human sign last.", tone: "green" }
   ];
 
   if (phraseEl && typingWrap && !reduced.matches) {
@@ -57,9 +76,10 @@
         phraseEl.textContent = current.text.slice(0, charIndex);
         if (charIndex >= current.text.length) {
           deleting = true;
-          schedule(1700);
+          schedule(1900);
         } else {
-          schedule(52);
+          var justTyped = current.text.charAt(charIndex - 1);
+          schedule(justTyped === " " ? 95 : 42 + Math.random() * 38);
         }
         return;
       }
