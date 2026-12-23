@@ -1,0 +1,35 @@
+name: Extract mechanism build
+on:
+  push:
+    paths: ['fairtable-mechanism.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract newest mechanism build
+        run: |
+          mkdir -p /tmp/keep /tmp/mech
+          [ -d firebase ] && cp -a firebase /tmp/keep/ || true
+          [ -d screenshots ] && cp -a screenshots /tmp/keep/ || true
+          unzip -o fairtable-mechanism.zip -x '__MACOSX/*' -d /tmp/mech
+          rm -rf /tmp/mech/__MACOSX
+          if [ ! -f /tmp/mech/index.html ]; then inner=$(find /tmp/mech -mindepth 2 -maxdepth 3 -name index.html | head -n 1); if [ -n "$inner" ]; then d=$(dirname "$inner"); cp -a "$d"/. /tmp/mech/; fi; fi
+          test -f /tmp/mech/index.html
+          rm -rf assets
+          rm -f *.html
+          cp -a /tmp/mech/. .
+          cp -a /tmp/keep/. . 2>/dev/null || true
+          if ! grep -q 'stillj046@gmail.com' index.html; then printf '<footer style="padding:24px;text-align:center"><a href="mailto:stillj046@gmail.com">stillj046@gmail.com</a></footer>' >> index.html; fi
+          grep -q 'stillj046@gmail.com' index.html
+          ls -la | head -n 50
+      - name: Commit extracted site
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git diff --cached --quiet || git commit -m 'Deploy Fairtable mechanism build'
+          git push
