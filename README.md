@@ -1,6 +1,6 @@
 # FairTable
 
-FairTable helps a small brand and an independent creator agree the whole deal, not just the price. A brand brief for five short product clips meets a creator offer. FairTable checks deliverables, format, captions, deadline, revisions, usage rights, payment milestones and portfolio evidence. A deterministic arbiter then returns a fair offer or no deal. Neither side sees the other side private limit. Nothing is accepted until a person approves the exact deal sheet.
+FairTable helps a small brand and an independent creator agree the whole deal, not just the price. A brand brief for five short product clips meets a creator offer. FairTable checks deliverables, format, captions, deadline, revisions, usage rights, payment milestones and portfolio evidence. A deterministic arbiter then returns a fair offer or no deal. Neither side sees the other side private limit. Nothing is accepted until brand and creator both approve the exact deal sheet fingerprint.
 
 Built for the Cognizant Open Agentic Web Challenge. Deadline 11 Jan 2027, 17:00 WAT. This folder is a local working prototype with Open Agentic Web artifacts and a local conformance panel. This upgrade is not deployed and not submitted, and it has not been verified against the official conformance checker.
 
@@ -13,13 +13,13 @@ A plain listing page cannot fix this. The fix needs both sides represented, term
 ## How it works
 
 1. The brand enters a brief. Five clips, vertical format, captions, delivery in three days, one revision round, 30 days of paid social usage.
-2. The brand sets a private maximum budget. It stays in the browser tab. It is never rendered in the creator view, the deal sheet, or the audit trail.
+2. The brand sets a private maximum budget. On run it locks in memory, clears from the field, and leaves only a salted SHA-256 commitment. It is never rendered in the creator view, the deal sheet, or the audit trail.
 3. The creator offer carries its public terms and a private minimum. In this prototype both sides are simulated on one page so the boundary can be inspected. In the live version the creator minimum stays on the creator own site, behind the creator own action.
-4. The evidence and terms checklist runs first. Missing or mismatched required terms block the deal before price is considered. A claim without a linked source is labelled unproven and is never presented as fact.
-5. The arbiter is deterministic code in `core.js`. A language model may coordinate and explain. It does not set the price. If the private mandates overlap, the arbiter returns one fair offer inside both limits, rounded to a coarse band. If they do not overlap, it returns no deal. Neither result contains either private limit.
-6. Identical terms can be run at most three times. This limits probing for the other side limit through repeated runs.
-7. A fair offer becomes a versioned deal sheet with price, deliverables, deadline, revisions, usage rights, milestone split and evidence labels. Approval binds to the sheet fingerprint. Changing any term changes the fingerprint and needs fresh approval.
-8. Every step lands in an audit trail. Private mandate keys are stripped before anything is logged.
+4. The evidence and terms checklist runs first. Deliverables, format, captions, deadline, revisions, usage, exclusivity, source files, feedback window, cancellation terms and milestones are checked. Missing or mismatched required terms block the deal before price is considered. A link alone is labelled linked, not verified. Verified needs HTTPS source type, ownership check and check date. Sample links are never verified.
+5. The arbiter is deterministic code in `core.js`. A language model may coordinate and explain. It does not set the price. If the private mandates overlap, equal surplus splitting and coarse banding return one fair offer strictly inside both limits where possible. If they do not overlap, it returns no deal and a path to deal panel suggests scope or rights trades without revealing the gap.
+6. Identical terms can be run at most three times, and the same brand and creator pair gets six total runs across term changes. Changing terms does not reset the probing budget.
+7. A fair offer becomes a versioned deal sheet with price, deliverables, deadline, revisions, usage rights, exclusivity, source files, feedback window, cancellation terms, milestone split and evidence labels. Brand and creator both approve the same SHA-256 fingerprint. One approval stays pending. Changing any term changes the fingerprint and needs fresh approval.
+8. Every step lands in a hash chained audit trail. Private mandate keys are stripped before anything is logged. Editing an old entry breaks verification.
 
 Three sample paths are built in for judges. Try the sample deal, see a no deal, and see missing terms block. Sample data is disclosed as sample data. The demo mandate figures in the presets are public demo values, not real limits. Figures a person types stay local to the tab.
 
@@ -57,7 +57,7 @@ This is a static site with no build step. Either route works:
 
 Deploying the prototype does not make it conformant. See the honest limits and the official spec section below before making any conformance claim.
 
-The tests cover a deal inside both mandates, determinism, equal mandates, no deal without revealing either figure, missing mandates, private limit non disclosure in side views, sanitized objects and the audit trail, missing and mismatched terms blocking negotiation and the deal sheet, evidence labelling, milestone totals, approval bound to the sheet fingerprint, tamper detection, rejection, and the attempt limit.
+The tests cover a deal inside both mandates, determinism, equal mandates, no deal without revealing either figure, missing mandates, private limit non disclosure, SHA-256 and mandate commitments, evidence honesty, contract clause blocking, milestone validation, dual approval bound to the sheet fingerprint, audit tamper detection, rejection, identical term limits and the pair probing budget.
 
 ## Files
 
@@ -70,13 +70,14 @@ The tests cover a deal inside both mandates, determinism, equal mandates, no dea
 - `package.json` holds the test and local server scripts. There are no dependencies.
 - `vercel.json` holds static hosting settings for Vercel. `LICENSE` is MIT and `.gitignore` covers local tooling output.
 - `screenshots/` holds mobile and desktop captures of the current interface.
-- `core.js` is pure logic with no DOM, network or model calls. Brief validation, terms and evidence checks, the deterministic arbiter, attempt limiting, side views, deal sheet, decision, fingerprint verification and the audit trail.
+- `core.js` is pure logic with no DOM, network or model calls. Brief validation, evidence classification, terms checks, deterministic arbiter, pair attempt limiting, path to deal, side views, dual approval deal sheet, SHA-256 fingerprint verification and hash chained audit trail.
 - `tests/core.test.mjs` is the Node test suite for `core.js`.
 - `agent-manifest.json` describes front_man and the other agent roles, the deterministic arbiter tool, typed actions with effect labels, peer policy, the BYOK placeholder router and zero key judge mode.
 - `fairtable.network.json` is the resolved data only brand agent graph. Agent definitions are inline, every edge and action reference resolves, and no private mandate or key is in the file.
 - `creator.network.json` is the resolved data only sample creator peer graph with public offer terms only. It is a local sample file for judge mode. In production the creator peer lives on the creator own origin.
 - `links.json` lists the public artifacts. `.well-known/agent-manifest.json` is the well known copy of the manifest.
 - `conformance.js` runs the local conformance panel checks, the peer consent dialog flow and the session only BYOK field. The creator peer is only read after consent. Declining makes no call.
+- `RESEARCH-QUESTIONS.md` records the hard judge and user questions, the implemented answers, honest limits, sources and next implementation order.
 
 ## Design identity
 
@@ -86,9 +87,9 @@ Seesaw level editorial gallery, original to FairTable. Bone ground, ink grotesk 
 
 - Sample brand and sample creator only. No real marketplace, payment, escrow, identity verification or legal guarantee.
 - Approving a deal sheet records the decision. It does not move money.
-- A private mandate in this demo is a browser value that is never rendered to the other side view. That is a private mandate boundary, not cryptographic sealing. Do not describe it as sealed.
+- A private mandate in this demo locks in browser memory, clears from the field and leaves a salted commitment. That reduces same page exposure. It is not production sealing. In production the creator minimum belongs behind an authenticated action on the creator own origin.
 - Any fair offer figure leaks some information when combined with your own limit. Coarse banding and attempt limits reduce that. They do not remove it.
-- Evidence labels depend on linked sources. A verified label in the sample points at a placeholder portfolio link.
+- The sample portfolio link is labelled linked sample and unproven. Verified evidence needs HTTPS source type, ownership check and check date.
 
 ## Conformance artifacts and honest status
 

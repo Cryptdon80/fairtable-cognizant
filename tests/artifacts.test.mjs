@@ -56,6 +56,9 @@ test("artifacts: creator peer is resolved, public only, and policy denies mandat
   assert.equal(creator.resolved, true);
   assert.equal(creator.data_only, true);
   assert.equal(creator.public_offer.deliverable_count, 5);
+  assert.equal(creator.public_offer.exclusivity_days, 14);
+  assert.equal(creator.public_offer.evidence[0].label, "linked");
+  assert.equal(creator.public_offer.evidence[0].source_type, "sample");
   for (const policy of [manifest.peer_policy, network.peer_policy, creator.peer_policy]) {
     assert.equal(policy.default, "deny");
     assert.equal(policy.consent_required_before_peer_call, true);
@@ -130,10 +133,15 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
     "conformance", "run-conformance", "conformance-list", "conformance-summary",
     "connect-creator-peer", "peer-consent-dialog", "peer-consent-approve",
     "peer-consent-decline", "byok-key", "byok-save", "byok-clear",
+    "research", "path-panel", "approve-brand", "approve-creator",
+    "reject-brand", "reject-creator", "buyer-mandate-status",
+    "seller-mandate-status", "brief-exclusivity", "offer-cancellation",
     "menu-button", "theme-button"
   ]) {
     assert.ok(indexHtml.includes('id="' + id + '"'), id);
   }
   assert.ok(indexHtml.includes("Not verified against the official checker"));
+  assert.ok(indexHtml.includes("Hard questions, answered in the build"));
+  assert.ok(indexHtml.includes("One approval is not a deal"));
   assert.ok(!indexHtml.includes("\u2014"), "no em dash in the page");
 });

@@ -1,6 +1,6 @@
 # FairTable
 
-> FairTable is a local prototype for the Cognizant Open Agentic Web Challenge. A small brand and an independent creator negotiate five short product clips. Terms and evidence are checked first, a deterministic arbiter in core.js returns a fair offer inside both private mandates or no deal, and a person approves the exact versioned deal sheet. Neither side sees the other side private limit.
+> FairTable is a local prototype for the Cognizant Open Agentic Web Challenge. A small brand and an independent creator negotiate five short product clips. Terms and evidence are checked first, a deterministic arbiter in core.js returns a fair offer inside both private mandates or no deal, and brand and creator both approve the exact versioned deal sheet. Neither side sees the other side private limit.
 
 Status: prototype with disclosed sample data. No payment, escrow, identity check or legal guarantee. Local Open Agentic Web artifacts and a local conformance panel are included. No official conformance is claimed. The official conformance checker run on a live URL, a separate creator peer site and a real voice demo are still outstanding.
 
@@ -10,14 +10,14 @@ Status: prototype with disclosed sample data. No payment, escrow, identity check
 - Private mandates: the brand maximum and creator minimum are inputs to the arbiter only. They are never rendered in the other side view, the deal sheet or the audit trail.
 - Price rule: deterministic code sets the price, not a language model. The offer is rounded to a coarse band. Identical terms can be run at most three times to limit probing.
 - Failure paths: missing or mismatched terms block before price. Non overlapping mandates return no deal without revealing either figure.
-- Approval: a fair offer becomes a versioned deal sheet with a fingerprint. Human approval binds to that exact version. Approving records the decision and does not move money.
-- Evidence: claims are labelled verified only with a linked source. Other claims stay unproven.
+- Approval: a fair offer becomes a versioned deal sheet with a fingerprint. Brand and creator approval both bind to that exact version. One approval is not a deal. Approving records the decision and does not move money.
+- Evidence: a link alone is labelled linked. Verified needs HTTPS source type, ownership check and check date. Sample links are never verified.
 
 ## Files
 
 - index.html: the interface, with sample deal, no deal and missing terms presets.
-- core.js: pure deterministic logic. Brief validation, terms and evidence checks, arbiter, attempt limit, side views, deal sheet, audit trail.
-- app.js: interface wiring. Private mandates are read at run time and never rendered elsewhere.
+- core.js: pure deterministic logic. Brief validation, terms and evidence checks, arbiter, pair attempt limit, path to deal, side views, dual approval deal sheet, hash chained audit trail.
+- app.js: interface wiring. Private mandates lock at run time, clear from fields, and are never rendered elsewhere.
 - menu.js: mobile menu and sample shortcut wiring.
 - agent-manifest.json: manifest with front_man entry agent, typed actions, peer policy denying private mandates, BYOK session only placeholder router and zero key judge mode.
 - fairtable.network.json: resolved data only brand agent graph. No private mandates, no keys, no executable code.

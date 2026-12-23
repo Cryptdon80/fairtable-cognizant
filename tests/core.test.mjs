@@ -11,7 +11,11 @@ const brief = {
   deadlineDays: 3,
   revisions: 1,
   usageDays: 30,
-  usageType: "Paid social"
+  usageType: "Paid social",
+  exclusivityDays: 14,
+  sourceFilesRequired: true,
+  feedbackDays: 2,
+  cancellationRequired: true
 };
 
 const offer = {
@@ -24,12 +28,23 @@ const offer = {
   revisions: 1,
   usageDays: 30,
   usageType: "Paid social",
+  exclusivityDays: 14,
+  sourceFilesIncluded: true,
+  feedbackDays: 2,
+  cancellationTerms: "Either side may cancel before work starts. Completed milestones stay payable.",
   milestones: [
     { label: "On approval", percent: 40 },
     { label: "On delivery", percent: 60 }
   ],
   evidence: [
-    { claim: "Portfolio of product clips", label: "verified", url: "https://example.com/portfolio" },
+    {
+      claim: "Portfolio of product clips",
+      label: "verified",
+      url: "https://portfolio.creator.example/work",
+      sourceType: "portfolio",
+      ownership: "verified",
+      checkedAt: "2026-12-23"
+    },
     { claim: "Fast turnaround on past brand work", label: "supplied", url: "" }
   ]
 };
@@ -173,7 +188,14 @@ test("deal sheet: milestones add up to the price and approval binds to the versi
   assertNoPrivateLeak("deal sheet", built.sheet);
   assert.equal(core.verifyDealSheet(built.sheet), true);
 
-  const approved = core.decideDealSheet(built.sheet, "approved", "brand");
+  const brandApproved = core.decideDealSheet(built.sheet, "approved", "brand");
+  assert.equal(brandApproved.ok, true);
+  assert.equal(brandApproved.sheet.status, "pending-approval", "one approval is not a deal");
+  assert.equal(brandApproved.sheet.approvals.brand.status, "approved");
+  assert.equal(brandApproved.sheet.approvals.creator.status, "pending");
+  assert.equal(core.decideDealSheet(brandApproved.sheet, "approved", "brand").ok, false);
+
+  const approved = core.decideDealSheet(brandApproved.sheet, "approved", "creator");
   assert.equal(approved.ok, true);
   assert.equal(approved.sheet.status, "approved");
   assert.equal(approved.sheet.decidedFingerprint, built.sheet.fingerprint);
@@ -222,4 +244,110 @@ test("brief validation catches an empty brief", () => {
   assert.equal(core.validateBrief(brief).ok, true);
   assert.equal(core.validateBrief({}).ok, false);
   assert.equal(core.validateBrief(null).ok, false);
+  assert.equal(core.validateBrief({ ...brief, deliverableCount: 2.5 }).ok, false);
+});
+
+test("identity: SHA-256 and mandate commitments are stable and salted", () => {
+  assert.equal(
+    core.sha256Hex("abc"),
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  );
+  const one = core.mandateCommitment("brand", BUYER_MAX, "salt-one");
+  const two = core.mandateCommitment("brand", BUYER_MAX, "salt-two");
+  assert.equal(one.length, 16);
+  assert.notEqual(one, two);
+  assert.ok(!one.includes(String(BUYER_MAX)));
+});
+
+test("price: banded offer does not hand back either exact limit", () => {
+  const result = core.arbitrate({ buyerMax: 182500, sellerMin: 127500 });
+  assert.equal(result.outcome, "deal");
+  assert.notEqual(result.offer, 182500);
+  assert.notEqual(result.offer, 127500);
+  assert.equal(result.offer % 5000, 0);
+  assert.match(result.priceRule, /Equal surplus/);
+});
+
+test("evidence: a sample or self labelled link is never verified", () => {
+  const sample = core.classifyEvidence({
+    claim: "Portfolio", label: "verified", url: "https://example.com/portfolio",
+    sourceType: "sample", ownership: "verified", checkedAt: "2026-12-23"
+  });
+  assert.equal(sample.label, "linked");
+  assert.equal(sample.status, "unproven");
+  assert.equal(sample.url, null);
+
+  const linked = core.classifyEvidence({
+    claim: "Portfolio", label: "verified", url: "https://creator.test/work"
+  });
+  assert.equal(linked.label, "linked");
+  assert.equal(linked.status, "unproven");
+});
+
+test("contract clauses: exclusivity, source files, feedback and exit block when missing", () => {
+  const incomplete = {
+    ...offer,
+    exclusivityDays: null,
+    sourceFilesIncluded: null,
+    feedbackDays: null,
+    cancellationTerms: ""
+  };
+  const check = core.checkTerms(brief, incomplete);
+  assert.equal(check.blocked, true);
+  for (const key of ["exclusivity", "source-files", "feedback-window", "cancellation"]) {
+    assert.ok(check.items.some((item) => item.key === key && item.status === "missing"), key);
+  }
+});
+
+test("probing: changing terms does not reset the pair budget", () => {
+  let state = core.createNegotiationState();
+  for (let i = 0; i < core.MAX_TOTAL_ATTEMPTS; i += 1) {
+    const changedBrief = { ...brief, deadlineDays: 3 + i };
+    const changedOffer = { ...offer, deliveryDays: 3 + i };
+    const run = core.runNegotiation(state, changedBrief, changedOffer, {
+      buyerMax: BUYER_MAX, sellerMin: SELLER_MIN
+    });
+    assert.equal(run.result.outcome, "deal", "run " + (i + 1));
+    state = run.state;
+  }
+  const blocked = core.runNegotiation(
+    state,
+    { ...brief, deadlineDays: 30 },
+    { ...offer, deliveryDays: 30 },
+    { buyerMax: BUYER_MAX, sellerMin: SELLER_MIN }
+  );
+  assert.equal(blocked.result.outcome, "attempt-limit");
+  assert.equal(blocked.totalAttemptsUsed, core.MAX_TOTAL_ATTEMPTS);
+  assertNoPrivateLeak("pair attempt limit", blocked.result);
+});
+
+test("path to deal: no deal suggestions trade scope and rights, never reveal the gap", () => {
+  const check = core.checkTerms(brief, offer);
+  const result = core.arbitrate({ buyerMax: 90000, sellerMin: SELLER_MIN });
+  const paths = core.suggestPaths(brief, offer, check, result);
+  assert.ok(paths.length >= 3);
+  const text = JSON.stringify(paths);
+  assert.ok(!text.includes("90000"));
+  assert.ok(!text.includes(String(SELLER_MIN)));
+  assert.ok(paths.some((path) => /usage/i.test(path.title)));
+});
+
+test("audit: hash chain verifies and tampering breaks it", () => {
+  let log = [];
+  log = core.appendAudit(log, { at: "2026-12-23T13:00:00.000Z", type: "brief", summary: "Brief read." });
+  log = core.appendAudit(log, { at: "2026-12-23T13:01:00.000Z", type: "arbiter", summary: "Fair offer returned." });
+  assert.equal(core.verifyAudit(log), true);
+  assert.equal(log[1].prevHash, log[0].hash);
+  const tampered = JSON.parse(JSON.stringify(log));
+  tampered[0].summary = "Changed later.";
+  assert.equal(core.verifyAudit(tampered), false);
+});
+
+test("deal sheet: identical terms keep one fingerprint across versions", () => {
+  const result = core.arbitrate({ buyerMax: BUYER_MAX, sellerMin: SELLER_MIN });
+  const first = core.buildDealSheet(brief, offer, result, 1).sheet;
+  const second = core.buildDealSheet(brief, offer, result, 2).sheet;
+  assert.equal(first.fingerprint, second.fingerprint);
+  assert.equal(first.fingerprint.length, 16);
+  assert.equal(core.verifyDealSheet(second), true);
 });

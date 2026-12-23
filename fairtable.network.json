@@ -16,7 +16,7 @@
         "explain_result",
         "run_conformance_checks"
       ],
-      "instructions": "Greet the visitor, offer the zero key sample deal first, and explain each step plainly. Never ask for or reveal a private mandate. A person approves the exact deal sheet.",
+      "instructions": "Greet the visitor, offer the zero key sample deal first, and explain each step plainly. Never ask for or reveal a private mandate. Brand and creator both approve the exact deal sheet.",
       "private_context": "deny",
       "may_receive_private_mandates": false
     },
@@ -47,11 +47,11 @@
     {
       "id": "evidence",
       "kind": "agent",
-      "role": "Labels every claim as verified from a linked source, supplied by the creator, or unproven.",
+      "role": "Labels every claim linked, verified only after source, ownership and date checks, or unproven.",
       "actions": [
         "check_evidence"
       ],
-      "instructions": "Verified only with a linked source. Everything else stays unproven.",
+      "instructions": "A link alone is linked, not verified. Verified needs HTTPS source type, ownership check and check date.",
       "private_context": "deny",
       "may_receive_private_mandates": false
     },
@@ -69,7 +69,7 @@
     {
       "id": "deal-sheet",
       "kind": "agent",
-      "role": "Issues the versioned deal sheet and records the human decision bound to its fingerprint.",
+      "role": "Issues the versioned deal sheet and records brand and creator decisions bound to its fingerprint.",
       "actions": [
         "issue_deal_sheet",
         "record_decision"

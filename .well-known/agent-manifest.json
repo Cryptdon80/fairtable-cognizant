@@ -3,7 +3,7 @@
   "name": "FairTable",
   "version": "0.2.0-prototype",
   "status": "local-prototype-not-officially-verified",
-  "description": "FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights. A deterministic arbiter returns a fair offer or no deal inside private mandates. A person approves the exact deal sheet before any commitment.",
+  "description": "FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights. A deterministic arbiter returns a fair offer or no deal inside private mandates. Brand and creator both approve the exact deal sheet before any commitment.",
   "homepage": "index.html",
   "base_url": null,
   "base_url_note": "Relative artifact paths are used locally. Set the public base URL only after deployment, then run the official conformance checker against the live URL.",
@@ -125,7 +125,7 @@
     },
     {
       "id": "evidence",
-      "role": "Labels every claim as verified from a linked source, supplied by the creator, or unproven.",
+      "role": "Labels every claim linked, verified only after source, ownership and date checks, or unproven.",
       "actions": [
         "check_evidence"
       ]
@@ -139,7 +139,7 @@
     },
     {
       "id": "deal-sheet",
-      "role": "Issues the versioned deal sheet and records the human approve or reject decision bound to its fingerprint.",
+      "role": "Issues the versioned deal sheet and records brand and creator decisions bound to its fingerprint.",
       "actions": [
         "issue_deal_sheet",
         "record_decision"
@@ -279,7 +279,7 @@
     },
     {
       "id": "check_evidence",
-      "description": "Label every claim as verified from a linked source, supplied by the creator, or unproven.",
+      "description": "Label every claim linked, verified only after source, ownership and date checks, or unproven.",
       "effect": "read",
       "inputSchema": {
         "type": "object",
@@ -358,7 +358,7 @@
     },
     {
       "id": "issue_deal_sheet",
-      "description": "Issue a versioned deal sheet after a fair offer and a clear terms checklist. Human approval binds to the exact sheet fingerprint.",
+      "description": "Issue a versioned deal sheet after a fair offer and a clear terms checklist. Brand and creator approval both bind to the exact sheet fingerprint.",
       "effect": "write",
       "requiresHumanConfirmation": true,
       "inputSchema": {
@@ -383,7 +383,7 @@
     },
     {
       "id": "record_decision",
-      "description": "Record a human approve or reject decision for one exact deal sheet version. No payment is taken by this action.",
+      "description": "Record a brand or creator approve or reject decision for one exact deal sheet version. One approval stays pending. No payment is taken by this action.",
       "effect": "write",
       "requiresHumanConfirmation": true,
       "inputSchema": {
@@ -432,7 +432,7 @@
     "No payment, escrow, identity verification or legal guarantee in this prototype.",
     "Creator peer is a disclosed sample local network file, not a separate live creator site yet.",
     "LLM router is a BYOK placeholder with no provider endpoint wired and no key stored in artifacts.",
-    "Repeated offers can leak information over time. Attempt limits and coarse price bands reduce the risk. They do not remove it."
+    "Repeated offers can leak information over time. Pair attempt limits, mandate commitments and coarse price bands reduce the risk. They do not remove it."
   ],
   "conformanceNote": "Local artifacts and a local conformance panel are included. This has not been validated against the official Open Agentic Web specification or its conformance checker, and no official conformance is claimed."
 }

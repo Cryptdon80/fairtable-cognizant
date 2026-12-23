@@ -233,7 +233,7 @@
       "official",
       "Official Open Agentic Web checker",
       "warn",
-      "Not verified. These local checks are not the official checker and no official conformance is claimed."
+      "Not verified. Stage 1 still needs the official runtime and chat surface, real BYOK model request, action bridge, creator peer on its own origin, then check_site.mjs on the live URL. Local checks are not official conformance."
     ));
 
     return checks;

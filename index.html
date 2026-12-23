@@ -102,6 +102,7 @@ try {
     <a href="#arbiter">Arbiter</a>
     <a href="#deal-sheet-anchor">Deal sheet</a>
     <a href="#audit">Audit</a>
+    <a href="#research">Research</a>
     <a href="#conformance">Conformance</a>
   </nav>
   <button type="button" class="btn btn-topbar-cta js-sample-deal">
@@ -125,7 +126,8 @@ try {
     <a href="#arbiter"><span class="menu-num">04</span> Arbiter</a>
     <a href="#deal-sheet-anchor"><span class="menu-num">05</span> Deal sheet</a>
     <a href="#audit"><span class="menu-num">06</span> Audit</a>
-    <a href="#conformance"><span class="menu-num">07</span> Conformance</a>
+    <a href="#research"><span class="menu-num">07</span> Research questions</a>
+    <a href="#conformance"><span class="menu-num">08</span> Conformance</a>
   </nav>
   <button type="button" class="btn btn-menu-cta js-sample-deal">
     Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
@@ -154,7 +156,7 @@ try {
       <ul class="trust-row">
         <li><svg aria-hidden="true"><use href="#icon-lock"></use></svg> Private mandates stay sealed</li>
         <li><svg aria-hidden="true"><use href="#icon-code"></use></svg> Code sets the price, not a model</li>
-        <li><svg aria-hidden="true"><use href="#icon-check"></use></svg> Human approves the exact sheet</li>
+        <li><svg aria-hidden="true"><use href="#icon-check"></use></svg> Both people approve the exact sheet</li>
       </ul>
     </div>
 
@@ -179,9 +181,9 @@ try {
       <p class="dash-caption">Two sealed limits. One level price.</p>
       <div class="dash-rows">
         <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-store"></use></svg></span><p><strong>Brand brief</strong><small>5 clips, 3 days, 1 revision</small></p><em class="tag tag-ok">Checked</em></div>
-        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-clapper"></use></svg></span><p><strong>Creator offer</strong><small>Evidence labelled verified or unproven</small></p><em class="tag tag-ok">Checked</em></div>
+        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-clapper"></use></svg></span><p><strong>Creator offer</strong><small>Evidence labelled linked, verified or unproven</small></p><em class="tag tag-ok">Checked</em></div>
         <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-scale"></use></svg></span><p><strong>Arbiter</strong><small>Fair offer inside both, or no deal</small></p><em class="tag">Code</em></div>
-        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-file"></use></svg></span><p><strong>Deal sheet</strong><small>Exact version, human approval</small></p><em class="tag tag-wait">Pending</em></div>
+        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-file"></use></svg></span><p><strong>Deal sheet</strong><small>Exact version, both people approve</small></p><em class="tag tag-wait">Pending</em></div>
       </div>
       <p class="dash-foot">Approving records the decision. It does not move money.</p>
     </aside>
@@ -199,14 +201,14 @@ try {
       <p>Neither mandate is rendered in the other side view.</p>
     </article>
     <article class="stat-card stat-gold reveal" style="--tilt:-1.4deg;--reveal-delay:140ms">
-      <p class="stat-num">3</p>
-      <h2>Identical runs max</h2>
-      <p>An attempt limit slows probing for the other limit.</p>
+      <p class="stat-num">6</p>
+      <h2>Pair runs max</h2>
+      <p>Changing terms does not reset the probing budget.</p>
     </article>
     <article class="stat-card stat-violet reveal" style="--tilt:2deg;--reveal-delay:210ms">
-      <p class="stat-num">1</p>
-      <h2>Exact deal sheet</h2>
-      <p>A person approves that version, or there is no deal.</p>
+      <p class="stat-num">2</p>
+      <h2>People must approve</h2>
+      <p>Brand and creator approve the same fingerprint.</p>
     </article>
   </section>
 
@@ -234,7 +236,7 @@ try {
       <span class="persona-icon"><svg aria-hidden="true"><use href="#icon-clapper"></use></svg></span>
       <p class="persona-role">The creator</p>
       <h3>Sample creator</h3>
-      <p>Offers five captioned clips with evidence labelled verified or unproven. The creator minimum stays private. In the live version it never leaves the creator own site.</p>
+      <p>Offers five captioned clips with evidence labelled linked, verified or unproven. The creator minimum stays private. In the live version it never leaves the creator own site.</p>
       <p class="note-foot">Private minimum: not shown</p>
     </article>
     <article class="persona persona-arbiter note-violet" aria-roledescription="slide" aria-label="3 of 4, the arbiter">
@@ -251,7 +253,8 @@ try {
       <p>Every term is checked first. Missing or mismatched terms block the deal before price is considered.</p>
       <ul class="term-chips">
         <li>Price</li><li>Deliverables</li><li>Deadline</li>
-        <li>Revisions</li><li>Usage rights</li><li>Evidence</li>
+        <li>Revisions</li><li>Usage rights</li><li>Exclusivity</li>
+        <li>Source files</li><li>Feedback</li><li>Exit terms</li><li>Evidence</li>
       </ul>
     </article>
     </div>
@@ -338,12 +341,32 @@ try {
         <span>Captions required on every clip</span>
       </label>
 
+      <div class="field-row">
+        <label class="field">
+          <span>Category exclusivity in days</span>
+          <input id="brief-exclusivity" type="number" min="0" step="1" value="14" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Feedback window in days</span>
+          <input id="brief-feedback" type="number" min="1" step="1" value="2" inputmode="numeric">
+        </label>
+      </div>
+
+      <label class="check-field">
+        <input id="brief-source-files" type="checkbox" checked>
+        <span>Editable source files required</span>
+      </label>
+      <label class="check-field">
+        <input id="brief-cancellation" type="checkbox" checked>
+        <span>Cancellation and exit terms required</span>
+      </label>
+
       <div class="private-box">
         <label class="field">
           <span><svg aria-hidden="true"><use href="#icon-eye-off"></use></svg> Private maximum budget in naira</span>
           <input id="buyer-max" type="password" inputmode="numeric" autocomplete="off" placeholder="Only you see this">
         </label>
-        <p>Kept in this browser tab only. It is never rendered in the creator view, the deal sheet, or the audit trail.</p>
+        <p id="buyer-mandate-status">On run, the figure is locked in memory, cleared from this field, and replaced by a salted commitment. It is never rendered to the creator.</p>
       </div>
     </section>
 
@@ -414,10 +437,30 @@ try {
         <span>Captions included</span>
       </label>
 
+      <div class="field-row">
+        <label class="field">
+          <span>Exclusivity offered in days</span>
+          <input id="offer-exclusivity" type="number" min="0" step="1" value="14" inputmode="numeric">
+        </label>
+        <label class="field">
+          <span>Feedback window offered in days</span>
+          <input id="offer-feedback" type="number" min="0" step="1" value="2" inputmode="numeric">
+        </label>
+      </div>
+
+      <label class="check-field">
+        <input id="offer-source-files" type="checkbox" checked>
+        <span>Editable source files included</span>
+      </label>
+      <label class="field">
+        <span>Cancellation and exit terms</span>
+        <input id="offer-cancellation" type="text" value="Either side may cancel before work starts. Completed milestones stay payable.">
+      </label>
+
       <div class="evidence-box">
         <h3>Evidence supplied</h3>
         <ul>
-          <li><span class="pill pill-ok">Verified</span> Portfolio of product clips, linked source</li>
+          <li><span class="pill pill-warn">Linked sample</span> Portfolio of product clips, sample link only, not verified evidence</li>
           <li><span class="pill pill-warn">Unproven</span> Fast turnaround on past brand work, creator supplied</li>
         </ul>
         <p>Milestones offered: 40 percent on approval, 60 percent on delivery.</p>
@@ -428,7 +471,7 @@ try {
           <span><svg aria-hidden="true"><use href="#icon-eye-off"></use></svg> Creator private minimum in naira</span>
           <input id="seller-min" type="password" inputmode="numeric" autocomplete="off" placeholder="Only the creator sees this">
         </label>
-        <p>Shown here only to simulate both sides in one prototype. In the live version it stays on the creator site, behind the creator own action, and the brand never receives it.</p>
+        <p id="seller-mandate-status">Shown here only to simulate both sides. On run it is locked, cleared from this field, and never rendered to the brand. In production it stays behind the creator own action.</p>
       </div>
     </section>
   </div>
@@ -465,7 +508,7 @@ try {
       </button>
       <button type="button" class="btn btn-ghost" id="reset-run">Reset run</button>
     </div>
-    <p class="attempt-note" id="attempt-note">Identical terms can be run at most 3 times, so neither side can probe for the other limit.</p>
+    <p class="attempt-note" id="attempt-note">At most 3 runs on identical terms and 6 total for this pair. Changing terms does not reset the budget.</p>
 
     <div id="checklist-wrap" hidden>
       <h3 class="subhead"><svg aria-hidden="true"><use href="#icon-list"></use></svg> Evidence and terms checklist</h3>
@@ -474,6 +517,7 @@ try {
 
     <span class="anchor-target" id="arbiter" aria-hidden="true"></span>
     <div id="arbiter-result" class="arbiter" hidden aria-live="polite"></div>
+    <div id="path-panel" class="path-panel" hidden aria-live="polite"></div>
   </section>
 
   <div id="deal-sheet-anchor" class="anchor-wrap">
@@ -487,15 +531,22 @@ try {
       </div>
     </div>
     <div id="deal-sheet"></div>
+    <div class="approval-grid" id="approval-grid" aria-label="Approval state"></div>
     <div class="sheet-actions" id="sheet-actions">
-      <button type="button" class="btn btn-primary" id="approve-sheet">
-        <svg aria-hidden="true"><use href="#icon-check"></use></svg> Approve this deal sheet
+      <button type="button" class="btn btn-primary" id="approve-brand">
+        <svg aria-hidden="true"><use href="#icon-check"></use></svg> Brand approves
       </button>
-      <button type="button" class="btn btn-danger-ghost" id="reject-sheet">
-        <svg aria-hidden="true"><use href="#icon-cross"></use></svg> Reject
+      <button type="button" class="btn btn-primary" id="approve-creator">
+        <svg aria-hidden="true"><use href="#icon-check"></use></svg> Creator approves
+      </button>
+      <button type="button" class="btn btn-danger-ghost" id="reject-brand">
+        <svg aria-hidden="true"><use href="#icon-cross"></use></svg> Brand rejects
+      </button>
+      <button type="button" class="btn btn-danger-ghost" id="reject-creator">
+        <svg aria-hidden="true"><use href="#icon-cross"></use></svg> Creator rejects
       </button>
     </div>
-    <p class="sheet-note">Approving here records the decision in the audit trail. It does not move money. Payment and escrow are a later step and are not claimed in this prototype.</p>
+    <p class="sheet-note">One approval is not a deal. Both people must approve the same fingerprint. Approving records the decision in the hash chained audit trail. It does not move money.</p>
   </section>
   </div>
 
@@ -505,12 +556,65 @@ try {
       <div>
         <p class="card-kicker">06 / Audit</p>
         <h2 id="audit-heading">Audit trail</h2>
-        <p>Every step, in order. Private mandates are stripped before anything is logged.</p>
+        <p>Every step, in order, hash chained. Private mandates are stripped before anything is logged. Editing an old entry breaks verification.</p>
       </div>
     </div>
     <ol class="audit" id="audit-list">
       <li class="audit-empty">No steps yet. Load a sample or fill the brief, then run the checks.</li>
     </ol>
+  </section>
+
+  <section class="card card-research reveal" id="research" aria-labelledby="research-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-shield"></use></svg></span>
+      <div>
+        <p class="card-kicker">07 / Research questions</p>
+        <h2 id="research-heading">Hard questions, answered in the build</h2>
+        <p>These are the questions a judge, a brand or a creator should ask. Each answer points at a working control on this page, not a promise.</p>
+      </div>
+    </div>
+    <div class="research-grid">
+      <article class="research-card">
+        <p class="research-q">Why not a normal form or marketplace?</p>
+        <p>A form cannot represent both sides, check missing rights, negotiate inside private mandates and issue one exact agreement. FairTable does that journey in one flow.</p>
+        <a href="#checks">Run the checks</a>
+      </article>
+      <article class="research-card">
+        <p class="research-q">Can either side probe for the other limit?</p>
+        <p>Identical terms get 3 runs. This brand and creator pair gets 6 total, even when terms change. Mandates lock, clear from the fields, and leave only salted commitments.</p>
+        <a href="#views">Inspect the privacy boundary</a>
+      </article>
+      <article class="research-card">
+        <p class="research-q">Why is the price fair?</p>
+        <p>Deterministic code splits the overlap equally, then bands the figure inside both mandates where possible. A model may explain. It never sets or talks the price around.</p>
+        <a href="#arbiter">See the arbiter</a>
+      </article>
+      <article class="research-card">
+        <p class="research-q">What stops a fake portfolio claim?</p>
+        <p>A link alone is only linked. Verified needs an HTTPS source, source type, ownership check and check date. Sample links can never be verified.</p>
+        <a href="#offer">See evidence labels</a>
+      </article>
+      <article class="research-card">
+        <p class="research-q">What terms usually cause disputes?</p>
+        <p>Usage, exclusivity, source files, revision scope, feedback window, milestones and exit terms are checked before price. Missing terms block the deal.</p>
+        <a href="#brief">See the brief</a>
+      </article>
+      <article class="research-card">
+        <p class="research-q">Who actually agrees?</p>
+        <p>Both people. Brand and creator approve the same SHA-256 sheet fingerprint. One approval stays pending. Either rejection closes that version.</p>
+        <a href="#deal-sheet-anchor">See the deal sheet</a>
+      </article>
+      <article class="research-card">
+        <p class="research-q">Can the record be edited later?</p>
+        <p>The audit trail is hash chained. Change an old entry and verification fails. Private mandates are stripped before logging.</p>
+        <a href="#audit">See the audit trail</a>
+      </article>
+      <article class="research-card research-card-limit">
+        <p class="research-q">What is not claimed yet?</p>
+        <p>No payment, escrow, identity check, legal guarantee or official conformance pass. The creator peer and model runtime still need live official checker verification.</p>
+        <a href="#conformance">See honest conformance status</a>
+      </article>
+    </div>
   </section>
 
   <section class="card card-conformance reveal" id="conformance" aria-labelledby="conformance-heading">

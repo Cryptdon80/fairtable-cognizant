@@ -23,11 +23,11 @@
     {
       "id": "creator_evidence",
       "kind": "agent",
-      "role": "Keeps portfolio evidence labelled verified or unproven.",
+      "role": "Keeps portfolio evidence labelled linked, verified or unproven honestly.",
       "actions": [
         "check_evidence"
       ],
-      "instructions": "Verified only with a linked source.",
+      "instructions": "A link alone is linked, not verified. Verified needs HTTPS source type, ownership check and check date.",
       "private_context": "deny",
       "may_receive_private_mandates": false
     },
@@ -56,7 +56,7 @@
     },
     {
       "id": "check_evidence",
-      "description": "Label evidence verified or unproven.",
+      "description": "Label evidence linked, verified or unproven honestly.",
       "effect": "read"
     },
     {
@@ -89,6 +89,10 @@
     "revisions": 1,
     "usage_days": 30,
     "usage_type": "Paid social",
+    "exclusivity_days": 14,
+    "source_files_included": true,
+    "feedback_days": 2,
+    "cancellation_terms": "Either side may cancel before work starts. Completed milestones stay payable.",
     "milestones": [
       {
         "label": "On approval",
@@ -102,7 +106,9 @@
     "evidence": [
       {
         "claim": "Portfolio of product clips",
-        "label": "verified"
+        "label": "linked",
+        "source_type": "sample",
+        "ownership": "unverified"
       },
       {
         "claim": "Fast turnaround on past brand work",
