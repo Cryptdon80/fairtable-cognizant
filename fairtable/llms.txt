@@ -1,0 +1,56 @@
+# FairTable
+
+> FairTable is a local prototype for the Cognizant Open Agentic Web Challenge. A small brand and an independent creator negotiate five short product clips. Terms and evidence are checked first, a deterministic arbiter in core.js returns a fair offer inside both private mandates or no deal, and brand and creator both approve the exact versioned deal sheet. Neither side sees the other side private limit.
+
+Status: prototype with disclosed sample data. No payment, escrow, identity check or legal guarantee. Local Open Agentic Web artifacts and a local conformance panel are included. No official conformance is claimed. The official conformance checker run on a live URL, a separate creator peer site and a real voice demo are still outstanding.
+
+## Key facts
+
+- Sample brief: five vertical clips with captions, delivery in three days, one revision round, 30 days of paid social usage.
+- Private mandates: the brand maximum and creator minimum are inputs to the arbiter only. They are never rendered in the other side view, the deal sheet or the audit trail.
+- Price rule: deterministic code sets the price, not a language model. The offer is rounded to a coarse band. Identical terms can be run at most three times to limit probing.
+- Failure paths: missing or mismatched terms block before price. Non overlapping mandates return no deal without revealing either figure.
+- Approval: a fair offer becomes a versioned deal sheet with a fingerprint. Brand and creator approval both bind to that exact version. One approval is not a deal. Approving records the decision and does not move money.
+- Evidence: a link alone is labelled linked. Verified needs HTTPS source type, ownership check and check date. Sample links are never verified.
+
+## Files
+
+- index.html: the interface, with sample deal, no deal and missing terms presets.
+- core.js: pure deterministic logic. Brief validation, terms and evidence checks, arbiter, pair attempt limit, path to deal, side views, dual approval deal sheet, hash chained audit trail.
+- app.js: interface wiring. Private mandates lock at run time, clear from fields, and are never rendered elsewhere.
+- menu.js: mobile menu and sample shortcut wiring.
+- agent-manifest.json: manifest with front_man entry agent, typed actions, peer policy denying private mandates, BYOK session only placeholder router and zero key judge mode.
+- fairtable.network.json: resolved data only brand agent graph. No private mandates, no keys, no executable code.
+- creator.network.json: resolved data only sample creator peer graph, public offer terms only. Read only after visitor consent in the page.
+- links.json and .well-known/agent-manifest.json: public artifact index and well known manifest copy.
+- conformance.js: local conformance panel checks, peer consent dialog flow and session only BYOK field. Local checks are not the official checker.
+- tests/core.test.mjs and tests/artifacts.test.mjs: Node tests for core logic and public artifacts. Run with: npm test
+
+## Run
+
+Open index.html in a browser, or serve the folder with any static file server. No build step and no dependencies.
+
+## Second Arena review fixes
+
+- invariants.html: adversarial corpus page. Twelve named invariants, 432 seeded generated cases by default, run live in the browser and in Node tests with the same corpus hash. Passing is evidence about generated cases, not a proof and not official conformance.
+- Capability URL model: bearer grants in the URL fragment only, with audience, subject deal, scopes, expiry, capability id, single use and parent id. Child grants can only narrow. Query string tokens are refused. The demo issuer at api/capability mints short lived sample deal grants only and never grants approve:sheet. Production minting needs the authenticated owner action and a shared revocation store.
+- Signed audit manifest: audit.html#signed-manifest and api/audit-manifest. The manifest binds audit head, event count, sheet fingerprint and mandate commitments and is signed with Ed25519. Without FAIRTABLE_AUDIT_PRIVATE_KEY an ephemeral prototype key is used and labelled. Signer identity needs the public key fingerprint pinned through a trusted channel.
+- Trace deep links: judge.html#step-1-trace-arbiter and arbiter.html#trace-approval name one allowlisted trace step and highlight it on arrival. Unknown steps and private fields in links are refused.
+- Concurrency and idempotency: api/negotiate accepts an Idempotency-Key header, parallel retries replay one stored public response, and a changed request under the same key conflicts. Single use capability consumption and probing attempt reservation are synchronous check and set operations in one server instance. Production needs a shared store.
+
+## Third Arena review fixes
+
+- Client manifest verification: audit.html#signed-manifest verifies the Ed25519 signed audit manifest in the reader browser with WebCrypto. Manifest hash, signature, recomputed public key fingerprint and an optional pinned fingerprint are checked locally, nothing is uploaded, and a tamper a copy demo shows one edited field failing. A browser without WebCrypto Ed25519 support reports unsupported and claims nothing as verified. The server route stays as a cross check.
+- Corpus transparency: invariants.html#corpus now names each invariant attack class, generator, pass oracle and what it does not cover, with coverage by attack class, reproduce steps from the seed, a copyable corpus hash and an exportable transparency report carrying a self hash. The not covered list is explicit, including live network behaviour, cross instance races and identity or payment.
+- Race proofs: invariants.html#race-proofs enumerates 186 interleavings across single use consumption, idempotency claim, probing budget reservation, approval ordering and revoke against verify or consume, with zero violations. The naive check then set counterexample double spends in 72 of 90 interleavings and stays visible. The proof holds inside one JavaScript server instance. Production needs a shared store.
+- Token lifecycle and revocation UI: invariants.html#token-lifecycle shows grant state, expiry countdown and an event log that never contains the token. Paste a token or fragment URL to load it with claims marked unverified until the server MAC check, revoke then verify it fails in one click, or clear the token from page memory and the address bar fragment. Clearing is not revoking, and the page says so.
+
+## Fourth Arena review fixes
+
+- Independent verifier: verify.html#verifier and verifier/verify.mjs. One zero dependency file, Node standard library only, no FairTable code imported. It recomputes bundle, receipt, sheet, audit, manifest and payment hashes, checks the Ed25519 signature, JWKS key bytes, kid and pinned fingerprint, and refuses a settled claim. Run node verifier/verify.mjs --self-test, or against a downloaded bundle with --pin. Without a pin, integrity is proven and signer identity is not.
+- Public key and JWKS: verify.html#public-key, api/public-key, api/public-key?format=jwks and .well-known/jwks.json after deployment. The kid is the SHA-256 fingerprint of the Ed25519 public key. Without FAIRTABLE_AUDIT_PRIVATE_KEY an ephemeral prototype key is published and labelled, no-store, and changes on restart.
+- Payment rail attestation: verify.html#payment. Prepared only after both people approve the exact sheet fingerprint, for bank transfer, mobile money or payment link memo instructions. Status is prepared-not-settled, settlementClaimed is false, the memo carries the deterministic transfer_id, and the deep link is verify.html#payment-<transfer_id>. No account details are collected, no rail is connected, and settlement is never claimed. Settlement must be read from the rail record carrying the transfer_id memo.
+- Property based fuzzing: verify.html#fuzz, reports/fuzz-report.json and reports/fuzz.log. Seed 20261224, 10,000 generated configs, 56,655 property checks, 0 failures in the committed run. Outcomes: 5,956 deal, 2,044 no deal, 2,000 blocked. CI in .github/workflows/fairtable.yml runs npm test, the verifier self test and npm run fuzz, then uploads the fuzz log and report. Passing generated configs is evidence, not a proof and not official conformance.
+- Tamper toggle demo: verify.html#tamper. Audit, manifest and deal toggles edit copies of the sample record. On reads FAIL with stored and recomputed hashes, off passes again. Originals untouched. A hash check needs a hash held from a trusted copy.
+- Brief import: brief.html#brief-import. Paste or upload CSV or JSON public brief terms, parsed locally, mapped to the brief fields, errors per row and field. Private limit fields reject the row and the value is never kept. Samples at samples/brief-sample.csv and samples/brief-sample.json.
+- Transparency anchor prepared only: verify.html#anchor. Merkle root over audit entries, checkpoint text format, anchor payload prepared and not published, inclusion proofs verified locally. Not anchored live and no third party witnessing is claimed.

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" data-sleek="deal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adversarial corpus and invariants | FairTable</title>
+<meta name="description" content="FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights, with private mandates and human approval.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<script>
+document.documentElement.classList.add("js");
+try {
+  var savedTheme = localStorage.getItem("fairtable-theme");
+  document.documentElement.dataset.theme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+} catch (e) { document.documentElement.dataset.theme = "light"; }
+</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#7c5cff}</style></head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="icon-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v18"/><path d="M5 21h14"/><path d="M12 6H5m7 0h7"/>
+      <path d="M5 6l-2.4 5a3.4 3.4 0 0 0 4.8 0L5 6z"/><path d="M19 6l-2.4 5a3.4 3.4 0 0 0 4.8 0L19 6z"/>
+    </symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="10.5" width="15" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 3l18 18"/><path d="M10.6 5.2A9.8 9.8 0 0 1 12 5c5 0 8.5 4.2 10 7a13.6 13.6 0 0 1-3.2 3.9M6.6 6.9A13.4 13.4 0 0 0 2 12c1.5 2.8 5 7 10 7 1.5 0 2.9-.4 4.1-1"/>
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 12.5l5 5L19.5 7"/>
+    </symbol>
+    <symbol id="icon-cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="icon-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4L2.8 20h18.4L12 4z"/><path d="M12 10v4.4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 2.8h8L19 8v13.2H6z"/><path d="M13.8 2.8V8H19"/><path d="M9 13h6M9 16.5h6"/>
+    </symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>
+    </symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l7 2.6v5.6c0 4.6-3 7.9-7 9.8-4-1.9-7-5.2-7-9.8V5.6L12 3z"/><path d="M9 11.8l2.2 2.2L15.4 9.8"/>
+    </symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12h15M13.5 6l6 6-6 6"/>
+    </symbol>
+    <symbol id="icon-arrow-up-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 17L17 7M8 7h9v9"/>
+    </symbol>
+    <symbol id="icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+      <path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.6" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="18" r="1" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M4 6h16M4 12h16M4 18h16"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M18 6 6 18M6 6l12 12"/>
+    </symbol>
+    <symbol id="icon-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 10.5L5.6 4h12.8L20 10.5"/><path d="M4 10.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/>
+      <path d="M5.5 13.2V20h13v-6.8"/><path d="M9.5 20v-4.5h5V20"/>
+    </symbol>
+    <symbol id="icon-clapper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 9.5h17V20h-17z"/><path d="M3.8 5.2l16.4-1.9.5 4.2-16.4 1.9z"/>
+      <path d="M8 4.6l2.6 3.6M13.4 4l2.6 3.6"/><path d="M10.5 12.8l4.5 2.7-4.5 2.7z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="icon-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8.5 7L4 12l4.5 5M15.5 7L20 12l-4.5 5"/><path d="M13.4 4.5l-2.8 15"/>
+    </symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+    </symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+    </symbol>
+    <symbol id="icon-network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5" cy="6" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="12" cy="18" r="2.6"/>
+      <path d="M7.4 7.2l3 8M16.6 7.2l-3 8M7.6 6h8.8"/>
+    </symbol>
+    <symbol id="icon-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="8" cy="15.5" r="4.5"/><path d="M11.2 12.3L20 3.5M16.5 7l3 3M13.8 9.7l2.2 2.2"/>
+    </symbol>
+    <symbol id="icon-spark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2.5l2.2 6.1 6.3 2.4-6.3 2.4L12 19.5l-2.2-6.1L3.5 11l6.3-2.4z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="FairTable home">
+    <img class="brand-logo" src="logo.svg" alt="" width="40" height="40">
+    <span class="brand-word">FairTable</span>
+  </a>
+  <nav class="topnav" aria-label="Main">
+    <a href="brief.html">Brief</a>
+    <a href="offer.html">Offer</a>
+    <a href="checks.html">Checks</a>
+    <a href="arbiter.html">Arbiter</a>
+    <a href="deal-sheet.html">Deal sheet</a>
+    <a href="audit.html">Audit</a>
+    <a href="trust.html">Trust</a>
+    <a href="conformance.html">Conformance</a>
+    <a href="judge.html">Judge flow</a>
+    <a href="invariants.html" aria-current="page">Invariants</a>
+    <a href="verify.html">Verify</a>
+  </nav>
+  <a class="btn btn-topbar-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+  <button type="button" class="theme-button" id="theme-button" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
+    <svg class="theme-icon-moon" aria-hidden="true"><use href="#icon-moon"></use></svg>
+    <svg class="theme-icon-sun" aria-hidden="true"><use href="#icon-sun"></use></svg>
+  </button>
+  <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="menu-panel" aria-label="Open menu">
+    <svg class="menu-icon-open" aria-hidden="true"><use href="#icon-menu"></use></svg>
+    <svg class="menu-icon-close" aria-hidden="true"><use href="#icon-close"></use></svg>
+  </button>
+</header>
+
+<div class="menu-panel" id="menu-panel" hidden>
+  <nav class="menu-nav" aria-label="Menu">
+    <a href="index.html"><span>Home</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="brief.html"><span>Brief</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="offer.html"><span>Offer</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="checks.html"><span>Checks</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="arbiter.html"><span>Arbiter</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="deal-sheet.html"><span>Deal sheet</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="audit.html"><span>Audit</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="trust.html"><span>Trust</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="invariants.html" aria-current="page"><span>Invariants</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="index.html#super-tools"><span>New tools</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="verify.html"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+  </nav>
+  <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+  <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
+</div>
+
+<main id="top" class="page">
+  <section class="page-head reveal">
+    <p class="page-kicker">Proof lab</p>
+    <h1>Attack it. Count what holds.</h1>
+    <p>A seeded adversarial corpus runs live on this page against the same core code as the deal pages. Each invariant states a rule, then generated cases try to break it. Passing is evidence about these cases, not a proof about every input and not official conformance.</p>
+  </section>
+<div class="page-narrow">
+
+  <section class="card reveal" id="corpus" aria-labelledby="corpus-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-shield"></use></svg></span>
+      <div>
+        <p class="card-kicker">Adversarial corpus</p>
+        <h2 id="corpus-heading">Invariants, checked case by case</h2>
+        <p>Forged evidence, tampered audit entries, probing sequences, widening capability grants and hostile deep links. Same seed, same corpus, same hash, in this browser and in the Node test suite. Every invariant below names its attack class, how its cases are generated, what counts as a pass, and what it does not cover. Export the transparency report and anyone can reproduce the run from the seed and compare the hash.</p>
+      </div>
+    </div>
+    <div class="proof-grid">
+      <div class="field">
+        <label for="corpus-seed">Corpus seed</label>
+        <input id="corpus-seed" type="number" min="1" step="1" value="20261223" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="corpus-cases">Cases per invariant</label>
+        <input id="corpus-cases" type="number" min="1" max="200" step="1" value="36" inputmode="numeric">
+      </div>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-primary" id="run-corpus">Run the corpus</button>
+      <button type="button" class="btn btn-ghost" id="export-corpus">Export transparency report</button>
+      <button type="button" class="btn btn-ghost" id="copy-corpus-hash">Copy corpus hash</button>
+      <a class="btn btn-ghost" href="judge.html#step-3">Judge step 3</a>
+    </div>
+    <div id="corpus-output" aria-live="polite"></div>
+    <div id="corpus-transparency" aria-live="polite"></div>
+  </section>
+
+  <section class="card reveal" id="capability" aria-labelledby="capability-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-key"></use></svg></span>
+      <div>
+        <p class="card-kicker">Capability URL model</p>
+        <h2 id="capability-heading">One link, one narrow grant</h2>
+        <p>A capability URL carries a bearer grant in the fragment, after the hash sign, so the browser does not send it to the server on page load. The grant names its audience, subject deal, scopes, expiry and id. A child grant can only narrow its parent. Anyone holding the link can use its scope, so share it like a key.</p>
+      </div>
+    </div>
+    <ul class="adversarial-list">
+      <li><strong>Scopes</strong><small>view:brief, submit:offer, run:arbiter, approve:sheet, verify:audit and share:trace. A grant carries only the scopes it names. The demo issuer on this page never grants approve:sheet.</small></li>
+      <li><strong>Attenuation</strong><small>Forward a weaker link, never a stronger one. Child grants cannot add scope, extend expiry, change audience or subject, or undo single use.</small></li>
+      <li><strong>Expiry, revocation, single use</strong><small>Expired, revoked and already consumed grants fail closed. Revoked and consumed ids are held in one server instance in this prototype. Production needs a shared store.</small></li>
+      <li><strong>Query string tokens refused</strong><small>A token in the query string lands in server logs and browser history. FairTable refuses it. Fragment only.</small></li>
+    </ul>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-primary" id="cap-mint">Mint sample grant</button>
+      <button type="button" class="btn btn-ghost" id="cap-attenuate">Attenuate to view only</button>
+      <button type="button" class="btn btn-ghost" id="cap-verify">Verify grant</button>
+      <button type="button" class="btn btn-ghost" id="cap-consume">Consume single use</button>
+      <button type="button" class="btn btn-ghost" id="cap-revoke">Revoke grant</button>
+    </div>
+    <div class="field receipt-field">
+      <label for="cap-url">Capability URL, bearer grant, handle like a key</label>
+      <textarea id="cap-url" rows="3" readonly placeholder="Mint a sample grant and its fragment URL appears here. It is kept in memory on this page, never stored."></textarea>
+    </div>
+    <div id="cap-output" aria-live="polite"></div>
+    <div class="lifecycle-box" id="token-lifecycle">
+      <h3>Token lifecycle and revocation</h3>
+      <p>One grant, one state at a time: active, active child, not yet active, then a terminal state of consumed, revoked or expired. Revoking ends the grant before expiry and later verification fails closed. Revoking twice changes nothing. Consuming spends a single use grant for everyone holding the link. Claims read from a pasted token stay unverified until the server MAC check passes.</p>
+      <p>Status <span class="tag tag-wait" id="cap-state">no grant loaded</span>
+      <span id="cap-countdown" class="mono"></span></p>
+      <div class="field receipt-field">
+        <label for="cap-paste">Load a token or fragment URL to inspect, verify or revoke</label>
+        <textarea id="cap-paste" rows="3" autocomplete="off" spellcheck="false" placeholder="Paste a capability token, or a full URL with the token after the hash sign. Query string tokens are refused. The token is kept in memory on this page and never stored."></textarea>
+      </div>
+      <div class="conformance-actions">
+        <button type="button" class="btn btn-ghost" id="cap-load">Load token</button>
+        <button type="button" class="btn btn-primary" id="cap-revoke-verify">Revoke, then verify it fails</button>
+        <button type="button" class="btn btn-ghost" id="cap-clear">Clear token from page</button>
+      </div>
+      <ol class="lifecycle-log" id="cap-lifecycle-log" aria-live="polite">
+        <li><strong>No grant yet.</strong><small>Mint a sample grant above, open a capability link, or paste a token. Every lifecycle event lands here with its time. The token itself is never written into this log.</small></li>
+      </ol>
+      <p class="trace-note">Revoked and consumed ids live in one server instance in this prototype, so a restart or a second instance can forget a revocation. Production needs a shared revocation store, authenticated minting behind the owner action, and short expiry so a leaked link dies on its own. Clearing the token here removes it from this page and from the address bar fragment. It does not revoke the grant for anyone else holding the link. Revoke first, then clear.</p>
+    </div>
+    <p class="trace-note">Demo issuer only. It mints short lived grants for the disclosed sample deal and refuses approve:sheet. Production minting belongs behind the authenticated owner action for the deal.</p>
+  </section>
+
+  <section class="card reveal" id="race-proofs" aria-labelledby="race-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-clock"></use></svg></span>
+      <div>
+        <p class="card-kicker">Race proofs</p>
+        <h2 id="race-heading">Parallel calls, every ordering, counted</h2>
+        <p>Double clicks, retries and forwarded links arrive in parallel. Each proof below enumerates every interleaving of the named actors against the same synchronous claim functions the server runs, then counts violations. The naive check then set counterexample is kept visible, because that gap is exactly what the atomic claim closes.</p>
+      </div>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-primary" id="run-races">Run race proofs</button>
+      <button type="button" class="btn btn-ghost" id="export-races">Export race proof report</button>
+    </div>
+    <div id="race-output" aria-live="polite"></div>
+    <p class="trace-note">Scope of the proof, stated plainly. JavaScript runs each synchronous claim to completion inside one server instance, so no schedule interleaves two claims mid check. Across instances, or after a restart with an ephemeral secret, this proof does not hold. Production needs a shared store with a unique key or a transaction.</p>
+  </section>
+
+  <section class="card reveal" id="signed-manifest-link" aria-labelledby="manifest-link-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-file"></use></svg></span>
+      <div>
+        <p class="card-kicker">Signed audit manifest</p>
+        <h2 id="manifest-link-heading">Bind the audit head, then sign it</h2>
+        <p>The manifest binds the audit head hash, event count, deal sheet fingerprint and both mandate commitments, then the server signs it with Ed25519. On the Audit page the signature is verified in your browser with WebCrypto, with nothing uploaded, plus an optional pinned fingerprint check and a tamper a copy demo. A signature proves the manifest was not edited after signing. Signer identity still needs the public key fingerprint pinned through a channel you already trust.</p>
+      </div>
+    </div>
+    <div class="conformance-actions">
+      <a class="btn btn-primary" href="audit.html#signed-manifest">Sign, then verify in your browser</a>
+      <a class="btn btn-ghost" href="judge.html#step-1-trace-arbiter">Trace deep link, arbiter step</a>
+      <a class="btn btn-ghost" href="arbiter.html#trace-approval">Trace deep link, approval step</a>
+      <a class="btn btn-ghost" href="verify.html#fuzz">Property fuzz, 10,000 configs</a>
+      <a class="btn btn-ghost" href="verify.html#verifier">Independent verifier</a>
+    </div>
+    <p class="trace-note">Trace deep links name one step, for example judge.html#step-1-trace-arbiter. The step is highlighted on arrival. Unknown steps and private fields in a link are refused by the parser and covered in the corpus above.</p>
+  </section>
+
+</div>
+  <nav class="flow-nav" aria-label="Deal flow">
+    <a class="btn btn-ghost" href="judge.html"><svg class="flow-back" aria-hidden="true"><use href="#icon-arrow"></use></svg> Back to judge flow</a>
+    <a class="btn btn-primary" href="index.html">Home <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+  </nav>
+<footer class="footer reveal">
+    <img src="logo.svg" alt="" width="30" height="30">
+    <p><strong>Honest limits.</strong> This prototype uses disclosed sample data. There is no payment, escrow, identity check, or legal guarantee here. When the server arbiter is reachable, private mandates are sealed server side and the browser holds sealed tokens only. If it is unreachable, a labelled local fallback holds figures in memory only. In production each mandate belongs behind an authenticated action on its owner own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
+  </footer>
+</main>
+
+<script src="core.js"></script>
+<script src="invariants.js"></script>
+<script src="menu.js"></script>
+<script src="home.js"></script>
+<script src="motion.js" defer></script>
+<script src="sleek-3d.js" defer></script></body>
+</html>

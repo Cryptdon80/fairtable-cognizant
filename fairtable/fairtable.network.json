@@ -1,0 +1,225 @@
+{
+  "id": "fairtable-brand-network",
+  "name": "FairTable brand network",
+  "version": "0.2.0-prototype",
+  "resolved": true,
+  "data_only": true,
+  "entry_agent": "front_man",
+  "description": "Resolved data only agent graph for the FairTable brand side. Agent definitions are inline. No executable code, prompts with secrets, keys or private mandates are in this file.",
+  "agents": [
+    {
+      "id": "front_man",
+      "kind": "agent",
+      "role": "Coordinates the deal journey and explains each step in plain language.",
+      "actions": [
+        "start_deal",
+        "explain_result",
+        "run_conformance_checks"
+      ],
+      "instructions": "Greet the visitor, offer the zero key sample deal first, and explain each step plainly. Never ask for or reveal a private mandate. Brand and creator both approve the exact deal sheet.",
+      "private_context": "deny",
+      "may_receive_private_mandates": false
+    },
+    {
+      "id": "brief",
+      "kind": "agent",
+      "role": "Turns the brand request into structured deliverables and must have terms.",
+      "actions": [
+        "structure_brief"
+      ],
+      "instructions": "Structure deliverables, format, captions, deadline, revisions and usage rights. Missing terms stay missing. Never invent terms.",
+      "private_context": "deny",
+      "may_receive_private_mandates": false
+    },
+    {
+      "id": "discovery",
+      "kind": "agent",
+      "role": "Finds a creator peer network and asks the visitor to approve the connection before any call.",
+      "actions": [
+        "discover_creator",
+        "request_peer_consent",
+        "connect_creator_peer"
+      ],
+      "instructions": "Read the peer reference from the manifest only. Ask for consent before any peer call. If consent is declined or the dialog is closed, make no call and say so.",
+      "private_context": "deny",
+      "may_receive_private_mandates": false
+    },
+    {
+      "id": "evidence",
+      "kind": "agent",
+      "role": "Labels every claim linked, verified only after source, ownership and date checks, or unproven.",
+      "actions": [
+        "check_evidence"
+      ],
+      "instructions": "A link alone is linked, not verified. Verified needs HTTPS source type, ownership check and check date.",
+      "private_context": "deny",
+      "may_receive_private_mandates": false
+    },
+    {
+      "id": "terms",
+      "kind": "agent",
+      "role": "Checks deliverables, format, captions, deadline, revisions, usage rights and milestones.",
+      "actions": [
+        "check_terms"
+      ],
+      "instructions": "Missing or mismatched terms block the deal before price is considered.",
+      "private_context": "deny",
+      "may_receive_private_mandates": false
+    },
+    {
+      "id": "deal-sheet",
+      "kind": "agent",
+      "role": "Issues the versioned deal sheet and records brand and creator decisions bound to its fingerprint.",
+      "actions": [
+        "issue_deal_sheet",
+        "record_decision"
+      ],
+      "instructions": "Approval binds to the exact sheet fingerprint. Approving records the decision and does not move money.",
+      "private_context": "deny",
+      "may_receive_private_mandates": false
+    }
+  ],
+  "tools": [
+    {
+      "id": "arbiter",
+      "kind": "deterministic-code",
+      "actions": [
+        "arbitrate"
+      ],
+      "role": "Only place price is decided. Returns a fair offer inside both private mandates or no deal, never either limit."
+    },
+    {
+      "id": "conformance_auditor",
+      "kind": "deterministic-code",
+      "actions": [
+        "run_conformance_checks"
+      ],
+      "role": "Local artifact checks with honest pass or fail. Not the official checker."
+    }
+  ],
+  "edges": [
+    {
+      "from": "front_man",
+      "to": "brief",
+      "type": "delegates",
+      "when": "brand brief is entered"
+    },
+    {
+      "from": "front_man",
+      "to": "discovery",
+      "type": "delegates",
+      "when": "creator peer is needed"
+    },
+    {
+      "from": "discovery",
+      "to": "sample-creator-peer",
+      "type": "peer_call",
+      "when": "only after visitor consent",
+      "consent_required": true,
+      "fail_closed": true
+    },
+    {
+      "from": "front_man",
+      "to": "evidence",
+      "type": "delegates",
+      "when": "creator offer arrives"
+    },
+    {
+      "from": "front_man",
+      "to": "terms",
+      "type": "delegates",
+      "when": "brief and offer are present"
+    },
+    {
+      "from": "terms",
+      "to": "arbiter",
+      "type": "tool_call",
+      "when": "terms checklist is clear"
+    },
+    {
+      "from": "arbiter",
+      "to": "deal-sheet",
+      "type": "delegates",
+      "when": "fair offer returned"
+    },
+    {
+      "from": "front_man",
+      "to": "conformance_auditor",
+      "type": "tool_call",
+      "when": "visitor runs local conformance checks"
+    }
+  ],
+  "peers": [
+    {
+      "id": "sample-creator-peer",
+      "network": "creator.network.json",
+      "entry_agent": "creator_front",
+      "consent_required": true,
+      "fail_closed": true,
+      "sample_local": true,
+      "shared_fields": [
+        "brief title",
+        "deliverable count",
+        "format",
+        "captions",
+        "deadline days",
+        "revision rounds",
+        "usage days",
+        "usage type",
+        "public creator offer terms",
+        "evidence labels"
+      ],
+      "denied_fields": [
+        "private mandates",
+        "brand private maximum",
+        "creator private minimum",
+        "api keys",
+        "session keys"
+      ]
+    }
+  ],
+  "peer_policy": {
+    "default": "deny",
+    "consent_required_before_peer_call": true,
+    "fail_closed": true,
+    "deny": [
+      "private mandates",
+      "brand private maximum",
+      "creator private minimum",
+      "api keys",
+      "session keys"
+    ],
+    "allow_public": [
+      "brief title",
+      "deliverable count",
+      "format",
+      "captions",
+      "deadline days",
+      "revision rounds",
+      "usage days",
+      "usage type",
+      "public creator offer terms",
+      "evidence labels"
+    ],
+    "write_actions_require_human_confirmation": true,
+    "note": "No peer call is made until the visitor approves it in the consent dialog. Declining or closing the dialog makes no call."
+  },
+  "llm_router": {
+    "mode": "byok",
+    "status": "placeholder-not-wired-to-a-provider",
+    "provider": null,
+    "endpoint": null,
+    "api_key": null,
+    "key_storage": "session-only",
+    "key_required": false,
+    "zero_key_judge_mode": true,
+    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and is not sent anywhere by this prototype because no provider endpoint is wired yet. The sample deal needs no key and no sign in."
+  },
+  "zero_key_judge_mode": {
+    "enabled": true,
+    "requires_sign_in": false,
+    "requires_api_key": false,
+    "sample_deal_button": "preset-deal",
+    "note": "Judges can run the disclosed sample deal, a no deal and missing terms with no key and no sign in. Price is deterministic code."
+  }
+}

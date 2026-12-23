@@ -1,0 +1,144 @@
+{
+  "name": "FairTable",
+  "version": "0.4.0-prototype",
+  "links": [
+    {
+      "rel": "home",
+      "href": "index.html",
+      "type": "text/html",
+      "title": "FairTable"
+    },
+    {
+      "rel": "agent-manifest",
+      "href": "agent-manifest.json",
+      "type": "application/json",
+      "title": "Agent manifest"
+    },
+    {
+      "rel": "agent-network",
+      "href": "fairtable.network.json",
+      "type": "application/json",
+      "title": "Resolved brand agent network"
+    },
+    {
+      "rel": "creator-peer-network",
+      "href": "creator.network.json",
+      "type": "application/json",
+      "title": "Sample creator peer network, consent required before peer call"
+    },
+    {
+      "rel": "well-known-agent-manifest",
+      "href": ".well-known/agent-manifest.json",
+      "type": "application/json",
+      "title": "Well known agent manifest"
+    },
+    {
+      "rel": "links",
+      "href": "links.json",
+      "type": "application/json",
+      "title": "Links"
+    },
+    {
+      "rel": "llms",
+      "href": "llms.txt",
+      "type": "text/plain",
+      "title": "Machine readable summary"
+    },
+    {
+      "rel": "conformance",
+      "href": "conformance.html",
+      "type": "text/html",
+      "title": "Local conformance panel"
+    },
+    {
+      "rel": "judge-flow",
+      "href": "judge.html",
+      "type": "text/html",
+      "title": "Judge flow appendix with trace deep links"
+    },
+    {
+      "rel": "invariants",
+      "href": "invariants.html",
+      "type": "text/html",
+      "title": "Adversarial corpus, invariants and capability URL model"
+    },
+    {
+      "rel": "signed-audit-manifest",
+      "href": "audit.html#signed-manifest",
+      "type": "text/html",
+      "title": "Signed audit manifest, Ed25519 sign and verify"
+    },
+    {
+      "rel": "client-manifest-verify",
+      "href": "audit.html#signed-manifest",
+      "type": "text/html",
+      "title": "Signed audit manifest, verified in the browser with WebCrypto"
+    },
+    {
+      "rel": "corpus-transparency",
+      "href": "invariants.html#corpus",
+      "type": "text/html",
+      "title": "Adversarial corpus transparency, coverage and reproduce steps"
+    },
+    {
+      "rel": "race-proofs",
+      "href": "invariants.html#race-proofs",
+      "type": "text/html",
+      "title": "Race proofs, every interleaving counted"
+    },
+    {
+      "rel": "token-lifecycle",
+      "href": "invariants.html#token-lifecycle",
+      "type": "text/html",
+      "title": "Capability token lifecycle and revocation"
+    },
+    {
+      "rel": "verify",
+      "href": "verify.html",
+      "type": "text/html",
+      "title": "Independent verifier, JWKS, payment attestation prepared not settled, and property fuzz"
+    },
+    {
+      "rel": "independent-verifier",
+      "href": "verifier/verify.mjs",
+      "type": "text/javascript",
+      "title": "Zero dependency independent verifier, Node standard library only"
+    },
+    {
+      "rel": "public-key",
+      "href": "api/public-key",
+      "type": "application/json",
+      "title": "Audit signing public key, fingerprint, kid and JWKS"
+    },
+    {
+      "rel": "jwks",
+      "href": ".well-known/jwks.json",
+      "type": "application/jwk-set+json",
+      "title": "JWKS for the audit signing key, kid is the key fingerprint"
+    },
+    {
+      "rel": "payment-attestation",
+      "href": "verify.html#payment",
+      "type": "text/html",
+      "title": "Payment rail attestation prepared, not settled, transfer_id memo"
+    },
+    {
+      "rel": "fuzz-report",
+      "href": "reports/fuzz-report.json",
+      "type": "application/json",
+      "title": "Property fuzz report, 10000 configs"
+    },
+    {
+      "rel": "fuzz-log",
+      "href": "reports/fuzz.log",
+      "type": "text/plain",
+      "title": "Property fuzz CI log"
+    },
+    {
+      "rel": "ci-workflow",
+      "href": ".github/workflows/fairtable.yml",
+      "type": "text/yaml",
+      "title": "CI workflow: tests, verifier self test, fuzz, log upload"
+    }
+  ]
+}
