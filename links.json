@@ -67,6 +67,30 @@
       "href": "audit.html#signed-manifest",
       "type": "text/html",
       "title": "Signed audit manifest, Ed25519 sign and verify"
+    },
+    {
+      "rel": "client-manifest-verify",
+      "href": "audit.html#signed-manifest",
+      "type": "text/html",
+      "title": "Signed audit manifest, verified in the browser with WebCrypto"
+    },
+    {
+      "rel": "corpus-transparency",
+      "href": "invariants.html#corpus",
+      "type": "text/html",
+      "title": "Adversarial corpus transparency, coverage and reproduce steps"
+    },
+    {
+      "rel": "race-proofs",
+      "href": "invariants.html#race-proofs",
+      "type": "text/html",
+      "title": "Race proofs, every interleaving counted"
+    },
+    {
+      "rel": "token-lifecycle",
+      "href": "invariants.html#token-lifecycle",
+      "type": "text/html",
+      "title": "Capability token lifecycle and revocation"
     }
   ]
 }

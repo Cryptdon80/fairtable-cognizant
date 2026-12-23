@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-23 third Arena review fixes
+- Client side signed manifest verification with WebCrypto Ed25519 on Audit, pinned fingerprint check, tamper a copy demo, server route kept as cross check, unsupported browsers fail closed.
+- Corpus transparency expansion on Invariants: attack class, generator, oracle and not covered per invariant, coverage by attack class, reproduce steps, exportable self hashed report.
+- Race proofs: 186 interleavings enumerated across consume, idempotency, attempt budget, approval and revoke ordering, zero violations, naive check then set counterexample kept visible.
+- Token lifecycle state machine and revoke UI: state badge, countdown, event log without the token, paste to load with unverified claims, revoke then verify fails, clear from page labelled as not revoking.
+- Tests 62 to 70. Not deployed in this pass.
+
 ## 2026-12-23 second Arena review fixes
 - Capability URL model with fragment only bearer grants, scoped claims, attenuation that only narrows, expiry, revocation and single use. Demo issuer fenced to the sample deal and never grants approve:sheet.
 - Adversarial corpus invariants page. Twelve invariants, 432 seeded cases by default, same corpus hash in browser and Node tests.

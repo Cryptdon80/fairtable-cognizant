@@ -5,7 +5,7 @@
   "description": "FairTable prototype. A small brand and an independent creator agree the whole deal with private mandates, a deterministic arbiter and human approval of the exact deal sheet.",
   "license": "MIT",
   "scripts": {
-    "test": "node --test tests/core.test.mjs tests/artifacts.test.mjs tests/review.test.mjs tests/review98.test.mjs tests/review98-2.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/artifacts.test.mjs tests/review.test.mjs tests/review98.test.mjs tests/review98-2.test.mjs tests/review98-3.test.mjs",
     "start": "python3 -m http.server 4173"
   }
 }

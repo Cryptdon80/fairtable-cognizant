@@ -153,7 +153,7 @@ try {
       <div>
         <p class="card-kicker">Adversarial corpus</p>
         <h2 id="corpus-heading">Invariants, checked case by case</h2>
-        <p>Forged evidence, tampered audit entries, probing sequences, widening capability grants and hostile deep links. Same seed, same corpus, same hash, in this browser and in the Node test suite.</p>
+        <p>Forged evidence, tampered audit entries, probing sequences, widening capability grants and hostile deep links. Same seed, same corpus, same hash, in this browser and in the Node test suite. Every invariant below names its attack class, how its cases are generated, what counts as a pass, and what it does not cover. Export the transparency report and anyone can reproduce the run from the seed and compare the hash.</p>
       </div>
     </div>
     <div class="proof-grid">
@@ -168,9 +168,12 @@ try {
     </div>
     <div class="conformance-actions">
       <button type="button" class="btn btn-primary" id="run-corpus">Run the corpus</button>
+      <button type="button" class="btn btn-ghost" id="export-corpus">Export transparency report</button>
+      <button type="button" class="btn btn-ghost" id="copy-corpus-hash">Copy corpus hash</button>
       <a class="btn btn-ghost" href="judge.html#step-3">Judge step 3</a>
     </div>
     <div id="corpus-output" aria-live="polite"></div>
+    <div id="corpus-transparency" aria-live="polite"></div>
   </section>
 
   <section class="card reveal" id="capability" aria-labelledby="capability-heading">
@@ -200,7 +203,43 @@ try {
       <textarea id="cap-url" rows="3" readonly placeholder="Mint a sample grant and its fragment URL appears here. It is kept in memory on this page, never stored."></textarea>
     </div>
     <div id="cap-output" aria-live="polite"></div>
+    <div class="lifecycle-box" id="token-lifecycle">
+      <h3>Token lifecycle and revocation</h3>
+      <p>One grant, one state at a time: active, active child, not yet active, then a terminal state of consumed, revoked or expired. Revoking ends the grant before expiry and later verification fails closed. Revoking twice changes nothing. Consuming spends a single use grant for everyone holding the link. Claims read from a pasted token stay unverified until the server MAC check passes.</p>
+      <p>Status <span class="tag tag-wait" id="cap-state">no grant loaded</span>
+      <span id="cap-countdown" class="mono"></span></p>
+      <div class="field receipt-field">
+        <label for="cap-paste">Load a token or fragment URL to inspect, verify or revoke</label>
+        <textarea id="cap-paste" rows="3" autocomplete="off" spellcheck="false" placeholder="Paste a capability token, or a full URL with the token after the hash sign. Query string tokens are refused. The token is kept in memory on this page and never stored."></textarea>
+      </div>
+      <div class="conformance-actions">
+        <button type="button" class="btn btn-ghost" id="cap-load">Load token</button>
+        <button type="button" class="btn btn-primary" id="cap-revoke-verify">Revoke, then verify it fails</button>
+        <button type="button" class="btn btn-ghost" id="cap-clear">Clear token from page</button>
+      </div>
+      <ol class="lifecycle-log" id="cap-lifecycle-log" aria-live="polite">
+        <li><strong>No grant yet.</strong><small>Mint a sample grant above, open a capability link, or paste a token. Every lifecycle event lands here with its time. The token itself is never written into this log.</small></li>
+      </ol>
+      <p class="trace-note">Revoked and consumed ids live in one server instance in this prototype, so a restart or a second instance can forget a revocation. Production needs a shared revocation store, authenticated minting behind the owner action, and short expiry so a leaked link dies on its own. Clearing the token here removes it from this page and from the address bar fragment. It does not revoke the grant for anyone else holding the link. Revoke first, then clear.</p>
+    </div>
     <p class="trace-note">Demo issuer only. It mints short lived grants for the disclosed sample deal and refuses approve:sheet. Production minting belongs behind the authenticated owner action for the deal.</p>
+  </section>
+
+  <section class="card reveal" id="race-proofs" aria-labelledby="race-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-clock"></use></svg></span>
+      <div>
+        <p class="card-kicker">Race proofs</p>
+        <h2 id="race-heading">Parallel calls, every ordering, counted</h2>
+        <p>Double clicks, retries and forwarded links arrive in parallel. Each proof below enumerates every interleaving of the named actors against the same synchronous claim functions the server runs, then counts violations. The naive check then set counterexample is kept visible, because that gap is exactly what the atomic claim closes.</p>
+      </div>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-primary" id="run-races">Run race proofs</button>
+      <button type="button" class="btn btn-ghost" id="export-races">Export race proof report</button>
+    </div>
+    <div id="race-output" aria-live="polite"></div>
+    <p class="trace-note">Scope of the proof, stated plainly. JavaScript runs each synchronous claim to completion inside one server instance, so no schedule interleaves two claims mid check. Across instances, or after a restart with an ephemeral secret, this proof does not hold. Production needs a shared store with a unique key or a transaction.</p>
   </section>
 
   <section class="card reveal" id="signed-manifest-link" aria-labelledby="manifest-link-heading">
@@ -209,11 +248,11 @@ try {
       <div>
         <p class="card-kicker">Signed audit manifest</p>
         <h2 id="manifest-link-heading">Bind the audit head, then sign it</h2>
-        <p>The manifest binds the audit head hash, event count, deal sheet fingerprint and both mandate commitments, then the server signs it with Ed25519. A signature proves the manifest was not edited after signing. Signer identity still needs the public key fingerprint pinned through a channel you already trust.</p>
+        <p>The manifest binds the audit head hash, event count, deal sheet fingerprint and both mandate commitments, then the server signs it with Ed25519. On the Audit page the signature is verified in your browser with WebCrypto, with nothing uploaded, plus an optional pinned fingerprint check and a tamper a copy demo. A signature proves the manifest was not edited after signing. Signer identity still needs the public key fingerprint pinned through a channel you already trust.</p>
       </div>
     </div>
     <div class="conformance-actions">
-      <a class="btn btn-primary" href="audit.html#signed-manifest">Sign and verify on Audit</a>
+      <a class="btn btn-primary" href="audit.html#signed-manifest">Sign, then verify in your browser</a>
       <a class="btn btn-ghost" href="judge.html#step-1-trace-arbiter">Trace deep link, arbiter step</a>
       <a class="btn btn-ghost" href="arbiter.html#trace-approval">Trace deep link, approval step</a>
     </div>

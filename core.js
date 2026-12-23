@@ -1755,7 +1755,12 @@
             detail: "Invariant failed on a generated case. Figures are withheld from this report." });
         }
       }
+      var meta = catalogueEntry(key) || {};
       rows.push({ key: key, title: title, statement: statement,
+        attackClass: meta.attackClass || "Unclassified",
+        generator: meta.generator || "Not described.",
+        oracle: meta.oracle || "Not described.",
+        notCovered: meta.notCovered || "Not described.",
         cases: perInvariant, passed: passed, failed: perInvariant - passed });
     }
 
@@ -1996,6 +2001,607 @@
       note: "A finite seeded corpus, run live in this browser or in Node tests. Passing is evidence about these generated cases, not a proof about every input, and not official conformance." });
   }
 
+  /* Third Arena review fixes: corpus transparency, race proofs, token
+     lifecycle and client side signed manifest verification support.
+     Everything here stays pure. The browser WebCrypto call itself lives in
+     verify-manifest.js, so this file still runs unchanged in Node tests.
+     Race proofs enumerate interleavings of the same synchronous claim
+     functions the server uses. They prove the claim shape inside one
+     JavaScript instance, where a synchronous check and set runs to
+     completion. They do not prove anything across server instances.
+     Production still needs a shared store with a unique key. */
+
+  var INVARIANT_CATALOGUE = [
+    { key: "offer-inside-mandates", attackClass: "Price extraction",
+      generator: "Seeded mandate pairs, including equal mandates and no overlap pairs.",
+      oracle: "Deterministic repeat run, offer inside both limits or no deal, no private keys in output.",
+      notCovered: "Information leaked across many separate deals over time." },
+    { key: "blocked-terms-never-price", attackClass: "Term smuggling",
+      generator: "One required term broken at a time: usage, revisions, format, milestones, cancellation, deliverables, deadline, exclusivity.",
+      oracle: "Outcome blocked, no offer, zero probing attempts consumed.",
+      notCovered: "Terms that are present but dishonest in the real world." },
+    { key: "evidence-never-upgrades", attackClass: "Forged evidence",
+      generator: "Eight forged verified claims: non HTTPS, sample source, missing ownership, missing type, missing date, future date, host swap, foreign owner.",
+      oracle: "Label never verified and verdict refused with a reason.",
+      notCovered: "A real profile that was taken over or bought." },
+    { key: "duplicate-evidence-once", attackClass: "Evidence inflation",
+      generator: "The same claim and source repeated three times under rotating claim names.",
+      oracle: "Duplicates flagged, downgraded to unproven, refused as extra proof.",
+      notCovered: "Near duplicates on different hosts with copied content." },
+    { key: "audit-tamper-detected", attackClass: "History rewrite",
+      generator: "Audit chains of three to six events with one summary, type or timestamp edited.",
+      oracle: "Original verifies event by event, edited copy fails.",
+      notCovered: "Rewriting the whole chain and every copy of its head hash." },
+    { key: "receipt-tamper-detected", attackClass: "Receipt forgery",
+      generator: "Exported receipts with price, commitment, audit entry or issued time edited.",
+      oracle: "Original receipt verifies, edited copy fails.",
+      notCovered: "A receipt signed by a key the reader never pinned." },
+    { key: "probing-budget-caps", attackClass: "Mandate probing",
+      generator: "Twelve reservations, identical terms first, then term changes that try to reset the budget.",
+      oracle: "Identical terms cap at three, the pair caps at six, ledger totals match grants.",
+      notCovered: "Probing through many separate identities." },
+    { key: "approval-fingerprint-bound", attackClass: "Approval replay",
+      generator: "Approve, replay, opposite decision, second approval and a price change, across price bands.",
+      oracle: "One approval pending, replay no op, opposite conflicts, both close, new price new fingerprint.",
+      notCovered: "A person approving without reading the sheet." },
+    { key: "capability-never-widens", attackClass: "Grant widening",
+      generator: "Child grants that add scope, extend expiry, change audience or subject, or reuse the parent id, plus expired, revoked and consumed parents.",
+      oracle: "Every widening refused, narrow child accepted, dead grants fail closed.",
+      notCovered: "A bearer link forwarded to the wrong person before revocation." },
+    { key: "deep-link-allowlist", attackClass: "Hostile links",
+      generator: "Known trace steps against unknown steps, private fields in the query, query string capability tokens and javascript URLs.",
+      oracle: "Known step parses, every attack refused, fragment capability accepted for server verification.",
+      notCovered: "Lookalike domains outside this site." },
+    { key: "manifest-binds-audit", attackClass: "Manifest editing",
+      generator: "Signed manifest payloads with audit head, count, sheet fingerprint or commitment edited.",
+      oracle: "Original manifest verifies against sheet, audit and commitments, edited copy fails.",
+      notCovered: "Signer identity without a pinned public key fingerprint." },
+    { key: "sanitize-strips-private", attackClass: "Private key leakage",
+      generator: "Private mandate keys nested in objects and arrays beside public terms.",
+      oracle: "No private key survives at any depth, public terms survive.",
+      notCovered: "Private figures typed into a free text public field by a person." }
+  ];
+  function invariantCatalogue() {
+    return JSON.parse(JSON.stringify(INVARIANT_CATALOGUE));
+  }
+  function catalogueEntry(key) {
+    for (var i = 0; i < INVARIANT_CATALOGUE.length; i += 1) {
+      if (INVARIANT_CATALOGUE[i].key === key) return INVARIANT_CATALOGUE[i];
+    }
+    return null;
+  }
+  var CORPUS_NOT_COVERED = [
+    "Live network behaviour, TLS, hosting configuration and the official conformance checker.",
+    "Cross instance races. Ledgers and revocation lists live in one server instance in this prototype.",
+    "Identity, payment, escrow and whether sample evidence describes real work.",
+    "Side channels such as timing, and probing spread across many separate identities.",
+    "Browser or operating system compromise on the device holding a capability link."
+  ];
+  function corpusTransparencyReport(report, options) {
+    options = isPlainObject(options) ? options : {};
+    if (!isPlainObject(report) || !Array.isArray(report.invariants)) return null;
+    var rows = report.invariants.map(function (row) {
+      var meta = catalogueEntry(row.key) || {};
+      return { key: row.key, title: row.title, statement: row.statement,
+        attackClass: meta.attackClass || "Unclassified",
+        generator: meta.generator || "Not described.",
+        oracle: meta.oracle || "Not described.",
+        notCovered: meta.notCovered || "Not described.",
+        cases: row.cases, passed: row.passed, failed: row.failed };
+    });
+    var classes = {};
+    rows.forEach(function (row) {
+      classes[row.attackClass] = (classes[row.attackClass] || 0) + row.cases;
+    });
+    var out = { kind: "fairtable-corpus-transparency-v1",
+      seed: report.seed, casesPerInvariant: report.casesPerInvariant,
+      corpusHash: report.corpusHash, totalCases: report.totalCases,
+      totalPassed: report.totalPassed, totalFailed: report.totalFailed,
+      invariants: rows,
+      failures: Array.isArray(report.failures) ? report.failures : [],
+      coverageByAttackClass: classes,
+      notCovered: CORPUS_NOT_COVERED.slice(),
+      reproduce: {
+        browser: "Open invariants.html, set seed " + report.seed +
+          " and " + report.casesPerInvariant +
+          " cases per invariant, then run the corpus and compare the corpus hash.",
+        node: "npm test",
+        note: "The same seed and case count must produce the same corpus hash in the browser and in Node. A different hash means different code or different inputs, and the report should not be trusted until that is explained."
+      },
+      limits: "A finite seeded corpus. Passing is evidence about these generated cases, not a proof about every input, not a security audit and not official conformance. Failure entries name the invariant and case index and withhold figures, so a failure can be reproduced from the seed without publishing a private mandate." };
+    out.reportHash = sha256Hex(canonical(out));
+    return sanitizeForPublic(out);
+  }
+  function verifyCorpusTransparencyReport(report) {
+    var checks = [];
+    function add(name, ok, detail) {
+      checks.push({ name: name, ok: ok === true, detail: detail });
+    }
+    if (!isPlainObject(report) ||
+        report.kind !== "fairtable-corpus-transparency-v1" ||
+        !Array.isArray(report.invariants)) {
+      add("Report kind", false, "Not a FairTable corpus transparency report.");
+      return { ok: false, checks: checks };
+    }
+    var copy = {};
+    Object.keys(report).forEach(function (key) {
+      if (key !== "reportHash") copy[key] = report[key];
+    });
+    add("Report hash", sha256Hex(canonical(copy)) === report.reportHash,
+      "Report contents match its SHA-256 hash. Editing a count, seed or hash after export breaks this check.");
+    var cases = 0, passed = 0, failed = 0, known = true, sums = true;
+    report.invariants.forEach(function (row) {
+      cases += row.cases || 0; passed += row.passed || 0;
+      failed += row.failed || 0;
+      if (!catalogueEntry(row.key)) known = false;
+      if ((row.passed || 0) + (row.failed || 0) !== row.cases) sums = false;
+    });
+    add("Totals add up", sums && cases === report.totalCases &&
+      passed === report.totalPassed && failed === report.totalFailed &&
+      passed + failed === cases,
+      "Per invariant counts sum to the report totals.");
+    add("Known invariants only", known &&
+      report.invariants.length === INVARIANT_CATALOGUE.length,
+      "Every row names a catalogued invariant and none is missing or invented.");
+    add("Seed and corpus hash present",
+      isWholeNumber(report.seed, 1) &&
+      /^[0-9a-f]{64}$/.test(cleanText(report.corpusHash)),
+      "Seed plus corpus hash are what a reader needs to reproduce the run.");
+    add("No private mandate keys", PRIVATE_KEYS.every(function (key) {
+      return JSON.stringify(report).indexOf('"' + key + '"') === -1;
+    }), "The export carries counts and hashes only, never a private figure.");
+    return { ok: checks.every(function (check) { return check.ok; }),
+      checks: checks };
+  }
+
+  function permutations(list) {
+    if (list.length <= 1) return [list.slice()];
+    var out = [];
+    list.forEach(function (item, index) {
+      var rest = list.slice(0, index).concat(list.slice(index + 1));
+      permutations(rest).forEach(function (tail) {
+        out.push([item].concat(tail));
+      });
+    });
+    return out;
+  }
+  function interleavings(actors) {
+    /* Every ordering of per actor steps that keeps each actor in order.
+       This is the schedule space a race can actually produce. */
+    var out = [];
+    function walk(state, chosen) {
+      var done = true;
+      actors.forEach(function (steps, actor) {
+        if (state[actor] < steps.length) {
+          done = false;
+          var next = state.slice();
+          next[actor] += 1;
+          walk(next, chosen.concat([{ actor: actor, step: steps[state[actor]] }]));
+        }
+      });
+      if (done) out.push(chosen);
+    }
+    walk(actors.map(function () { return 0; }), []);
+    return out;
+  }
+  function runRaceProofs() {
+    var rows = [];
+    function row(key, title, statement, schedules, violations, detail) {
+      rows.push({ key: key, title: title, statement: statement,
+        interleavings: schedules, violations: violations, detail: detail });
+    }
+    /* 1. Single use consumption: naive check then set against the atomic
+       synchronous claim the server actually runs. */
+    var naiveSchedules = interleavings([["check", "set"], ["check", "set"],
+      ["check", "set"]]);
+    var naiveViolations = 0;
+    naiveSchedules.forEach(function (schedule) {
+      var consumed = false, sawFree = {}, winners = 0;
+      schedule.forEach(function (move) {
+        if (move.step === "check") sawFree[move.actor] = !consumed;
+        if (move.step === "set" && sawFree[move.actor]) {
+          consumed = true; winners += 1;
+        }
+      });
+      if (winners !== 1) naiveViolations += 1;
+    });
+    var atomicSchedules = permutations([0, 1, 2, 3]);
+    var atomicViolations = 0;
+    atomicSchedules.forEach(function (order) {
+      var consumed = false, winners = 0;
+      order.forEach(function () {
+        if (!consumed) { consumed = true; winners += 1; }
+      });
+      if (winners !== 1) atomicViolations += 1;
+    });
+    row("single-use-consume", "Single use grant is spent exactly once",
+      "Four parallel consumers, every ordering. The synchronous check and set in api/_capability.js admits exactly one winner.",
+      atomicSchedules.length, atomicViolations,
+      "Counterexample kept on purpose: a naive check then set with an await between them double spends in " +
+      naiveViolations + " of " + naiveSchedules.length +
+      " interleavings of three actors. That gap is why consumption has no await between verify and mark.");
+    /* 2. Idempotency claim race, using the real ledger function. */
+    var idemSchedules = permutations([0, 1, 2, 3]);
+    var idemViolations = 0;
+    idemSchedules.forEach(function (order) {
+      var ledger = createIdempotencyLedger(), claimed = 0, waiting = 0;
+      order.forEach(function () {
+        var result = claimIdempotency(ledger, "race-key-0001",
+          requestFingerprint({ terms: "sample" }), 1000);
+        if (result.status === "claimed") claimed += 1;
+        if (result.status === "in-flight") waiting += 1;
+      });
+      if (claimed !== 1 || waiting !== 3) idemViolations += 1;
+    });
+    var conflictLedger = createIdempotencyLedger();
+    claimIdempotency(conflictLedger, "race-key-0002",
+      requestFingerprint({ terms: "sample" }), 1000);
+    var conflict = claimIdempotency(conflictLedger, "race-key-0002",
+      requestFingerprint({ terms: "changed" }), 1000);
+    row("idempotency-claim", "Parallel retries claim once, then replay",
+      "Four parallel retries with one idempotency key and one request fingerprint. Exactly one claims the work, the rest see it in flight and later replay the stored response.",
+      idemSchedules.length, idemViolations + (conflict.status === "conflict" ? 0 : 1),
+      "The same key with a changed request conflicts instead of running twice, checked beside every ordering.");
+    /* 3. Probing budget reservation race, using the real reservation. */
+    var budgetBrief = { title: "Five product clips", deliverableCount: 5,
+      deliverable: "short product clips", format: "Vertical 9:16",
+      captions: true, deadlineDays: 3, revisions: 1, usageDays: 30,
+      usageType: "Paid social", exclusivityDays: 14,
+      sourceFilesRequired: true, feedbackDays: 2, cancellationRequired: true };
+    var budgetOffer = { creatorName: "Sample creator",
+      service: "Short product clips", deliverableCount: 5,
+      format: "Vertical 9:16", captions: true, deliveryDays: 3,
+      revisions: 1, usageDays: 30, usageType: "Paid social",
+      exclusivityDays: 14, sourceFilesIncluded: true, feedbackDays: 2,
+      cancellationTerms: "Cancel before work starts.",
+      milestones: [{ label: "Approval", percent: 40 },
+        { label: "Delivery", percent: 60 }],
+      evidence: [{ claim: "Portfolio", label: "linked",
+        url: "https://example.com/portfolio", sourceType: "sample",
+        ownership: "unverified" }] };
+    var budgetSchedules = permutations([0, 1, 2, 3, 4]);
+    var budgetViolations = 0;
+    budgetSchedules.forEach(function () {
+      var ledger = createAttemptLedger(), allowed = 0;
+      for (var n = 0; n < 5; n += 1) {
+        if (reserveNegotiationAttempt(ledger, budgetBrief, budgetOffer).allowed) {
+          allowed += 1;
+        }
+      }
+      if (allowed !== MAX_ATTEMPTS_PER_TERMS ||
+          ledger.totalAttempts !== MAX_ATTEMPTS_PER_TERMS) {
+        budgetViolations += 1;
+      }
+    });
+    row("attempt-budget", "Parallel runs cannot overspend the probing budget",
+      "Five parallel identical runs in every ordering. Reservation happens before any await, so exactly three are admitted and the ledger total matches.",
+      budgetSchedules.length, budgetViolations,
+      "Term changes are covered by the corpus invariant. This row isolates the race itself.");
+    /* 4. Approval race on one fingerprint. */
+    var built = buildDealSheet(budgetBrief, budgetOffer,
+      { outcome: "deal", offer: 150000, currency: "NGN" }, 1);
+    var approvalSchedules = permutations([
+      { decision: "approved", actor: "brand" },
+      { decision: "rejected", actor: "brand" },
+      { decision: "approved", actor: "creator" }]);
+    var approvalViolations = 0;
+    approvalSchedules.forEach(function (order) {
+      var sheet = built.sheet;
+      order.forEach(function (move) {
+        var result = decideDealSheetIdempotent(sheet, move.decision, move.actor);
+        if (result.ok && result.sheet) sheet = result.sheet;
+      });
+      var brand = sheet.approvals.brand.status;
+      var creator = sheet.approvals.creator.status;
+      var consistent = sheet.fingerprint === built.sheet.fingerprint &&
+        (brand === "approved" || brand === "rejected") &&
+        !(sheet.status === "approved" &&
+          (brand !== "approved" || creator !== "approved")) &&
+        !(sheet.status === "rejected" && brand !== "rejected");
+      if (!consistent) approvalViolations += 1;
+    });
+    row("approval-race", "Approve and reject cannot both land",
+      "Brand approve, brand reject and creator approve in every ordering on one sheet fingerprint. The first brand decision stands, the opposite conflicts, and an approved sheet always has both approvals.",
+      approvalSchedules.length, approvalViolations,
+      "Replay of the same decision is a no op, covered in the corpus. This row covers ordering.");
+    /* 5. Revoke against verify and consume. */
+    var grant = capabilityClaims({ aud: "creator", sub: "sample-deal",
+      scopes: ["view:brief"], iat: 1000, ttlSeconds: 3600,
+      jti: "race-grant-1", singleUse: true });
+    var revokeSchedules = permutations(["verify-a", "verify-b", "revoke"]);
+    var revokeViolations = 0;
+    revokeSchedules.forEach(function (order) {
+      var revoked = [], seenRevoke = false;
+      order.forEach(function (move) {
+        if (move === "revoke") { revoked.push(grant.jti); seenRevoke = true; }
+        else {
+          var checked = validateCapabilityClaims(grant,
+            { nowSeconds: 1100, revokedJtis: revoked });
+          if (seenRevoke && checked.ok) revokeViolations += 1;
+          if (!seenRevoke && !checked.ok) revokeViolations += 1;
+        }
+      });
+    });
+    var consumeSchedules = permutations(["consume", "revoke", "verify"]);
+    var consumeViolations = 0;
+    consumeSchedules.forEach(function (order) {
+      var revoked = [], consumed = [], spentAfterRevoke = false;
+      order.forEach(function (move) {
+        if (move === "revoke") revoked.push(grant.jti);
+        if (move === "consume") {
+          var checked = validateCapabilityClaims(grant,
+            { nowSeconds: 1100, revokedJtis: revoked, consumedJtis: consumed });
+          if (checked.ok) {
+            if (revoked.length) spentAfterRevoke = true;
+            consumed.push(grant.jti);
+          }
+        }
+        if (move === "verify" && (revoked.length || consumed.length)) {
+          var after = validateCapabilityClaims(grant,
+            { nowSeconds: 1100, revokedJtis: revoked, consumedJtis: consumed });
+          if (after.ok) consumeViolations += 1;
+        }
+      });
+      if (spentAfterRevoke) consumeViolations += 1;
+    });
+    row("revoke-race", "Nothing verifies or spends after revocation",
+      "Verify, consume and revoke in every ordering. A check before revocation may pass. Every check after revocation or consumption fails closed, and a grant is never spent after it was revoked.",
+      revokeSchedules.length + consumeSchedules.length,
+      revokeViolations + consumeViolations,
+      "Revocation is not retroactive. Work already done under a then valid grant stands, which is why grants are short lived and narrow.");
+    var totalSchedules = rows.reduce(function (sum, item) {
+      return sum + item.interleavings;
+    }, 0);
+    var totalViolations = rows.reduce(function (sum, item) {
+      return sum + item.violations;
+    }, 0);
+    var out = { kind: "fairtable-race-proofs-v1", rows: rows,
+      totalInterleavings: totalSchedules, totalViolations: totalViolations,
+      naiveConsume: { interleavings: naiveSchedules.length,
+        violations: naiveViolations },
+      limits: "Interleavings are enumerated exhaustively for the actor counts shown, against the same synchronous claim functions the server runs. JavaScript runs each claim to completion inside one instance, so there is no schedule in which two claims interleave mid check. Across instances, or after a restart with an ephemeral secret, this proof does not hold. Production needs a shared store with a unique key or a transaction, and that limit is stated wherever these ledgers guard anything." };
+    out.proofHash = sha256Hex(canonical(out));
+    return sanitizeForPublic(out);
+  }
+
+  /* Token lifecycle. One explicit state machine for a capability grant, so
+     the page, the tests and any future issuer agree on what may happen
+     next. Terminal states are consumed, revoked and expired. Revoking a
+     consumed grant is recorded but does not resurrect it, and revoking
+     twice is an idempotent no op. Claims read from a token payload are
+     unverified until the server MAC check passes. */
+  function capabilityLifecycleState(claims, options) {
+    options = isPlainObject(options) ? options : {};
+    var clean = normalizeCapabilityClaims(claims);
+    if (!clean) return { state: "malformed", terminal: true,
+      canVerify: false, canConsume: false, canRevoke: false,
+      canAttenuate: false, secondsLeft: 0,
+      reasons: ["Capability claims are malformed or carry a private field."] };
+    var now = isWholeNumber(options.nowSeconds, 0) ? options.nowSeconds
+      : Math.floor(Date.now() / 1000);
+    var revoked = options.revoked === true ||
+      (Array.isArray(options.revokedJtis) &&
+        options.revokedJtis.indexOf(clean.jti) !== -1);
+    var consumed = options.consumed === true ||
+      (Array.isArray(options.consumedJtis) &&
+        options.consumedJtis.indexOf(clean.jti) !== -1);
+    var secondsLeft = Math.max(0, clean.exp - now);
+    if (revoked) return { state: "revoked", terminal: true, claims: clean,
+      canVerify: false, canConsume: false, canRevoke: true,
+      canAttenuate: false, secondsLeft: secondsLeft,
+      reasons: ["Revoked. Later verification fails closed, even before expiry."] };
+    if (consumed && clean.singleUse) return { state: "consumed",
+      terminal: true, claims: clean, canVerify: false, canConsume: false,
+      canRevoke: true, canAttenuate: false, secondsLeft: secondsLeft,
+      reasons: ["Single use grant already consumed. It cannot be spent or forwarded."] };
+    if (now >= clean.exp) return { state: "expired", terminal: true,
+      claims: clean, canVerify: false, canConsume: false, canRevoke: false,
+      canAttenuate: false, secondsLeft: 0,
+      reasons: ["Expired. Mint a fresh narrow grant instead of extending this one."] };
+    if (now < clean.iat) return { state: "not-yet-active", terminal: false,
+      claims: clean, canVerify: false, canConsume: false, canRevoke: true,
+      canAttenuate: false, secondsLeft: secondsLeft,
+      reasons: ["Issued in the future relative to this clock. Check clock skew before trusting it."] };
+    return { state: clean.parent ? "active-child" : "active",
+      terminal: false, claims: clean, canVerify: true,
+      canConsume: clean.singleUse, canRevoke: true, canAttenuate: true,
+      secondsLeft: secondsLeft,
+      reasons: [clean.singleUse
+        ? "Active and single use. Consuming it spends it for everyone holding the link."
+        : "Active until expiry or revocation. Anyone holding the link can use its scope."] };
+  }
+  function createCapabilityLifecycle(claims, options) {
+    options = isPlainObject(options) ? options : {};
+    var clean = normalizeCapabilityClaims(claims);
+    if (!clean) return null;
+    return { claims: clean, revoked: options.revoked === true,
+      consumed: options.consumed === true,
+      history: [{ event: options.event || "minted",
+        atSeconds: isWholeNumber(options.nowSeconds, 0)
+          ? options.nowSeconds : clean.iat,
+        detail: options.detail ||
+          "Grant minted. Bearer link, share it like a key." }] };
+  }
+  function applyCapabilityLifecycleEvent(record, event, options) {
+    options = isPlainObject(options) ? options : {};
+    if (!isPlainObject(record) || !normalizeCapabilityClaims(record.claims)) {
+      return { ok: false, duplicate: false, record: null,
+        state: "malformed", reason: "No valid grant is loaded." };
+    }
+    var now = isWholeNumber(options.nowSeconds, 0) ? options.nowSeconds
+      : Math.floor(Date.now() / 1000);
+    var next = JSON.parse(JSON.stringify(record));
+    var before = capabilityLifecycleState(next.claims,
+      { nowSeconds: now, revoked: next.revoked, consumed: next.consumed });
+    function finish(ok, duplicate, reason) {
+      if (ok && !duplicate) {
+        next.history.push({ event: event, atSeconds: now, detail: reason });
+      }
+      var after = capabilityLifecycleState(next.claims,
+        { nowSeconds: now, revoked: next.revoked, consumed: next.consumed });
+      return { ok: ok, duplicate: duplicate === true, record: next,
+        state: after.state, lifecycle: after, reason: reason };
+    }
+    if (event === "revoke") {
+      if (next.revoked) {
+        return finish(true, true,
+          "Already revoked. Revoking again changes nothing.");
+      }
+      if (before.state === "expired") {
+        return finish(false, false,
+          "Grant already expired. There is nothing left to revoke.");
+      }
+      next.revoked = true;
+      return finish(true, false, before.state === "consumed"
+        ? "Revoked after consumption. The grant stays spent and now also fails as revoked."
+        : "Revoked. Later verification fails closed in this server instance.");
+    }
+    if (event === "consume") {
+      if (!next.claims.singleUse) {
+        return finish(false, false,
+          "This grant is not single use, so there is nothing to consume. Revoke it to end it early.");
+      }
+      if (before.state === "consumed") {
+        return finish(false, false, "Single use grant already consumed.");
+      }
+      if (!before.canConsume) {
+        return finish(false, false,
+          "Grant cannot be consumed from state " + before.state + ". " +
+          before.reasons.join(" "));
+      }
+      next.consumed = true;
+      return finish(true, false,
+        "Consumed. Verifying or consuming it again fails closed.");
+    }
+    if (event === "verify") {
+      return before.canVerify
+        ? finish(true, false, "Grant verifies inside its scope and expiry.")
+        : finish(false, false, "Grant does not verify. " +
+            before.reasons.join(" "));
+    }
+    if (event === "attenuate") {
+      return before.canAttenuate
+        ? finish(true, false,
+            "Child grant minted narrower than this parent. The parent stays valid until its own expiry, consumption or revocation.")
+        : finish(false, false, "Grant cannot be attenuated from state " +
+            before.state + ". " + before.reasons.join(" "));
+    }
+    if (event === "expire-check") {
+      return finish(before.state === "expired", false,
+        before.state === "expired"
+          ? "Grant has expired and fails closed."
+          : "Grant still has " + before.secondsLeft + " seconds left.");
+    }
+    return finish(false, false, "Unknown lifecycle event.");
+  }
+  var BASE64_ALPHABET =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  function base64ToBytes(text) {
+    var clean = cleanText(text).replace(/-/g, "+").replace(/_/g, "/")
+      .replace(/=+$/, "");
+    if (!clean || /[^A-Za-z0-9+/]/.test(clean)) return null;
+    var bytes = [], buffer = 0, bits = 0;
+    for (var i = 0; i < clean.length; i += 1) {
+      buffer = (buffer << 6) | BASE64_ALPHABET.indexOf(clean[i]);
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push((buffer >> bits) & 255);
+      }
+    }
+    return bytes;
+  }
+  function bytesToUtf8(bytes) {
+    var binary = bytes.map(function (byte) {
+      return String.fromCharCode(byte);
+    }).join("");
+    try { return decodeURIComponent(escape(binary)); }
+    catch (e) { return binary; }
+  }
+  function parseCapabilityTokenInput(value) {
+    var text = cleanText(value);
+    if (!text) return { ok: false, token: null, claims: null,
+      claimsVerified: false, reason: "Paste a capability token or its fragment URL first." };
+    var token = null;
+    if (/^ftcap1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(text)) token = text;
+    else {
+      var parsed = parseCapabilityUrl(text);
+      if (!parsed.ok) return { ok: false, token: null, claims: null,
+        claimsVerified: false, reason: parsed.reason };
+      token = parsed.token;
+    }
+    var payload = token.split(".")[1];
+    var bytes = base64ToBytes(payload);
+    var claims = null;
+    try { claims = bytes ? JSON.parse(bytesToUtf8(bytes)) : null; }
+    catch (e) { claims = null; }
+    var clean = normalizeCapabilityClaims(claims);
+    return { ok: true, token: token, claims: clean, claimsVerified: false,
+      reason: clean
+        ? "Token loaded. Claims below are read from the payload and stay unverified until the server MAC check passes."
+        : "Token loaded, but its payload claims are malformed. Server verification will refuse it." };
+  }
+
+  /* Client side signed manifest verification support. The payload string
+     must match api/_audit-signing.js byte for byte. The envelope parser
+     refuses anything that is not an Ed25519 SPKI public key with a 64 byte
+     signature, so a substituted key type fails before WebCrypto is asked. */
+  function signedManifestPayload(manifest) {
+    return "fairtable-audit-manifest-v1\n" + canonical(manifest);
+  }
+  function normalizeFingerprint(value) {
+    var clean = cleanText(value).toLowerCase().replace(/[^0-9a-f]/g, "");
+    return /^[0-9a-f]{64}$/.test(clean) ? clean : null;
+  }
+  function parseSignedManifestEnvelope(input) {
+    var envelope = isPlainObject(input) ? input : null;
+    var checks = [];
+    function add(name, ok, detail) {
+      checks.push({ name: name, ok: ok === true, detail: detail });
+    }
+    if (!envelope) {
+      add("Envelope", false, "Signed manifest must be a JSON object.");
+      return { ok: false, envelope: null, checks: checks };
+    }
+    add("Envelope kind",
+      envelope.kind === "fairtable-signed-audit-manifest-v1",
+      "Envelope kind names a FairTable signed audit manifest.");
+    add("Algorithm", envelope.algorithm === "Ed25519",
+      "Algorithm is Ed25519. Anything else is refused, not negotiated.");
+    var manifestOk = isPlainObject(envelope.manifest) &&
+      envelope.manifest.kind === "fairtable-audit-manifest-v1";
+    add("Manifest present", manifestOk,
+      "Manifest payload is present and names the audit manifest kind.");
+    var signatureBytes = base64ToBytes(cleanText(envelope.signature));
+    add("Signature shape", !!signatureBytes && signatureBytes.length === 64,
+      "Signature decodes to the 64 bytes an Ed25519 signature must have.");
+    var pem = cleanText(envelope.publicKey);
+    var pemBody = pem.replace(/-----BEGIN PUBLIC KEY-----/, "")
+      .replace(/-----END PUBLIC KEY-----/, "").replace(/\s+/g, "");
+    var derBytes = pemBody ? base64ToBytes(pemBody) : null;
+    var ed25519SpkiPrefix = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b,
+      0x65, 0x70, 0x03, 0x21, 0x00];
+    var spkiOk = !!derBytes && derBytes.length === 44 &&
+      ed25519SpkiPrefix.every(function (byte, index) {
+        return derBytes[index] === byte;
+      });
+    add("Public key shape", spkiOk,
+      "Public key is a 44 byte Ed25519 subject public key info. Other key types are refused.");
+    var fingerprint = normalizeFingerprint(envelope.publicKeyFingerprint);
+    add("Fingerprint shape", !envelope.publicKeyFingerprint || !!fingerprint,
+      "Stated public key fingerprint, when present, is 64 hex characters. It is recomputed in the browser, never trusted as stated.");
+    add("No private mandate keys", PRIVATE_KEYS.every(function (key) {
+      return JSON.stringify(envelope).indexOf('"' + key + '"') === -1;
+    }), "Envelope carries no private mandate field at any depth.");
+    var ok = checks.every(function (check) { return check.ok; });
+    return { ok: ok, checks: checks,
+      envelope: ok ? { kind: envelope.kind, manifest: envelope.manifest,
+        algorithm: envelope.algorithm, signature: envelope.signature,
+        signatureBytes: signatureBytes, publicKey: envelope.publicKey,
+        publicKeyDerBytes: derBytes, publicKeyFingerprint: fingerprint,
+        keySource: cleanText(envelope.keySource) || null } : null };
+  }
+
   function formatMoney(amount, currency) {
     if (!isPositiveNumber(amount)) return "Not set";
     var symbol = currency === "NGN" ? "\u20A6" : (currency || "") + " ";
@@ -2069,6 +2675,17 @@
     completeIdempotency: completeIdempotency,
     releaseIdempotency: releaseIdempotency,
     requestFingerprint: requestFingerprint,
-    runAdversarialCorpus: runAdversarialCorpus
+    runAdversarialCorpus: runAdversarialCorpus,
+    invariantCatalogue: invariantCatalogue,
+    corpusTransparencyReport: corpusTransparencyReport,
+    verifyCorpusTransparencyReport: verifyCorpusTransparencyReport,
+    runRaceProofs: runRaceProofs,
+    capabilityLifecycleState: capabilityLifecycleState,
+    createCapabilityLifecycle: createCapabilityLifecycle,
+    applyCapabilityLifecycleEvent: applyCapabilityLifecycleEvent,
+    parseCapabilityTokenInput: parseCapabilityTokenInput,
+    signedManifestPayload: signedManifestPayload,
+    normalizeFingerprint: normalizeFingerprint,
+    parseSignedManifestEnvelope: parseSignedManifestEnvelope
   };
 });

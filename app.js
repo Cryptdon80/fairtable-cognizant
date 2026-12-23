@@ -852,6 +852,44 @@
       esc(data.publicKeyFingerprint || "") + '</span></p><p>' +
       esc(data.note || "") + '</p>';
   }
+  function clientManifestHtml(result, heading) {
+    return '<p><strong>' + esc(heading) + ': ' +
+      (result.ok ? "verified in this browser" : "not verified") +
+      '.</strong> ' + esc(result.detail) + '</p>' +
+      manifestChecksHtml(result.checks) +
+      '<p>Recomputed public key fingerprint<br><span class="mono hash-wrap">' +
+      esc(result.publicKeyFingerprint || "none") + '</span></p>';
+  }
+  async function verifyManifestInBrowser(envelope, heading) {
+    var out = el("manifest-output");
+    var verifier = window.FairTableVerifyManifest;
+    if (!verifier) {
+      out.innerHTML = '<p><strong>Browser verifier did not load.</strong> ' +
+        'The Ed25519 signature was not verified here. Reload the page, or ' +
+        'use the server cross check and treat it as server reported.</p>';
+      return null;
+    }
+    var pin = el("manifest-pin") ? el("manifest-pin").value : "";
+    var result = await verifier.verifySignedManifestClient(envelope,
+      { pinnedFingerprint: pin });
+    out.innerHTML = clientManifestHtml(result, heading);
+    return result;
+  }
+  function pastedManifest() {
+    var out = el("manifest-output");
+    var raw = el("manifest-paste") ? el("manifest-paste").value.trim() : "";
+    if (raw) {
+      try { return JSON.parse(raw); }
+      catch (e) {
+        out.innerHTML = '<p><strong>Manifest failed verification.</strong> ' +
+          'That text is not valid JSON, so no check could pass.</p>';
+        return null;
+      }
+    }
+    if (state.signedManifest) return state.signedManifest;
+    out.textContent = "Paste a signed manifest JSON first, or sign one above.";
+    return null;
+  }
   async function signManifest(sample) {
     var out = el("manifest-output");
     var source = sample || !state.sheet || !state.audit.length
@@ -869,11 +907,22 @@
       var data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || "Signing failed.");
       state.signedManifest = data;
-      out.innerHTML = signedManifestHtml(data,
+      var signedHtml = signedManifestHtml(data,
         source ? "Sample audit manifest signed" : "Audit manifest signed") +
         manifestChecksHtml(core.verifyAuditManifest(data.manifest,
           { sheet: payload.sheet, audit: payload.audit,
             commitments: payload.commitments }).checks);
+      out.innerHTML = signedHtml +
+        '<p>Verifying the signature in this browser now, without asking the server.</p>';
+      if (window.FairTableVerifyManifest) {
+        var pin = el("manifest-pin") ? el("manifest-pin").value : "";
+        var clientResult = await window.FairTableVerifyManifest
+          .verifySignedManifestClient(data, { pinnedFingerprint: pin,
+            context: { sheet: payload.sheet, audit: payload.audit,
+              commitments: payload.commitments } });
+        out.innerHTML = signedHtml +
+          clientManifestHtml(clientResult, "Browser check on the fresh signature");
+      }
     } catch (e) {
       var manifest = core.buildAuditManifest({ sheet: payload.sheet,
         audit: payload.audit, commitments: payload.commitments,
@@ -905,33 +954,51 @@
         'signature and public key. No private mandate, no salt, no private key.</p>';
     });
     on("verify-manifest-paste", "click", async function () {
+      var envelope = pastedManifest();
+      if (envelope) await verifyManifestInBrowser(envelope, "Pasted signed manifest");
+    });
+    on("verify-manifest-server", "click", async function () {
       var out = el("manifest-output");
-      var raw = el("manifest-paste") ? el("manifest-paste").value.trim() : "";
-      if (!raw) { out.textContent = "Paste a signed manifest JSON first, or sign one above."; return; }
-      var envelope;
-      try { envelope = JSON.parse(raw); }
-      catch (e) {
-        out.innerHTML = '<p><strong>Manifest failed verification.</strong> That text is not valid JSON.</p>';
-        return;
-      }
+      var envelope = pastedManifest();
+      if (!envelope) return;
       try {
         var response = await fetch("api/audit-manifest", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "verify", envelope: envelope })
         });
         var data = await response.json();
-        out.innerHTML = '<p><strong>Signed manifest ' +
+        out.innerHTML = '<p><strong>Server cross check: signed manifest ' +
           (data.ok ? "verified" : "failed verification") + '.</strong> ' +
           esc(data.signature ? data.signature.detail : "") + '</p>' +
           manifestChecksHtml(data.structural ? data.structural.checks : []) +
           '<p>Public key fingerprint<br><span class="mono hash-wrap">' +
           esc(data.publicKeyFingerprint || "none") + '</span></p><p>' +
-          esc(data.note || "") + '</p>';
+          esc(data.note || "") + '</p><p class="trace-note">This result is ' +
+          'server reported. The browser check above it needs no server and ' +
+          'uploads nothing.</p>';
       } catch (e) {
-        var structural = core.verifyAuditManifest(envelope.manifest || envelope);
-        out.innerHTML = '<p><strong>Structural checks only.</strong> The signing API ' +
-          'is unreachable here, so the Ed25519 signature was not verified.</p>' +
-          manifestChecksHtml(structural.checks);
+        out.innerHTML = '<p><strong>Server cross check unreachable.</strong> ' +
+          'That says nothing about the signature. Run Verify in this ' +
+          'browser, which needs no server.</p>';
+      }
+    });
+    on("tamper-manifest", "click", async function () {
+      var out = el("manifest-output");
+      var envelope = pastedManifest();
+      if (!envelope) return;
+      var copy = JSON.parse(JSON.stringify(envelope));
+      if (!copy.manifest) {
+        out.textContent = "That envelope has no manifest to tamper with.";
+        return;
+      }
+      copy.manifest.auditCount = (copy.manifest.auditCount || 0) + 1;
+      var result = await verifyManifestInBrowser(copy,
+        "Tampered copy, audit count edited");
+      if (result) {
+        out.innerHTML += '<p class="trace-note">Only the copy was edited. ' +
+          'The signed original is unchanged and still verifies in this ' +
+          'browser. One edited bound field is enough to break both the ' +
+          'manifest hash and the signature.</p>';
       }
     });
   }
