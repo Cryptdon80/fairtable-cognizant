@@ -1,0 +1,28 @@
+name: Extract build
+on:
+  push:
+    paths: ['*.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          ZIP=$(ls *.zip | head -1)
+          mkdir -p /tmp/site
+          unzip -o "$ZIP" -d /tmp/site
+          rm -rf /tmp/site/__MACOSX
+          COUNT=$(ls -A /tmp/site | wc -l)
+          SRC=/tmp/site
+          if [ "$COUNT" = "1" ] && [ -d "/tmp/site/$(ls -A /tmp/site)" ]; then SRC="/tmp/site/$(ls -A /tmp/site)"; fi
+          cp -a "$SRC"/. .
+          rm -f "$ZIP" .github/workflows/extract-build.yml
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -m "Extract $ZIP build"
+          git push
