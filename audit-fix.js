@@ -1,5 +1,6 @@
 /* Master audit fix: Escape closes menus, remove injected email pills. */
 (function(){
+ function clean(){document.querySelectorAll('a,button,div,span').forEach(function(e){var t=(e.textContent||'').trim();if((t==='Send email'||t.indexOf('stillj046@gmail.com')>-1)&&e.children.length===0){var p=e.closest('a,button')||e;p.remove();}});}
  clean();
  document.addEventListener('keydown',function(ev){
   if(ev.key!=='Escape')return;
