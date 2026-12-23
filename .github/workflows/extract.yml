@@ -2,6 +2,7 @@ name: Extract FairTable
 on:
   push:
     paths:
+      - fairtable-research-questions.zip
       - fairtable-kwara-fintech.zip
       - fairtable-typing-motion.zip
       - fairtable-seesaw-redesign.zip
@@ -20,7 +21,7 @@ jobs:
         run: |
           set -e
           ZIP=""
-          for z in fairtable-typing-motion.zip fairtable-kwara-fintech.zip fairtable-seesaw-redesign.zip fairtable-deploy-prep.zip; do
+          for z in fairtable-research-questions.zip fairtable-typing-motion.zip fairtable-kwara-fintech.zip fairtable-seesaw-redesign.zip fairtable-deploy-prep.zip; do
             if [ -f "$z" ]; then ZIP="$z"; break; fi
           done
           if [ -z "$ZIP" ]; then echo "No deploy zip present; nothing to extract."; exit 0; fi
