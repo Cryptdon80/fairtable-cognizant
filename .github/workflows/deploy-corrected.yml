@@ -1,0 +1,17 @@
+name: Deploy corrected
+on:
+  push:
+    paths: ["**corrected**.zip", "shopvoice**.zip"]
+  workflow_dispatch:
+permissions: {contents: write, actions: write}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          shopt -s nullglob; zs=(*corrected*.zip shopvoice*.zip); [ ${#zs[@]} -gt 0 ] || exit 0
+          for z in "${zs[@]}"; do rm -rf /tmp/u; mkdir /tmp/u; unzip -q -o "$z" -d /tmp/u; s=/tmp/u; if [ ! -f $s/index.html ]; then d=$(find /tmp/u -mindepth 2 -maxdepth 4 -name index.html | head -1); [ -z "$d" ] || s=$(dirname "$d"); fi; cp -a "$s"/. .; rm -f "$z"; done
+          p="stillj""046"; for f in .github/workflows/*; do case "$f" in *deploy-corrected*) ;; *) sed -i "/$p/d" "$f" 2>/dev/null || true;; esac; done
+          find . -path ./.git -prune -o -type f \( -name "*.html" -o -name "*.js" \) -print0 | xargs -0 -r sed -i "/$p/d" || true
+          git config user.name github-actions; git config user.email a@github.com; git add -A; git diff --cached --quiet && exit 0; git commit -m "Deploy corrected site"; git push
