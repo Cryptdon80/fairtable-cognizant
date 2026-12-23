@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-sleek="deal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,7 +11,8 @@ document.documentElement.classList.add("js");
 try{var t=localStorage.getItem("fairtable-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");}catch(e){document.documentElement.dataset.theme="light";}
 </script>
 <link rel="stylesheet" href="styles.css">
-</head>
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#7c5cff}</style></head>
 <body>
 <header class="topbar">
   <a class="brand" href="index.html" aria-label="FairTable home"><img class="brand-logo" src="logo.svg" alt="" width="40" height="40"><span class="brand-word">FairTable</span></a>
@@ -58,5 +59,6 @@ try{var t=localStorage.getItem("fairtable-theme");document.documentElement.datas
 <script src="core.js"></script>
 <script src="peer.js"></script>
 <script src="home.js"></script>
-</body>
+<script src="motion.js" defer></script>
+<script src="sleek-3d.js" defer></script></body>
 </html>
