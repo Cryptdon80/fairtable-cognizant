@@ -2,13 +2,7 @@ name: Extract FairTable
 on:
   push:
     paths:
-      - fairtable-own-pages.zip
-      - fairtable-no-research.zip
-      - fairtable-research-questions.zip
-      - fairtable-kwara-fintech.zip
-      - fairtable-typing-motion.zip
-      - fairtable-seesaw-redesign.zip
-      - fairtable-deploy-prep.zip
+      - fairtable-review-upgrade.zip
       - .github/workflows/extract.yml
   workflow_dispatch:
 permissions:
@@ -22,30 +16,26 @@ jobs:
       - name: Extract zip to root
         run: |
           set -e
-          ZIP=""
-          for z in fairtable-own-pages.zip fairtable-no-research.zip fairtable-research-questions.zip fairtable-typing-motion.zip fairtable-kwara-fintech.zip fairtable-seesaw-redesign.zip fairtable-deploy-prep.zip; do
-            if [ -f "$z" ]; then ZIP="$z"; break; fi
-          done
-          if [ -z "$ZIP" ]; then echo "No deploy zip present; nothing to extract."; exit 0; fi
+          ZIP=fairtable-review-upgrade.zip
+          if [ ! -f "$ZIP" ]; then echo 'No deploy zip present; nothing to extract.'; exit 0; fi
           rm -rf /tmp/ft && mkdir -p /tmp/ft
           unzip -o "$ZIP" -d /tmp/ft
-          if [ ! -f /tmp/ft/index.html ]; then
+          SRC=/tmp/ft
+          if [ ! -f "$SRC/index.html" ] && [ ! -f "$SRC/package.json" ]; then
             count=$(find /tmp/ft -mindepth 1 -maxdepth 1 -type d | wc -l)
             files=$(find /tmp/ft -mindepth 1 -maxdepth 1 -type f | wc -l)
-            if [ "$count" = "1" ] && [ "$files" = "0" ]; then
-              inner=$(find /tmp/ft -mindepth 1 -maxdepth 1 -type d)
-              cp -a "$inner"/. /tmp/ft/
-              rm -rf "$inner"
-            fi
+            if [ "$count" = '1' ] && [ "$files" = '0' ]; then SRC=$(find /tmp/ft -mindepth 1 -maxdepth 1 -type d); fi
           fi
-          cp -a /tmp/ft/. .
-          if [ "$ZIP" = "fairtable-no-research.zip" ]; then rm -f RESEARCH-QUESTIONS.md; fi
+          echo "Extracting from: $SRC"
+          find "$SRC" -maxdepth 2 | head -100
+          cp -a "$SRC"/. .
           rm -f "$ZIP"
           ls -la
       - name: Commit extracted files
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git diff --cached --quiet || git commit -m "Extract FairTable site"
+          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
+          git commit -m 'Extract fairtable-review-upgrade.zip'
           git push
