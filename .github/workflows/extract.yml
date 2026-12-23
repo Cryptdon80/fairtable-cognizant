@@ -2,7 +2,7 @@ name: Extract FairTable
 on:
   push:
     paths:
-      - '*-98-review*.zip'
+      - '*-super*.zip'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,7 +15,7 @@ jobs:
       - name: Extract zip over repository root
         run: |
           set -e
-          ZIP=$(ls *-98-review*.zip 2>/dev/null | head -1)
+          ZIP=$(ls *-super*.zip 2>/dev/null | head -1)
           if [ -z "$ZIP" ]; then echo 'No deploy zip present'; exit 0; fi
           echo "Zip: $ZIP"
           rm -rf /tmp/extract && mkdir -p /tmp/extract
@@ -28,7 +28,7 @@ jobs:
           fi
           echo "Extracting from: $SRC"
           find "$SRC" -maxdepth 2 | head -100
-          rsync -a --exclude '.git/' --exclude '.github/' --exclude '*-98-review*.zip' "$SRC"/ ./
+          rsync -a --exclude '.git/' --exclude '.github/' --exclude '*-super*.zip' "$SRC"/ ./
           rm -f "$ZIP"
       - name: Commit extracted files
         run: |
@@ -36,5 +36,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
-          git commit -m 'Extract 98 review2 build'
+          git commit -m 'Extract super build'
           git push
