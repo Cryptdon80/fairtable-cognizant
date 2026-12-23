@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-sleek="deal">
+<html lang="en" data-sleek="deal" data-mechanism="landbook">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,10 @@ try {
 </script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="motion.css">
-<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#7c5cff}</style></head>
+<link rel="stylesheet" href="sleek-3d.css"><style>:root{--sleek-accent:#7c5cff}</style><link rel="stylesheet" href="fintech.css">
+<link rel="stylesheet" href="nav-variety.css">
+<link rel="stylesheet" href="mechanism.css">
+<link rel="stylesheet" href="audit-fix.css"></head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -136,6 +139,7 @@ try {
     <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="invariants.html"><span>Invariants</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="index.html#cycle-tools"><span>Blind midpoint</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="index.html#super-tools"><span>New tools</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="verify.html"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
@@ -348,6 +352,38 @@ Chidi Fitness, 500, yes</textarea>
   </section>
 
 
+
+  <section class="judge-flow reveal" id="cycle-tools" aria-labelledby="cycle-heading">
+    <p class="notes-kicker">Super feature cycle</p>
+    <h2 id="cycle-heading">Haggle blind. Price the rights in the open.</h2>
+    <p class="trace-note">Marketplaces list fixed packages and take a published cut of creator pay. FairTable seals each limit, proposes only the middle of the overlap, and prices usage and exclusivity as named lines. Sample inputs only. No payment or escrow runs here.</p>
+    <div class="cycle-grid">
+      <article class="cycle-card sleek-tilt">
+        <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M5 8.5c2.2 1.6 4.5 2.4 7 2.4s4.8-.8 7-2.4"/></svg></span>
+        <h3>Blind midpoint</h3>
+        <p>Each side seals one limit. Overlap becomes one proposal. No overlap becomes a clean no deal. Neither limit is ever shown.</p>
+        <label>Brand ceiling, sealed<input id="cycle-fair-ceiling" type="number" value="1500" min="1"></label>
+        <label>Creator floor, sealed<input id="cycle-fair-floor" type="number" value="1100" min="1"></label>
+        <label>Brand offer so far<input id="cycle-fair-offer" type="number" value="900" min="0"></label>
+        <label>Creator ask so far<input id="cycle-fair-ask" type="number" value="1600" min="0"></label>
+        <button class="cycle-btn" type="button" id="cycle-fair-run">Propose the midpoint</button>
+        <pre class="cycle-out" id="cycle-fair-out" aria-live="polite">Sample limits overlap, so a proposal exists. Try a floor above the ceiling.</pre>
+      </article>
+      <article class="cycle-card sleek-tilt">
+        <span class="cycle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg></span>
+        <h3>Rights pricer</h3>
+        <p>Usage, exclusivity, extra revisions and whitelisting each get a price line, plus what a 15 percent creator fee would take.</p>
+        <label>Base creator fee<input id="cycle-rights-base" type="number" value="1200" min="1"></label>
+        <label>Paid usage, months<input id="cycle-rights-usage" type="number" value="3" min="0" max="24"></label>
+        <label>Exclusivity, days<input id="cycle-rights-excl" type="number" value="30" min="0" max="365"></label>
+        <label>Revisions included<input id="cycle-rights-rev" type="number" value="2" min="0" max="10"></label>
+        <label><span><input id="cycle-rights-white" type="checkbox" checked style="width:auto"> Whitelisting access</span></label>
+        <button class="cycle-btn" type="button" id="cycle-rights-run">Price the rights</button>
+        <pre class="cycle-out" id="cycle-rights-out" aria-live="polite">Sample rates, editable in a real mandate. Nothing is charged here.</pre>
+      </article>
+    </div>
+  </section>
+
   <section class="judge-flow proof-functionality" id="proof-of-functionality" aria-labelledby="proof-functionality-heading">
     <p class="notes-kicker">Portfolio review</p>
     <h2 id="proof-functionality-heading">Proof of Functionality</h2>
@@ -357,6 +393,7 @@ Chidi Fitness, 500, yes</textarea>
         <h3>Actually implemented and tested</h3>
         <ul>
           <li>Terms and evidence checks run before price. Missing or mismatched required terms block the deal, and the deterministic arbiter in core.js returns one fair offer inside both mandates or no deal.</li>
+          <li>Blind midpoint proposes the middle of two sealed limits without showing either, and the rights pricer itemises usage, exclusivity, revisions and whitelisting with a published fee comparison. Both run in super.js with tests.</li>
           <li>Dual approval is bound to the exact deal sheet fingerprint. Change one term and both people must approve the new sheet. The hash chained audit trail, tamper checks and receipt verification run in the page and in tests.</li>
           <li>Server arbiter, conditional: when api/mandate and api/negotiate are reachable, private mandates are sealed server side and the browser holds sealed tokens and commitments only. If the API is unreachable, a labelled local fallback holds figures in memory only.</li>
         </ul>
@@ -398,7 +435,12 @@ Chidi Fitness, 500, yes</textarea>
 <script src="menu.js"></script>
 <script src="home.js"></script>
 <script src="super.js"></script>
+<script>
+(function(){function v(id){var e=document.getElementById(id);return e?e.value:"";}
+var b=document.getElementById("cycle-fair-run");if(b)b.addEventListener("click",function(){var r=window.FairSuper.blindMidpoint({brandCeiling:v("cycle-fair-ceiling"),creatorFloor:v("cycle-fair-floor"),brandOffer:v("cycle-fair-offer"),creatorAsk:v("cycle-fair-ask")});document.getElementById("cycle-fair-out").textContent=r.status==="proposal"?("Proposal: "+r.proposal+"\nBrand moves up by "+(r.brandMovesUpBy||0)+". Creator moves down by "+(r.creatorMovesDownBy||0)+".\n"+r.note):(r.note);});
+var c=document.getElementById("cycle-rights-run");if(c)c.addEventListener("click",function(){var r=window.FairSuper.rightsPricer({baseFee:v("cycle-rights-base"),usageMonths:v("cycle-rights-usage"),exclusivityDays:v("cycle-rights-excl"),revisions:v("cycle-rights-rev"),whitelisting:document.getElementById("cycle-rights-white").checked});document.getElementById("cycle-rights-out").textContent=r.status==="priced"?(r.lines.map(function(l){return l.label+": "+l.amount;}).join("\n")+"\nTotal: "+r.total+"\nCreator net at 0 percent fee: "+r.creatorNetAtZeroPlatformFee+"\nCreator net at 15 percent fee: "+r.creatorNetAt15PctFee+"\n"+r.note):r.note;});})();
+</script>
 <script src="motion.js" defer></script>
-<script src="sleek-3d.js" defer></script></body>
+<script src="sleek-3d.js" defer></script><script src="nav-variety.js" data-mech="kwara" data-cta="Open deal room" defer></script>
+<script src="audit-fix.js" defer></script></body>
 </html>
-<footer style="padding:24px;text-align:center"><a href="mailto:stillj046@gmail.com">stillj046@gmail.com</a></footer>

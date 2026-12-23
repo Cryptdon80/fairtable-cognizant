@@ -31,7 +31,7 @@ test("proof section states the honest limits, server arbiter conditional", () =>
 });
 
 test("menu stays words with small arrows, unchanged count", () => {
-  assert.equal((html.match(/class="menu-arrow"/g) || []).length, 13);
+  assert.equal((html.match(/class="menu-arrow"/g) || []).length, 14); /* plus Blind midpoint, super feature cycle */
   assert.ok(!html.includes('class="menu-num"'), "menu uses arrows, not numbers");
 });
 

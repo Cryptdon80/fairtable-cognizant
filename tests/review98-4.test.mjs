@@ -347,11 +347,11 @@ test("ci and report page: workflow, log upload, verify sections wired", () => {
 test("pages: verify in every menu, hamburger only on mobile, small arrows, no em dash", () => {
   const pages = ["index.html", "brief.html", "offer.html", "checks.html",
     "arbiter.html", "deal-sheet.html", "audit.html", "trust.html",
-    "conformance.html", "judge.html", "invariants.html", "verify.html"];
+    "conformance.html", "judge.html", "invariants.html", "verify.html", "creator-peer.html"];
   for (const page of pages) {
     const html = read(page);
     assert.ok(html.includes('href="verify.html"'), page + " verify link");
-    assert.equal((html.match(/class="menu-arrow"/g) || []).length, 13, /* 12 pages plus New tools, super build */
+    assert.equal((html.match(/class="menu-arrow"/g) || []).length, 14, /* same menu every page: 12 pages plus Blind midpoint and New tools */
       page + " menu arrows");
     assert.ok(!html.includes("\u2014"), page + " em dash");
   }

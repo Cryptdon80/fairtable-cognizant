@@ -150,7 +150,65 @@
     };
   }
 
-  return { counterpartyGate: counterpartyGate, approvalGuard: approvalGuard, demoFingerprint: demoFingerprint, coalitionPool: coalitionPool };
+
+  /* 4. Blind midpoint.
+     Marketplaces make both sides haggle in public and take a cut of
+     the pain. Here each side seals one limit. If the limits overlap,
+     the arbiter proposes the middle of the overlap and neither limit
+     is shown. If they do not overlap, the answer is no deal plus a
+     coarse gap band, still with neither limit shown. The proposal is
+     a number both humans still approve on the exact deal sheet. */
+  function blindMidpoint(input) {
+    input = input || {};
+    var ceiling = num(input.brandCeiling), floor = num(input.creatorFloor);
+    var offer = num(input.brandOffer), ask = num(input.creatorAsk);
+    if (!isFinite(ceiling) || !isFinite(floor) || ceiling <= 0 || floor <= 0) {
+      return { status: "invalid", proposal: null, note: "Both sealed limits must be positive numbers. Nothing was revealed." };
+    }
+    if (floor > ceiling) {
+      var gapPct = ((floor - ceiling) / ceiling) * 100;
+      var band = gapPct <= 10 ? "close" : gapPct <= 30 ? "wide" : "far apart";
+      return { status: "no-deal", proposal: null, gapBand: band,
+        note: "No overlap. The sealed limits are " + band + ". Neither limit is shown. Change scope, usage or timing, or walk away clean.",
+        limitsRevealed: false };
+    }
+    var proposal = round2((floor + ceiling) / 2);
+    var out = { status: "proposal", proposal: proposal, limitsRevealed: false,
+      overlapWidthPct: round2(((ceiling - floor) / proposal) * 100),
+      note: "Proposal is the middle of the sealed overlap. Neither limit is shown. Both humans still approve the exact sheet before anything binds." };
+    if (isFinite(offer) && offer > 0) out.brandMovesUpBy = round2(Math.max(0, proposal - offer));
+    if (isFinite(ask) && ask > 0) out.creatorMovesDownBy = round2(Math.max(0, ask - proposal));
+    return out;
+  }
+
+  /* 5. Rights pricer.
+     Usage, exclusivity, revisions and whitelisting are where creator
+     deals quietly leak money. This prices each right as its own line
+     so the sheet shows what the brand is buying. Rates below are
+     sample starting points both sides can edit, not market truth.
+     The fee comparison uses the published 15 percent creator payout
+     fee reported for Collabstr in December 2026 comparisons. */
+  function rightsPricer(input) {
+    input = input || {};
+    var base = num(input.baseFee);
+    if (!isFinite(base) || base <= 0) return { status: "invalid", lines: [], total: null, note: "Base fee must be a positive number." };
+    var usageMonths = Math.max(0, Math.min(24, num(input.usageMonths) || 0));
+    var exclusivityDays = Math.max(0, Math.min(365, num(input.exclusivityDays) || 0));
+    var revisions = Math.max(0, Math.min(10, Math.floor(num(input.revisions) || 0)));
+    var lines = [{ id: "base", label: "Base creator fee", amount: round2(base) }];
+    if (usageMonths > 0) lines.push({ id: "usage", label: "Paid usage, " + usageMonths + " month" + (usageMonths === 1 ? "" : "s") + " at a sample 8 percent of base per month", amount: round2(base * 0.08 * usageMonths) });
+    if (exclusivityDays > 0) lines.push({ id: "exclusivity", label: "Category exclusivity, " + exclusivityDays + " days at a sample 0.4 percent of base per day", amount: round2(base * 0.004 * exclusivityDays) });
+    if (revisions > 1) lines.push({ id: "revisions", label: "Extra revisions beyond the first, " + (revisions - 1) + " at a sample 5 percent of base each", amount: round2(base * 0.05 * (revisions - 1)) });
+    if (input.whitelisting) lines.push({ id: "whitelisting", label: "Whitelisting or spark ads access, sample 25 percent of base", amount: round2(base * 0.25) });
+    var total = round2(lines.reduce(function (a, l) { return a + l.amount; }, 0));
+    return { status: "priced", lines: lines, total: total,
+      creatorNetAtZeroPlatformFee: total,
+      creatorNetAt15PctFee: round2(total * 0.85),
+      feeDifference: round2(total * 0.15),
+      note: "Sample rates, editable by both sides. The 15 percent line mirrors a published marketplace creator fee so the cost of the middleman is visible. FairTable itself charges nothing in this demo and moves no money." };
+  }
+
+  return { blindMidpoint: blindMidpoint, rightsPricer: rightsPricer, counterpartyGate: counterpartyGate, approvalGuard: approvalGuard, demoFingerprint: demoFingerprint, coalitionPool: coalitionPool };
 });
 
 /* Browser wiring. Guarded so Node tests can load this file. */

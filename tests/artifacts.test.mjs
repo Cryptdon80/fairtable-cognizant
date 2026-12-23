@@ -153,7 +153,7 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
   assert.ok(indexHtml.includes("One approval is not a deal"));
   assert.ok(!indexHtml.includes('class="menu-num"'), "menu uses arrows, not numbers");
   for (const name of PAGES) {
-    assert.equal((pageHtml[name].match(/class="menu-arrow"/g) || []).length, 13, name + " menu has Home plus 8 own pages plus Judge flow, Invariants, New tools and Verify appendices, small arrows not numbers");
+    assert.equal((pageHtml[name].match(/class="menu-arrow"/g) || []).length, 14, name + " menu has Home plus 8 own pages plus Judge flow, Invariants, New tools, Blind midpoint and Verify appendices, small arrows not numbers");
     assert.ok(pageHtml[name].includes('href="brief.html"'), name + " links Brief page");
     assert.ok(pageHtml[name].includes('href="conformance.html"'), name + " links Conformance page");
     assert.ok(pageHtml[name].includes('href="judge.html"'), name + " links Judge flow appendix");

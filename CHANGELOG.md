@@ -46,3 +46,7 @@
 - Adversarial evidence refusals with reasons and probing guard demo on Checks.
 - Audit verify strengthened per event, tamper demo on a copy, pasted receipt verification.
 - Tests 42 to 50. Not deployed in this pass.
+
+## Super feature cycle, 23 Dec 2026
+
+Blind midpoint and rights pricer added. Sealed limits never shown, rights priced as open lines, sample data only. See RESEARCH-CYCLE-2026-12-23.md for rubric, competitors, honest limits and writeup notes.

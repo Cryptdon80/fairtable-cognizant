@@ -1,0 +1,12 @@
+/* FairTable: Kwara dashboard mechanism (see FINTECH-DESIGN-LIBRARY.md) */
+
+/* Fintech design library layer. Mechanism only, no copied layout, art, text or branding. */
+:root{--ft-a:#0b3d2e;--ft-b:#37b24d;--ft-wash:linear-gradient(115deg,rgba(190,242,205,.55),rgba(255,255,255,0) 55%);}
+body{position:relative}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--ft-wash);opacity:.9}
+body>*{position:relative;z-index:1}
+h1{font-weight:850}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ft-b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){[class*=card]{transform:none!important;transition:none!important}}
+/* Kwara mechanism: mint diagonal wash, overview ledger card, dark base offset */
+[class*=card]{box-shadow:0 18px 40px rgba(11,61,46,.14),0 6px 0 rgba(11,61,46,.85)}

@@ -1,0 +1,5 @@
+/* Master audit fix 2026-12-23. Local only, not deployed. */
+html,body{overflow-x:clip!important;max-width:100%}
+img,video{max-width:100%}
+header{max-width:100vw}
+.menu-panel{padding-top:84px!important}.menu-nav a{font-size:clamp(20px,6vw,30px)!important;padding:12px 2px!important}
