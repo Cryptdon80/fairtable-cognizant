@@ -2,6 +2,7 @@ name: Extract FairTable
 on:
   push:
     paths:
+      - fairtable-seesaw-redesign.zip
       - fairtable-deploy-prep.zip
       - .github/workflows/extract.yml
   workflow_dispatch:
@@ -16,8 +17,13 @@ jobs:
       - name: Extract zip to root
         run: |
           set -e
+          ZIP=""
+          for z in fairtable-seesaw-redesign.zip fairtable-deploy-prep.zip; do
+            if [ -f "$z" ]; then ZIP="$z"; break; fi
+          done
+          if [ -z "$ZIP" ]; then echo "No deploy zip present; nothing to extract."; exit 0; fi
           rm -rf /tmp/ft && mkdir -p /tmp/ft
-          unzip -o fairtable-deploy-prep.zip -d /tmp/ft
+          unzip -o "$ZIP" -d /tmp/ft
           if [ ! -f /tmp/ft/index.html ]; then
             count=$(find /tmp/ft -mindepth 1 -maxdepth 1 -type d | wc -l)
             files=$(find /tmp/ft -mindepth 1 -maxdepth 1 -type f | wc -l)
@@ -28,7 +34,7 @@ jobs:
             fi
           fi
           cp -a /tmp/ft/. .
-          rm -f fairtable-deploy-prep.zip
+          rm -f "$ZIP"
           ls -la
       - name: Commit extracted files
         run: |
