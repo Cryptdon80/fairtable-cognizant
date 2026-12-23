@@ -1,0 +1,22 @@
+name: Extract sleek3d build
+on:
+  push:
+    branches: [main]
+    paths: ['*-sleek3d.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract sleek3d zip to repo root
+        run: |
+          for z in *-sleek3d.zip; do [ -f "$z" ] || continue; unzip -o "$z" -d .; rm "$z"; done
+          rm -rf __MACOSX
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -m 'Extract sleek3d build' || echo 'nothing to commit'
+          git push
