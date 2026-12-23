@@ -29,3 +29,11 @@ Status: prototype with disclosed sample data. No payment, escrow, identity check
 ## Run
 
 Open index.html in a browser, or serve the folder with any static file server. No build step and no dependencies.
+
+## Second Arena review fixes
+
+- invariants.html: adversarial corpus page. Twelve named invariants, 432 seeded generated cases by default, run live in the browser and in Node tests with the same corpus hash. Passing is evidence about generated cases, not a proof and not official conformance.
+- Capability URL model: bearer grants in the URL fragment only, with audience, subject deal, scopes, expiry, capability id, single use and parent id. Child grants can only narrow. Query string tokens are refused. The demo issuer at api/capability mints short lived sample deal grants only and never grants approve:sheet. Production minting needs the authenticated owner action and a shared revocation store.
+- Signed audit manifest: audit.html#signed-manifest and api/audit-manifest. The manifest binds audit head, event count, sheet fingerprint and mandate commitments and is signed with Ed25519. Without FAIRTABLE_AUDIT_PRIVATE_KEY an ephemeral prototype key is used and labelled. Signer identity needs the public key fingerprint pinned through a trusted channel.
+- Trace deep links: judge.html#step-1-trace-arbiter and arbiter.html#trace-approval name one allowlisted trace step and highlight it on arrival. Unknown steps and private fields in links are refused.
+- Concurrency and idempotency: api/negotiate accepts an Idempotency-Key header, parallel retries replay one stored public response, and a changed request under the same key conflicts. Single use capability consumption and probing attempt reservation are synchronous check and set operations in one server instance. Production needs a shared store.

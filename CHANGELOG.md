@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 second Arena review fixes
+- Capability URL model with fragment only bearer grants, scoped claims, attenuation that only narrows, expiry, revocation and single use. Demo issuer fenced to the sample deal and never grants approve:sheet.
+- Adversarial corpus invariants page. Twelve invariants, 432 seeded cases by default, same corpus hash in browser and Node tests.
+- Signed audit manifest with Ed25519 sign, export and verify. Ephemeral prototype key labelled when no configured key is set.
+- Trace deep links per step on Judge and Arbiter, highlighted on arrival, hostile links refused.
+- Concurrency and idempotency. Parallel negotiate retries replay one attempt, single use consumption succeeds once, attempt reservations cap under parallel calls, approval replay is a no op.
+- Tests 50 to 62. Not deployed in this pass.
+
 ## 2026-12-23 review upgrade
 - Server sealed mandate arbiter API, sealed tokens only in browser.
 - Live negotiation room, explainable engine, counterfactual simulator.

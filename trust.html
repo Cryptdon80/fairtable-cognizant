@@ -108,6 +108,7 @@ try {
     <a href="trust.html" aria-current="page">Trust</a>
     <a href="conformance.html">Conformance</a>
     <a href="judge.html">Judge flow</a>
+    <a href="invariants.html">Invariants</a>
   </nav>
   <a class="btn btn-topbar-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <button type="button" class="theme-button" id="theme-button" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
@@ -132,6 +133,7 @@ try {
     <a href="trust.html" aria-current="page"><span>Trust</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="invariants.html"><span>Invariants</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
@@ -159,6 +161,10 @@ try {
       <article><h3>4. Consent you can revoke</h3><p id="consent-state" aria-live="polite"></p><div class="conformance-actions"><button type="button" class="btn btn-ghost" id="consent-revoke">Revoke consent</button><button type="button" class="btn btn-ghost" id="consent-restore">Restore consent</button></div></article>
       <article><h3>5. Verifiable Deal Sheet</h3><p>Deliverables, price, usage, exclusivity, milestones and exit terms in one fingerprint. Both people approve the same version.</p><a href="deal-sheet.html">See the sheet</a></article>
       <article><h3>6. Open Conformance Lab</h3><p>Judges can test the trust claims in the open. Official conformance stays not claimed until the official checker passes live.</p><ul id="trust-check-list" class="trust-checks"></ul></article>
+    </div>
+    <div class="trust-grid">
+      <article><h3>7. Capability URLs and invariants</h3><p>One link, one narrow grant. Capability URLs carry scope, audience, subject, expiry and single use in the fragment, and child grants can only narrow. The adversarial corpus tries to break twelve named invariants live.</p><p><a class="btn btn-ghost" href="invariants.html#capability">Capability model</a> <a class="btn btn-ghost" href="invariants.html#corpus">Run the corpus</a></p></article>
+      <article><h3>8. Signed audit manifest</h3><p>The audit head, event count, sheet fingerprint and commitments are bound in one manifest and signed with Ed25519. Integrity is provable. Signer identity needs the key fingerprint pinned elsewhere.</p><p><a class="btn btn-ghost" href="audit.html#signed-manifest">Sign and verify</a></p></article>
     </div>
     <h3 class="subhead">Counterfactual Deal Simulator</h3>
     <p class="trust-note">Negotiation as value exchange, not price squeezing. Illustrative figures from public scope and rights only, based on the sample deal. Not a quote and never derived from a private limit.</p>

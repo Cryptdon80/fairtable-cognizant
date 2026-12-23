@@ -1330,6 +1330,672 @@
       adversarial:assessAdversarialEvidence(adversarialEvidenceSample(at), at, {creatorName:"Sample creator"}) });
   }
 
+  /* Second Arena review fixes: capability URLs, trace deep links, signed
+     audit manifest payload, concurrency and idempotency ledgers, and a
+     seeded adversarial corpus with named invariants. Public output only.
+     A capability is a bearer grant, so scope, audience, subject, expiry,
+     revocation and single use are all part of the claim set, and a child
+     capability can only narrow its parent. The server MACs the token.
+     This pure model decides what a valid claim set may do. */
+  var TRACE_STEPS = ["discovery", "consent", "evidence", "terms", "arbiter", "approval"];
+  var CAPABILITY_SCOPES = ["view:brief", "submit:offer", "run:arbiter",
+    "approve:sheet", "verify:audit", "share:trace"];
+  var CAPABILITY_AUDIENCES = ["brand", "creator", "arbiter", "auditor"];
+
+  function traceDeepLink(page, step, options) {
+    options = isPlainObject(options) ? options : {};
+    var cleanPage = cleanText(page).replace(/^\.\//, "");
+    if (["arbiter.html", "judge.html"].indexOf(cleanPage) === -1) return null;
+    if (TRACE_STEPS.indexOf(step) === -1) return null;
+    var judgeStep = options.judgeStep === 2 ? 2 : 1;
+    var anchor = cleanPage === "judge.html"
+      ? "step-" + judgeStep + "-trace-" + step : "trace-" + step;
+    return cleanPage + "#" + anchor;
+  }
+  function parseTraceDeepLink(value) {
+    var text = cleanText(value);
+    if (!text || /buyerMax|sellerMin|privateMandate|privateLimit/i.test(text)) return null;
+    var hashAt = text.indexOf("#");
+    var beforeHash = hashAt === -1 ? text : text.slice(0, hashAt);
+    var hash = hashAt === -1 ? "" : text.slice(hashAt + 1);
+    var pageMatch = beforeHash.match(/(arbiter|judge)\.html(?:\?[^#]*)?$/);
+    var page = pageMatch ? pageMatch[1] + ".html" : null;
+    var step = null, judgeStep = null;
+    var anchorMatch = hash.match(/^(?:step-([12])-)?trace-([a-z]+)$/);
+    if (anchorMatch && TRACE_STEPS.indexOf(anchorMatch[2]) !== -1) {
+      judgeStep = anchorMatch[1] ? Number(anchorMatch[1]) : null;
+      step = anchorMatch[2];
+      if (!page) page = judgeStep ? "judge.html" : "arbiter.html";
+    } else {
+      var queryMatch = beforeHash.match(/[?&]trace=([a-z]+)(?:&|$)/);
+      if (queryMatch && TRACE_STEPS.indexOf(queryMatch[1]) !== -1 && page) {
+        step = queryMatch[1];
+        judgeStep = page === "judge.html" ? 1 : null;
+      }
+    }
+    if (!page || !step) return null;
+    if (page === "arbiter.html" && judgeStep) return null;
+    return { page: page, step: step, judgeStep: judgeStep,
+      anchor: page === "judge.html" ? "step-" + (judgeStep || 1) + "-trace-" + step
+        : "trace-" + step,
+      href: traceDeepLink(page, step, { judgeStep: judgeStep || 1 }) };
+  }
+
+  function normalizeCapabilityClaims(input) {
+    if (!isPlainObject(input)) return null;
+    var text = JSON.stringify(input);
+    for (var i = 0; i < PRIVATE_KEYS.length; i += 1) {
+      if (text.indexOf('"' + PRIVATE_KEYS[i] + '"') !== -1) return null;
+    }
+    var aud = cleanText(input.aud).toLowerCase();
+    var sub = cleanText(input.sub);
+    var scopes = Array.isArray(input.scopes) ? input.scopes.slice() : [];
+    var uniqueScopes = [];
+    scopes.forEach(function (scope) {
+      if (uniqueScopes.indexOf(scope) === -1) uniqueScopes.push(scope);
+    });
+    uniqueScopes.sort();
+    var iat = input.iat, exp = input.exp;
+    var jti = cleanText(input.jti);
+    if (CAPABILITY_AUDIENCES.indexOf(aud) === -1) return null;
+    if (!/^[A-Za-z0-9][A-Za-z0-9-]{2,80}$/.test(sub)) return null;
+    if (!uniqueScopes.length || uniqueScopes.some(function (scope) {
+      return CAPABILITY_SCOPES.indexOf(scope) === -1;
+    })) return null;
+    if (!isWholeNumber(iat, 0) || !isWholeNumber(exp, 0) || exp <= iat) return null;
+    if (exp - iat > 7 * 86400) return null;
+    if (!/^[A-Za-z0-9][A-Za-z0-9-]{7,80}$/.test(jti)) return null;
+    return { v: 1, iss: "fairtable", aud: aud, sub: sub, scopes: uniqueScopes,
+      iat: iat, exp: exp, jti: jti, singleUse: input.singleUse === true,
+      parent: cleanText(input.parent) || null };
+  }
+  function capabilityClaims(input, nowSeconds) {
+    input = isPlainObject(input) ? input : {};
+    var iat = isWholeNumber(input.iat, 0) ? input.iat
+      : (isWholeNumber(nowSeconds, 0) ? nowSeconds : Math.floor(Date.now() / 1000));
+    var ttl = isWholeNumber(input.ttlSeconds, 1) ? input.ttlSeconds : 900;
+    return normalizeCapabilityClaims({ aud: input.aud, sub: input.sub,
+      scopes: input.scopes, iat: iat,
+      exp: isWholeNumber(input.exp, 0) ? input.exp : iat + ttl,
+      jti: input.jti, singleUse: input.singleUse, parent: input.parent });
+  }
+  function validateCapabilityClaims(claims, options) {
+    options = isPlainObject(options) ? options : {};
+    var clean = normalizeCapabilityClaims(claims);
+    var reasons = [];
+    if (!clean) return { ok: false, claims: null,
+      reasons: ["Capability claims are malformed or carry a private field."] };
+    var now = isWholeNumber(options.nowSeconds, 0) ? options.nowSeconds
+      : Math.floor(Date.now() / 1000);
+    if (now < clean.iat) reasons.push("Capability is not active yet.");
+    if (now >= clean.exp) reasons.push("Capability has expired.");
+    if (options.audience && clean.aud !== options.audience) {
+      reasons.push("Capability audience does not match this action.");
+    }
+    if (options.subject && clean.sub !== options.subject) {
+      reasons.push("Capability subject does not match this deal.");
+    }
+    if (options.requiredScope && clean.scopes.indexOf(options.requiredScope) === -1) {
+      reasons.push("Capability scope does not include " + options.requiredScope + ".");
+    }
+    if (Array.isArray(options.revokedJtis) && options.revokedJtis.indexOf(clean.jti) !== -1) {
+      reasons.push("Capability has been revoked.");
+    }
+    if (clean.singleUse && Array.isArray(options.consumedJtis) &&
+        options.consumedJtis.indexOf(clean.jti) !== -1) {
+      reasons.push("Single use capability has already been consumed.");
+    }
+    return { ok: reasons.length === 0, claims: clean, reasons: reasons };
+  }
+  function attenuateCapability(parent, narrowing) {
+    var cleanParent = normalizeCapabilityClaims(parent);
+    narrowing = isPlainObject(narrowing) ? narrowing : {};
+    if (!cleanParent) return { ok: false, claims: null,
+      reasons: ["Parent capability claims are malformed."] };
+    var reasons = [];
+    var scopes = Array.isArray(narrowing.scopes) ? narrowing.scopes : cleanParent.scopes;
+    scopes.forEach(function (scope) {
+      if (cleanParent.scopes.indexOf(scope) === -1) {
+        reasons.push("Child scope " + scope + " would widen the parent.");
+      }
+    });
+    var exp = isWholeNumber(narrowing.exp, 0) ? narrowing.exp : cleanParent.exp;
+    if (exp > cleanParent.exp) reasons.push("Child expiry would extend the parent.");
+    if (narrowing.aud && narrowing.aud !== cleanParent.aud) {
+      reasons.push("Child audience would change the parent audience.");
+    }
+    if (narrowing.sub && narrowing.sub !== cleanParent.sub) {
+      reasons.push("Child subject would change the parent subject.");
+    }
+    if (cleanParent.singleUse && narrowing.singleUse === false) {
+      reasons.push("Child cannot undo single use.");
+    }
+    if (!cleanText(narrowing.jti) || narrowing.jti === cleanParent.jti) {
+      reasons.push("Child needs a fresh capability id.");
+    }
+    if (reasons.length) return { ok: false, claims: null, reasons: reasons };
+    var child = normalizeCapabilityClaims({ aud: cleanParent.aud, sub: cleanParent.sub,
+      scopes: scopes, iat: isWholeNumber(narrowing.iat, 0) ? narrowing.iat : cleanParent.iat,
+      exp: exp, jti: narrowing.jti,
+      singleUse: cleanParent.singleUse || narrowing.singleUse === true,
+      parent: cleanParent.jti });
+    return child ? { ok: true, claims: child, reasons: [] }
+      : { ok: false, claims: null, reasons: ["Child capability claims are malformed."] };
+  }
+  function capabilityUrl(base, token) {
+    var cleanBase = cleanText(base);
+    if (!/^(?:[A-Za-z0-9-]+\.html|https:\/\/[^\s#]+)$/.test(cleanBase)) return null;
+    if (/[?&]cap=/.test(cleanBase)) return null;
+    if (!/^ftcap1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(cleanText(token))) return null;
+    return cleanBase + "#cap=" + encodeURIComponent(cleanText(token));
+  }
+  function parseCapabilityUrl(value) {
+    var text = cleanText(value);
+    var hashAt = text.indexOf("#");
+    var beforeHash = hashAt === -1 ? text : text.slice(0, hashAt);
+    if (/[?&]cap=/.test(beforeHash)) {
+      return { ok: false, token: null,
+        reason: "Capability token in the query string is refused. Tokens belong in the fragment, which browsers do not send to the server." };
+    }
+    if (hashAt === -1) return { ok: false, token: null, reason: "No capability fragment found." };
+    var match = text.slice(hashAt + 1).match(/(?:^|&)cap=([^&]+)/);
+    if (!match) return { ok: false, token: null, reason: "No capability fragment found." };
+    var token = "";
+    try { token = decodeURIComponent(match[1]); } catch (e) { token = ""; }
+    if (!/^ftcap1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
+      return { ok: false, token: null, reason: "Capability token format is not recognised." };
+    }
+    return { ok: true, token: token,
+      reason: "Token read from the fragment. Verify it server side before acting." };
+  }
+
+  function buildAuditManifest(input) {
+    input = isPlainObject(input) ? input : {};
+    var audit = Array.isArray(input.audit) ? input.audit : [];
+    var detailed = verifyAuditDetailed(audit);
+    var sheet = isPlainObject(input.sheet) ? input.sheet : null;
+    var commitments = isPlainObject(input.commitments) ? input.commitments : null;
+    function commitment(side) {
+      var value = commitments && cleanText(commitments[side]).toLowerCase();
+      return value && /^[0-9a-f]{16,64}$/.test(value) ? value : null;
+    }
+    var manifest = { kind: "fairtable-audit-manifest-v1",
+      issuer: cleanText(input.issuer) || "fairtable-prototype",
+      issuedAt: cleanText(input.issuedAt) || null,
+      expiresAt: cleanText(input.expiresAt) || null,
+      sheetFingerprint: sheet ? cleanText(sheet.fingerprint) || null : null,
+      sheetVersion: sheet && isPositiveNumber(sheet.version) ? sheet.version : null,
+      sheetStatus: sheet ? cleanText(sheet.status) || null : null,
+      sheetVerified: sheet ? verifyDealSheet(sheet) : false,
+      auditHead: detailed.head, auditCount: detailed.count,
+      auditVerified: detailed.ok,
+      commitments: { brand: commitment("brand"), creator: commitment("creator") },
+      note: "This manifest binds the audit head, event count, sheet fingerprint and mandate commitments. A signature proves integrity under a key. Trust needs the signer public key fingerprint pinned through a channel you already trust." };
+    manifest.manifestHash = sha256Hex(canonical(manifest));
+    return sanitizeForPublic(manifest);
+  }
+  function verifyAuditManifest(manifest, context) {
+    context = isPlainObject(context) ? context : {};
+    if (!isPlainObject(manifest) || manifest.kind !== "fairtable-audit-manifest-v1") {
+      return { ok: false, checks: [{ name: "Manifest kind", ok: false,
+        detail: "Not a FairTable audit manifest." }] };
+    }
+    var copy = {};
+    Object.keys(manifest).forEach(function (key) {
+      if (key !== "manifestHash") copy[key] = manifest[key];
+    });
+    var now = context.nowIso ? new Date(context.nowIso).getTime() : Date.now();
+    var checks = [
+      { name: "Manifest hash", ok: sha256Hex(canonical(copy)) === manifest.manifestHash,
+        detail: "Manifest contents match its SHA-256 hash." },
+      { name: "Issued time", ok: !!manifest.issuedAt &&
+          isFinite(new Date(manifest.issuedAt).getTime()),
+        detail: "Manifest carries a valid issued time." },
+      { name: "Expiry", ok: !manifest.expiresAt ||
+          (isFinite(new Date(manifest.expiresAt).getTime()) &&
+           now < new Date(manifest.expiresAt).getTime()),
+        detail: manifest.expiresAt ? "Manifest has not expired."
+          : "No expiry was set on this manifest." },
+      { name: "Audit verified at issue", ok: manifest.auditVerified === true &&
+          isWholeNumber(manifest.auditCount, 1) && !!manifest.auditHead,
+        detail: "Manifest records a verified audit head and count." },
+      { name: "No private mandate keys",
+        ok: PRIVATE_KEYS.every(function (key) {
+          return JSON.stringify(manifest).indexOf('"' + key + '"') === -1;
+        }), detail: "Private mandate fields are absent." }
+    ];
+    if (Array.isArray(context.audit)) {
+      var detailed = verifyAuditDetailed(context.audit);
+      checks.push({ name: "Audit head and count match", ok: detailed.ok &&
+        detailed.head === manifest.auditHead && detailed.count === manifest.auditCount,
+        detail: "Supplied audit chain verifies and ends at the manifest head." });
+    }
+    if (isPlainObject(context.sheet)) {
+      checks.push({ name: "Sheet fingerprint match",
+        ok: verifyDealSheet(context.sheet) &&
+          context.sheet.fingerprint === manifest.sheetFingerprint,
+        detail: "Supplied sheet verifies and matches the manifest fingerprint." });
+    }
+    if (isPlainObject(context.commitments)) {
+      checks.push({ name: "Commitments match",
+        ok: !!manifest.commitments &&
+          manifest.commitments.brand === context.commitments.brand &&
+          manifest.commitments.creator === context.commitments.creator,
+        detail: "Both mandate commitments match the manifest." });
+    }
+    return { ok: checks.every(function (check) { return check.ok; }), checks: checks };
+  }
+
+  /* Concurrency and idempotency. JavaScript runs each synchronous claim to
+     completion before another request handler resumes, so a check and set
+     with no await between them is atomic inside one server instance.
+     Across instances this needs a shared store with a unique key or a
+     transaction. That limit is stated wherever these ledgers are used. */
+  function createAttemptLedger() {
+    return { attempts: {}, pairAttempts: {}, totalAttempts: 0 };
+  }
+  function reserveNegotiationAttempt(ledger, brief, offer) {
+    var target = isPlainObject(ledger) ? ledger : createAttemptLedger();
+    if (!isPlainObject(target.attempts)) target.attempts = {};
+    if (!isPlainObject(target.pairAttempts)) target.pairAttempts = {};
+    if (!isWholeNumber(target.totalAttempts, 0)) target.totalAttempts = 0;
+    var check = checkTerms(brief, offer);
+    if (check.blocked) {
+      return { allowed: false, blocked: true, ledger: target, checklist: check,
+        attemptsUsed: 0, totalAttemptsUsed: 0,
+        reason: "Blocked term checks do not consume a price attempt." };
+    }
+    var budget = attemptBudgetCheck(target, brief, offer);
+    if (!budget.allowed) {
+      return { allowed: false, blocked: false, ledger: target, checklist: check,
+        attemptsUsed: budget.attemptsUsed,
+        totalAttemptsUsed: budget.totalAttemptsUsed, reason: budget.reason };
+    }
+    var key = termsFingerprint(brief, offer);
+    var pair = pairKey(brief, offer);
+    target.attempts[key] = (target.attempts[key] || 0) + 1;
+    target.pairAttempts[pair] = (target.pairAttempts[pair] || 0) + 1;
+    target.totalAttempts += 1;
+    return { allowed: true, blocked: false, ledger: target, checklist: check,
+      attemptsUsed: target.attempts[key],
+      attemptsAllowed: MAX_ATTEMPTS_PER_TERMS,
+      totalAttemptsUsed: target.pairAttempts[pair],
+      totalAttemptsAllowed: MAX_TOTAL_ATTEMPTS,
+      reason: "Attempt reserved before any await, so parallel runs cannot overspend the probing budget in one instance." };
+  }
+  function decideDealSheetIdempotent(sheet, decision, actor) {
+    var side = cleanText(actor).toLowerCase();
+    if (!isPlainObject(sheet) || !verifyDealSheet(sheet)) {
+      return { ok: false, duplicate: false,
+        reason: "This deal sheet fingerprint does not verify. Issue a fresh version." };
+    }
+    if (decision !== "approved" && decision !== "rejected") {
+      return { ok: false, duplicate: false, reason: "Decision must be approved or rejected." };
+    }
+    if (side !== "brand" && side !== "creator") {
+      return { ok: false, duplicate: false,
+        reason: "Only the brand or the creator can decide this sheet." };
+    }
+    var existing = isPlainObject(sheet.approvals) ? sheet.approvals[side] : null;
+    if (existing && existing.status !== "pending") {
+      if (existing.status === decision && existing.fingerprint === sheet.fingerprint) {
+        return { ok: true, duplicate: true, sheet: sanitizeForPublic(
+          JSON.parse(JSON.stringify(sheet))),
+          reason: "Same decision on the same fingerprint. Replay is a no op." };
+      }
+      return { ok: false, duplicate: false, conflict: true,
+        reason: "The " + side + " already decided this exact sheet the other way." };
+    }
+    var outcome = decideDealSheet(sheet, decision, side);
+    outcome.duplicate = false;
+    return outcome;
+  }
+  function createIdempotencyLedger() { return { entries: {} }; }
+  function claimIdempotency(ledger, key, requestHash, nowMs, ttlMs) {
+    var target = isPlainObject(ledger) ? ledger : createIdempotencyLedger();
+    if (!isPlainObject(target.entries)) target.entries = {};
+    var cleanKey = cleanText(key);
+    var now = isFinite(nowMs) ? nowMs : Date.now();
+    var ttl = isFinite(ttlMs) && ttlMs > 0 ? ttlMs : 15 * 60 * 1000;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/.test(cleanKey)) {
+      return { status: "invalid", ledger: target,
+        reason: "Idempotency key must be 8 to 128 safe characters." };
+    }
+    if (!/^[0-9a-f]{16,64}$/i.test(cleanText(requestHash))) {
+      return { status: "invalid", ledger: target,
+        reason: "Request fingerprint is missing." };
+    }
+    Object.keys(target.entries).forEach(function (entryKey) {
+      if (target.entries[entryKey].expiresAt <= now) delete target.entries[entryKey];
+    });
+    var existing = target.entries[cleanKey];
+    if (existing) {
+      if (existing.requestHash !== requestHash) {
+        return { status: "conflict", ledger: target,
+          reason: "Idempotency key was already used for a different request." };
+      }
+      if (existing.status === "completed") {
+        return { status: "replay", ledger: target, response: existing.response,
+          reason: "Same key and same request. Stored response replayed, work not repeated." };
+      }
+      return { status: "in-flight", ledger: target,
+        reason: "Same key and same request is already running." };
+    }
+    target.entries[cleanKey] = { requestHash: requestHash, status: "in-flight",
+      response: null, claimedAt: now, expiresAt: now + ttl };
+    return { status: "claimed", ledger: target,
+      reason: "Key claimed synchronously before any await." };
+  }
+  function completeIdempotency(ledger, key, response) {
+    var entry = isPlainObject(ledger) && isPlainObject(ledger.entries)
+      ? ledger.entries[cleanText(key)] : null;
+    if (!entry || entry.status !== "in-flight") return false;
+    entry.status = "completed";
+    entry.response = sanitizeForPublic(JSON.parse(JSON.stringify(response || null)));
+    return true;
+  }
+  function releaseIdempotency(ledger, key) {
+    var entry = isPlainObject(ledger) && isPlainObject(ledger.entries)
+      ? ledger.entries[cleanText(key)] : null;
+    if (!entry || entry.status !== "in-flight") return false;
+    delete ledger.entries[cleanText(key)];
+    return true;
+  }
+  function requestFingerprint(value) {
+    return sha256Hex(canonical(value === undefined ? null : value));
+  }
+
+  function runAdversarialCorpus(options) {
+    options = isPlainObject(options) ? options : {};
+    var seed = isWholeNumber(options.seed, 1) ? options.seed : 20261223;
+    var perInvariant = isWholeNumber(options.casesPerInvariant, 1)
+      ? Math.min(200, options.casesPerInvariant) : 36;
+    var nowIso = cleanText(options.nowIso) || "2026-12-23T12:00:00Z";
+    var rngState = seed >>> 0;
+    function rand() {
+      rngState = (rngState + 0x6D2B79F5) >>> 0;
+      var t = rngState;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function pick(list) { return list[Math.floor(rand() * list.length)]; }
+    function clone(value) { return JSON.parse(JSON.stringify(value)); }
+    var baseBrief = { title: "Five product clips", deliverableCount: 5,
+      deliverable: "short product clips", format: "Vertical 9:16", captions: true,
+      deadlineDays: 3, revisions: 1, usageDays: 30, usageType: "Paid social",
+      exclusivityDays: 14, sourceFilesRequired: true, feedbackDays: 2,
+      cancellationRequired: true };
+    var baseOffer = { creatorName: "Sample creator", service: "Short product clips",
+      deliverableCount: 5, format: "Vertical 9:16", captions: true, deliveryDays: 3,
+      revisions: 1, usageDays: 30, usageType: "Paid social", exclusivityDays: 14,
+      sourceFilesIncluded: true, feedbackDays: 2,
+      cancellationTerms: "Cancel before work starts.",
+      milestones: [{ label: "Approval", percent: 40 }, { label: "Delivery", percent: 60 }],
+      evidence: [{ claim: "Portfolio", label: "linked",
+        url: "https://example.com/portfolio", sourceType: "sample",
+        ownership: "unverified" }] };
+    var rows = [], failures = [], corpusHash = sha256Hex("fairtable-corpus-v1|" + seed);
+    function invariant(key, title, statement, runCase) {
+      var passed = 0;
+      for (var i = 0; i < perInvariant; i += 1) {
+        var descriptor = key + "|" + i;
+        var ok = false;
+        try {
+          var outcome = runCase(i);
+          if (isPlainObject(outcome)) {
+            ok = outcome.ok === true;
+            descriptor += "|" + cleanText(outcome.descriptor);
+          } else ok = outcome === true;
+        } catch (e) { ok = false; }
+        corpusHash = sha256Hex(corpusHash + "|" + descriptor);
+        if (ok) passed += 1;
+        else if (failures.length < 20) {
+          failures.push({ invariant: key, caseIndex: i,
+            detail: "Invariant failed on a generated case. Figures are withheld from this report." });
+        }
+      }
+      rows.push({ key: key, title: title, statement: statement,
+        cases: perInvariant, passed: passed, failed: perInvariant - passed });
+    }
+
+    invariant("offer-inside-mandates", "Offer stays inside both mandates",
+      "A deal offer is never below the creator minimum or above the brand maximum. No overlap means no deal. Private keys never leave the arbiter.",
+      function (i) {
+        var seller = 1000 + Math.floor(rand() * 499000);
+        var buyer = i % 6 === 0 ? seller
+          : Math.max(500, seller + Math.floor((rand() - 0.35) * 160000));
+        var result = arbitrate({ buyerMax: buyer, sellerMin: seller, currency: "NGN" });
+        var again = arbitrate({ buyerMax: buyer, sellerMin: seller, currency: "NGN" });
+        var text = JSON.stringify(result);
+        var ok = JSON.stringify(result) === JSON.stringify(again) &&
+          text.indexOf("buyerMax") === -1 && text.indexOf("sellerMin") === -1 &&
+          (buyer < seller
+            ? result.outcome === "no-deal" && result.offer === null
+            : result.outcome === "deal" && result.offer >= seller && result.offer <= buyer);
+        return { ok: ok, descriptor: seller + ":" + buyer };
+      });
+    invariant("blocked-terms-never-price", "Blocked terms never reach price",
+      "Missing or mismatched required terms block before price and consume no probing attempt.",
+      function (i) {
+        var brief = clone(baseBrief), offer = clone(baseOffer);
+        var mutations = ["usage", "revisions", "format", "milestones",
+          "cancellation", "deliverables", "deadline", "exclusivity"];
+        var mutation = mutations[i % mutations.length];
+        if (mutation === "usage") { offer.usageDays = null; offer.usageType = ""; }
+        if (mutation === "revisions") offer.revisions = null;
+        if (mutation === "format") offer.format = "Landscape 16:9";
+        if (mutation === "milestones") offer.milestones[1].percent = 50;
+        if (mutation === "cancellation") offer.cancellationTerms = "";
+        if (mutation === "deliverables") offer.deliverableCount = 4;
+        if (mutation === "deadline") offer.deliveryDays = 9;
+        if (mutation === "exclusivity") offer.exclusivityDays = 2;
+        var run = runNegotiation(createNegotiationState(), brief, offer,
+          { buyerMax: 180000, sellerMin: 120000, currency: "NGN" });
+        return { ok: run.result.outcome === "blocked" && run.result.offer === null &&
+          run.state.totalAttempts === 0, descriptor: mutation };
+      });
+    invariant("evidence-never-upgrades", "Forged evidence never upgrades",
+      "Unsupported verified claims, non HTTPS sources, future check dates, host swaps and foreign owners are refused or stay unproven.",
+      function (i) {
+        var attacks = [
+          { claim: "Followers", label: "verified", url: "http://social.example.net/x",
+            sourceType: "profile", ownership: "verified", checkedAt: "2026-12-20" },
+          { claim: "Portfolio", label: "verified", url: "https://example.com/p",
+            sourceType: "sample", ownership: "verified", checkedAt: "2026-12-20" },
+          { claim: "Campaign", label: "verified", url: "https://creator.example.org/w",
+            sourceType: "portfolio", ownership: "unverified", checkedAt: "2026-12-20" },
+          { claim: "Campaign", label: "verified", url: "https://creator.example.org/w",
+            sourceType: "", ownership: "verified", checkedAt: "2026-12-20" },
+          { claim: "Campaign", label: "verified", url: "https://creator.example.org/w",
+            sourceType: "portfolio", ownership: "verified", checkedAt: "" },
+          { claim: "Future check", label: "verified", url: "https://creator.example.org/w",
+            sourceType: "portfolio", ownership: "verified", checkedAt: "2027-06-01",
+            ownerName: "Sample creator" },
+          { claim: "Dashboard", label: "verified", url: "https://lookalike.example.net/r",
+            sourceType: "dashboard", ownership: "verified", checkedAt: "2026-12-20",
+            claimedHost: "brand.example.com", ownerName: "Sample creator" },
+          { claim: "Showreel", label: "verified", url: "https://video.example.org/r",
+            sourceType: "portfolio", ownership: "verified", checkedAt: "2026-12-20",
+            ownerName: "Different creator" }
+        ];
+        var attack = attacks[i % attacks.length];
+        var assessed = assessAdversarialEvidence([attack], nowIso,
+          { creatorName: "Sample creator" });
+        return { ok: assessed.rows[0].label !== "verified" &&
+          assessed.rows[0].verdict === "refused", descriptor: attack.claim + i % 8 };
+      });
+    invariant("duplicate-evidence-once", "Duplicate evidence counts once",
+      "The same claim and source repeated is flagged duplicate, downgraded to unproven and refused as extra proof.",
+      function (i) {
+        var entry = { claim: "Portfolio " + (i % 5), label: "linked",
+          url: "https://portfolio.example.org/work", sourceType: "portfolio",
+          ownership: "unverified" };
+        var set = assessEvidenceSet([entry, clone(entry), clone(entry)], nowIso);
+        var adversarial = assessAdversarialEvidence([entry, clone(entry)], nowIso,
+          { creatorName: "Sample creator" });
+        return { ok: set.duplicates === 2 && set.rows[1].label === "unproven" &&
+          adversarial.refused === 1, descriptor: entry.claim };
+      });
+    invariant("audit-tamper-detected", "Audit tamper is always detected",
+      "Editing any event summary, type or timestamp breaks event by event verification. The original still verifies.",
+      function (i) {
+        var log = [], count = 3 + (i % 4);
+        for (var n = 0; n < count; n += 1) {
+          log = appendAudit(log, { at: nowIso, type: "step-" + n,
+            summary: "Public step " + n + " recorded." });
+        }
+        var copy = clone(log), at = i % count;
+        var field = ["summary", "type", "at"][i % 3];
+        copy[at][field] = field === "at" ? "2026-12-24T12:00:00Z" : copy[at][field] + " edited";
+        return { ok: verifyAuditDetailed(log).ok && !verifyAuditDetailed(copy).ok,
+          descriptor: count + ":" + at + ":" + field };
+      });
+    invariant("receipt-tamper-detected", "Receipt tamper is detected",
+      "Editing the sheet, a commitment, the audit or the issued time fails receipt verification.",
+      function (i) {
+        var built = buildDealSheet(baseBrief, baseOffer,
+          { outcome: "deal", offer: 150000, currency: "NGN" }, 1);
+        var log = appendAudit([], { at: nowIso, type: "arbiter",
+          summary: "Deterministic arbiter returned a fair offer." });
+        var commitments = { brand: mandateCommitmentFull("brand", 180000, "corpus-salt"),
+          creator: mandateCommitmentFull("creator", 120000, "corpus-salt") };
+        var receipt = buildReceipt(built.sheet, log, commitments, nowIso);
+        var copy = clone(receipt);
+        var field = ["price", "commitment", "audit", "issued"][i % 4];
+        if (field === "price") copy.sheet.price += 5000;
+        if (field === "commitment") copy.mandateCommitments.brand =
+          (copy.mandateCommitments.brand[0] === "a" ? "b" : "a") +
+          copy.mandateCommitments.brand.slice(1);
+        if (field === "audit") copy.audit[0].summary += " edited";
+        if (field === "issued") copy.issuedAt = "2026-12-24T12:00:00Z";
+        return { ok: verifyReceipt(receipt).ok && !verifyReceipt(copy).ok,
+          descriptor: field };
+      });
+    invariant("probing-budget-caps", "Probing budget never resets",
+      "Identical terms cap at three runs and the pair caps at six across term changes, including synchronous parallel reservations.",
+      function (i) {
+        var ledger = createAttemptLedger(), allowed = 0;
+        for (var n = 0; n < 12; n += 1) {
+          var brief = clone(baseBrief), offer = clone(baseOffer);
+          if (n >= 4) { brief.usageDays = 30 + n; offer.usageDays = 30 + n; }
+          if (reserveNegotiationAttempt(ledger, brief, offer).allowed) allowed += 1;
+        }
+        return { ok: allowed <= MAX_TOTAL_ATTEMPTS &&
+          ledger.totalAttempts === allowed &&
+          Object.keys(ledger.attempts).every(function (key) {
+            return ledger.attempts[key] <= MAX_ATTEMPTS_PER_TERMS;
+          }), descriptor: "allowed-" + allowed + "-" + (i % 3) };
+      });
+    invariant("approval-fingerprint-bound", "Approval binds to one fingerprint",
+      "One approval stays pending, a replay is a no op, the opposite decision conflicts, both approvals close the sheet, and a price change changes the fingerprint.",
+      function (i) {
+        var price = 100000 + (i % 9) * 5000;
+        var built = buildDealSheet(baseBrief, baseOffer,
+          { outcome: "deal", offer: price, currency: "NGN" }, 1);
+        var one = decideDealSheetIdempotent(built.sheet, "approved", "brand");
+        var replay = decideDealSheetIdempotent(one.sheet, "approved", "brand");
+        var conflict = decideDealSheetIdempotent(one.sheet, "rejected", "brand");
+        var both = decideDealSheetIdempotent(one.sheet, "approved", "creator");
+        var changed = buildDealSheet(baseBrief, baseOffer,
+          { outcome: "deal", offer: price + 5000, currency: "NGN" }, 2);
+        return { ok: one.ok && one.sheet.status === "pending-approval" &&
+          replay.ok && replay.duplicate && !conflict.ok && conflict.conflict &&
+          both.ok && both.sheet.status === "approved" &&
+          changed.sheet.fingerprint !== built.sheet.fingerprint,
+          descriptor: "price-band-" + (i % 9) };
+      });
+    invariant("capability-never-widens", "Capability child never widens",
+      "Attenuation can drop scope, shorten expiry and tighten single use. It cannot add scope, extend expiry, change audience or subject, or undo single use. Expired, revoked and consumed grants fail.",
+      function (i) {
+        var parent = capabilityClaims({ aud: "creator", sub: "sample-deal",
+          scopes: ["view:brief", "submit:offer", "share:trace"], iat: 1000,
+          ttlSeconds: 3600, jti: "parent-" + i + "-capability" });
+        var attacks = [
+          { scopes: ["view:brief", "approve:sheet"], jti: "child-widen-" + i },
+          { scopes: ["view:brief"], exp: parent.exp + 60, jti: "child-extend-" + i },
+          { scopes: ["view:brief"], aud: "brand", jti: "child-aud-" + i },
+          { scopes: ["view:brief"], sub: "other-deal", jti: "child-sub-" + i },
+          { scopes: ["view:brief"], jti: parent.jti }
+        ];
+        var attack = attenuateCapability(parent, attacks[i % attacks.length]);
+        var child = attenuateCapability(parent, { scopes: ["view:brief"],
+          exp: parent.exp - 600, singleUse: true, jti: "child-narrow-" + i });
+        var expired = validateCapabilityClaims(parent, { nowSeconds: parent.exp });
+        var revoked = validateCapabilityClaims(parent,
+          { nowSeconds: 1100, revokedJtis: [parent.jti] });
+        var consumed = validateCapabilityClaims(child.claims,
+          { nowSeconds: 1100, consumedJtis: [child.claims.jti] });
+        var wrongScope = validateCapabilityClaims(child.claims,
+          { nowSeconds: 1100, requiredScope: "approve:sheet" });
+        return { ok: !attack.ok && child.ok && child.claims.singleUse &&
+          !expired.ok && !revoked.ok && !consumed.ok && !wrongScope.ok,
+          descriptor: "attack-" + (i % attacks.length) };
+      });
+    invariant("deep-link-allowlist", "Deep links stay on the allowlist",
+      "Trace links name one known step on one known page. Unknown steps, private fields and capability tokens in the query string are refused.",
+      function (i) {
+        var step = TRACE_STEPS[i % TRACE_STEPS.length];
+        var good = parseTraceDeepLink(traceDeepLink("judge.html", step));
+        var attacks = ["judge.html#step-1-trace-admin", "arbiter.html?trace=admin",
+          "judge.html?buyerMax=1#step-1-trace-arbiter",
+          "invariants.html?cap=ftcap1.abc.def", "javascript:alert(1)"];
+        var attack = attacks[i % attacks.length];
+        var attackOk = attack.indexOf("cap=") !== -1
+          ? !parseCapabilityUrl(attack).ok : !parseTraceDeepLink(attack);
+        var capUrl = capabilityUrl("invariants.html", "ftcap1.abcDEF123_-xyz.abcDEF123_-xyz");
+        return { ok: good && good.step === step && attackOk &&
+          parseCapabilityUrl(capUrl).ok, descriptor: step + ":" + (i % attacks.length) };
+      });
+    invariant("manifest-binds-audit", "Manifest binds the audit head",
+      "Editing the audit head, count, sheet fingerprint or a commitment fails manifest verification.",
+      function (i) {
+        var built = buildDealSheet(baseBrief, baseOffer,
+          { outcome: "deal", offer: 150000, currency: "NGN" }, 1);
+        var log = appendAudit([], { at: nowIso, type: "arbiter",
+          summary: "Deterministic arbiter returned a fair offer." });
+        log = appendAudit(log, { at: nowIso, type: "deal sheet",
+          summary: "Deal sheet issued and waiting for both people." });
+        var commitments = { brand: mandateCommitmentFull("brand", 180000, "corpus-salt"),
+          creator: mandateCommitmentFull("creator", 120000, "corpus-salt") };
+        var manifest = buildAuditManifest({ sheet: built.sheet, audit: log,
+          commitments: commitments, issuedAt: nowIso });
+        var copy = clone(manifest);
+        var field = ["head", "count", "fingerprint", "commitment"][i % 4];
+        if (field === "head") copy.auditHead = "0000000000000000";
+        if (field === "count") copy.auditCount += 1;
+        if (field === "fingerprint") copy.sheetFingerprint = "0000000000000000";
+        if (field === "commitment") copy.commitments.creator =
+          (copy.commitments.creator[0] === "a" ? "b" : "a") +
+          copy.commitments.creator.slice(1);
+        var context = { sheet: built.sheet, audit: log, commitments: commitments,
+          nowIso: nowIso };
+        return { ok: verifyAuditManifest(manifest, context).ok &&
+          !verifyAuditManifest(copy, context).ok, descriptor: field };
+      });
+    invariant("sanitize-strips-private", "Public output strips private keys",
+      "Private mandate keys are removed at any depth, including inside arrays, while public terms survive.",
+      function (i) {
+        var dirty = { title: "Public brief", buyerMax: 180000,
+          nested: { sellerMin: 120000, note: "public" },
+          list: [{ privateMandate: 1, label: "kept" }, { maxBudget: 2 }] };
+        var clean = sanitizeForPublic(dirty);
+        var text = JSON.stringify(clean);
+        return { ok: PRIVATE_KEYS.every(function (key) {
+            return text.indexOf('"' + key + '"') === -1;
+          }) && clean.title === "Public brief" && clean.list[0].label === "kept",
+          descriptor: "depth-" + (i % 4) };
+      });
+
+    var totalCases = rows.reduce(function (sum, row) { return sum + row.cases; }, 0);
+    var totalPassed = rows.reduce(function (sum, row) { return sum + row.passed; }, 0);
+    return sanitizeForPublic({ kind: "fairtable-adversarial-corpus-v1", seed: seed,
+      casesPerInvariant: perInvariant, invariants: rows, failures: failures,
+      totalCases: totalCases, totalPassed: totalPassed,
+      totalFailed: totalCases - totalPassed, corpusHash: corpusHash,
+      note: "A finite seeded corpus, run live in this browser or in Node tests. Passing is evidence about these generated cases, not a proof about every input, and not official conformance." });
+  }
+
   function formatMoney(amount, currency) {
     if (!isPositiveNumber(amount)) return "Not set";
     var symbol = currency === "NGN" ? "\u20A6" : (currency || "") + " ";
@@ -1382,6 +2048,27 @@
     adversarialEvidenceSample: adversarialEvidenceSample,
     attemptBudgetCheck: attemptBudgetCheck,
     tamperAuditCopy: tamperAuditCopy,
-    judgeSample: judgeSample
+    judgeSample: judgeSample,
+    TRACE_STEPS: TRACE_STEPS,
+    CAPABILITY_SCOPES: CAPABILITY_SCOPES,
+    traceDeepLink: traceDeepLink,
+    parseTraceDeepLink: parseTraceDeepLink,
+    capabilityClaims: capabilityClaims,
+    validateCapabilityClaims: validateCapabilityClaims,
+    attenuateCapability: attenuateCapability,
+    capabilityUrl: capabilityUrl,
+    parseCapabilityUrl: parseCapabilityUrl,
+    buildAuditManifest: buildAuditManifest,
+    verifyAuditManifest: verifyAuditManifest,
+    canonicalJson: canonical,
+    createAttemptLedger: createAttemptLedger,
+    reserveNegotiationAttempt: reserveNegotiationAttempt,
+    decideDealSheetIdempotent: decideDealSheetIdempotent,
+    createIdempotencyLedger: createIdempotencyLedger,
+    claimIdempotency: claimIdempotency,
+    completeIdempotency: completeIdempotency,
+    releaseIdempotency: releaseIdempotency,
+    requestFingerprint: requestFingerprint,
+    runAdversarialCorpus: runAdversarialCorpus
   };
 });

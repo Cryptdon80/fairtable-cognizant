@@ -49,6 +49,24 @@
       "href": "conformance.html",
       "type": "text/html",
       "title": "Local conformance panel"
+    },
+    {
+      "rel": "judge-flow",
+      "href": "judge.html",
+      "type": "text/html",
+      "title": "Judge flow appendix with trace deep links"
+    },
+    {
+      "rel": "invariants",
+      "href": "invariants.html",
+      "type": "text/html",
+      "title": "Adversarial corpus, invariants and capability URL model"
+    },
+    {
+      "rel": "signed-audit-manifest",
+      "href": "audit.html#signed-manifest",
+      "type": "text/html",
+      "title": "Signed audit manifest, Ed25519 sign and verify"
     }
   ]
 }

@@ -108,6 +108,7 @@ try {
     <a href="trust.html">Trust</a>
     <a href="conformance.html">Conformance</a>
     <a href="judge.html">Judge flow</a>
+    <a href="invariants.html">Invariants</a>
   </nav>
   <a class="btn btn-topbar-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <button type="button" class="theme-button" id="theme-button" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
@@ -132,6 +133,7 @@ try {
     <a href="trust.html"><span>Trust</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="invariants.html"><span>Invariants</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
@@ -169,6 +171,32 @@ try {
       <button type="button" class="btn btn-ghost" id="verify-receipt-paste">Verify pasted receipt</button>
     </div>
     <div id="audit-action-output" aria-live="polite"></div>
+  </section>
+
+  <section class="card reveal" id="signed-manifest" aria-labelledby="manifest-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-file"></use></svg></span>
+      <div>
+        <p class="card-kicker">Signed audit manifest</p>
+        <h2 id="manifest-heading">Sign the audit head, not just the story</h2>
+        <p>The manifest binds the audit head hash, event count, deal sheet fingerprint and both mandate commitments. The server signs it with Ed25519. Editing any bound field after signing fails verification. A signature proves integrity under a key. Signer identity needs the public key fingerprint pinned through a channel you already trust.</p>
+      </div>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-primary" id="sign-manifest">Sign current audit manifest</button>
+      <button type="button" class="btn btn-ghost" id="sign-manifest-sample">Sign sample manifest</button>
+      <button type="button" class="btn btn-ghost" id="export-manifest">Export signed manifest</button>
+    </div>
+    <div class="field receipt-field">
+      <label for="manifest-paste">Verify a signed manifest</label>
+      <textarea id="manifest-paste" rows="4" placeholder="Paste fairtable-signed-audit-manifest.json contents here. Signature and manifest hash are checked server side when the API is reachable."></textarea>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-ghost" id="verify-manifest-paste">Verify pasted manifest</button>
+      <a class="btn btn-ghost" href="invariants.html#corpus">Adversarial corpus</a>
+    </div>
+    <div id="manifest-output" aria-live="polite"></div>
+    <p class="trace-note">Without a configured audit key the server signs with an ephemeral prototype key and says so. Its fingerprint changes when the instance restarts. No private mandate and no salt are in the manifest.</p>
   </section>
 
   <section class="card reveal" id="commitment-proof" aria-labelledby="commitment-heading">

@@ -74,7 +74,9 @@
     commitmentSalts: null,
     lastBrief: null,
     lastOffer: null,
-    attemptNote: ""
+    attemptNote: "",
+    runInFlight: false,
+    signedManifest: null
   };
 
   function saveStore() {
@@ -480,7 +482,7 @@
     el("reject-creator").disabled = decided || approvals.creator.status !== "pending";
   }
 
-  async function runNegotiation() {
+  async function runNegotiationOnce() {
     var brief = readBrief();
     var offer = readOffer();
     var briefCheck = core.validateBrief(brief);
@@ -514,8 +516,10 @@
     var run;
     if (state.serverArbiter && state.sealedTokens) {
       try {
+        var idempotencyKey = "run-" + randomSalt().slice(0, 24);
         var response = await fetch("api/negotiate", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", headers: { "Content-Type": "application/json",
+            "Idempotency-Key": idempotencyKey },
           body: JSON.stringify({ brandToken: state.sealedTokens.brand,
             creatorToken: state.sealedTokens.creator, brief: brief, offer: offer,
             negotiation: state.negotiation })
@@ -588,10 +592,20 @@
     saveStore();
   }
 
+  async function runNegotiation() {
+    /* Double clicks and parallel retries share one run. The server also
+       receives an idempotency key, so a network retry replays the stored
+       public response instead of consuming a second probing attempt. */
+    if (state.runInFlight) return;
+    state.runInFlight = true;
+    try { await runNegotiationOnce(); }
+    finally { state.runInFlight = false; }
+  }
+
   function decide(decision, actor) {
     if (!state.sheet) return;
-    var outcome = core.decideDealSheet(state.sheet, decision, actor);
-    if (!outcome.ok) return;
+    var outcome = core.decideDealSheetIdempotent(state.sheet, decision, actor);
+    if (!outcome.ok || outcome.duplicate) return;
     state.sheet = outcome.sheet;
     log("human decision", actor + " " + decision + " deal sheet version " +
       state.sheet.version + ", fingerprint " + state.sheet.fingerprint +
@@ -720,12 +734,28 @@
   function traceHtml(trace) {
     return '<ol class="trace-list">' + trace.map(function (step) {
       var tag = step.status === "done" ? "tag-ok" : step.status === "blocked" ? "tag-bad" : "tag-wait";
-      return '<li class="trace-step trace-' + esc(step.status) + '">' +
+      var href = core.traceDeepLink("arbiter.html", step.key);
+      return '<li class="trace-step trace-' + esc(step.status) + '" id="trace-' +
+        esc(step.key) + '" tabindex="-1">' +
         '<span class="trace-icon">' + icon(step.status === "done" ? "check" : step.status === "blocked" ? "cross" : "clock") + '</span>' +
         '<div><strong>' + esc(step.label) + ' <span class="tag ' + tag + '">' + esc(step.status) + '</span></strong>' +
         '<small>' + esc(step.mode) + (step.at ? ' · ' + esc(step.at) : ' · no timestamp yet') + '</small>' +
-        '<p>' + esc(step.detail) + '</p></div></li>';
+        '<p>' + esc(step.detail) + '</p>' +
+        '<p><a class="trace-link" href="' + esc(href) + '">Link to this step</a></p></div></li>';
     }).join("") + '</ol>';
+  }
+  function applyTraceDeepLink() {
+    var parsed = core.parseTraceDeepLink(window.location.href);
+    document.querySelectorAll(".trace-target").forEach(function (node) {
+      node.classList.remove("trace-target");
+      node.removeAttribute("aria-current");
+    });
+    if (!parsed) return;
+    var target = el(parsed.anchor);
+    if (!target) return;
+    target.classList.add("trace-target");
+    target.setAttribute("aria-current", "true");
+    target.scrollIntoView({ block: "center" });
   }
   function currentTrace() {
     return core.buildAgentTrace({
@@ -747,6 +777,7 @@
     }
     var judgeTrace = el("agent-trace");
     if (judgeTrace) judgeTrace.innerHTML = traceHtml(currentTrace());
+    applyTraceDeepLink();
   }
   function downloadJson(name, data) {
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -798,6 +829,109 @@
         out.innerHTML = receiptChecksHtml(core.verifyReceipt(JSON.parse(raw)));
       } catch (e) {
         out.innerHTML = '<p><strong>Receipt failed verification.</strong> That text is not valid JSON, so no check could pass.</p>';
+      }
+    });
+  }
+  function manifestChecksHtml(checks) {
+    return (checks || []).map(function (check) {
+      return '<p>' + icon(check.ok ? "check" : "cross") + ' <strong>' +
+        esc(check.name) + ':</strong> ' + (check.ok ? "pass" : "fail") +
+        '. ' + esc(check.detail) + '</p>';
+    }).join("");
+  }
+  function signedManifestHtml(data, heading) {
+    var manifest = data.manifest || {};
+    return '<p><strong>' + esc(heading) + '.</strong> Audit head ' +
+      '<span class="mono hash-wrap">' + esc(manifest.auditHead) + '</span>, ' +
+      esc(manifest.auditCount) + ' events, sheet fingerprint ' +
+      '<span class="mono hash-wrap">' + esc(manifest.sheetFingerprint || "none") +
+      '</span>.</p><p>Manifest hash<br><span class="mono hash-wrap">' +
+      esc(manifest.manifestHash) + '</span></p><p>' + esc(data.algorithm || "") +
+      ' signature<br><span class="mono hash-wrap">' + esc(data.signature || "") +
+      '</span></p><p>Public key fingerprint<br><span class="mono hash-wrap">' +
+      esc(data.publicKeyFingerprint || "") + '</span></p><p>' +
+      esc(data.note || "") + '</p>';
+  }
+  async function signManifest(sample) {
+    var out = el("manifest-output");
+    var source = sample || !state.sheet || !state.audit.length
+      ? core.judgeSample("deal") : null;
+    var payload = source
+      ? { action: "sign", sheet: source.sheet, audit: source.audit,
+          commitments: source.commitments }
+      : { action: "sign", sheet: state.sheet, audit: state.audit,
+          commitments: state.mandateCommitments };
+    try {
+      var response = await fetch("api/audit-manifest", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      var data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Signing failed.");
+      state.signedManifest = data;
+      out.innerHTML = signedManifestHtml(data,
+        source ? "Sample audit manifest signed" : "Audit manifest signed") +
+        manifestChecksHtml(core.verifyAuditManifest(data.manifest,
+          { sheet: payload.sheet, audit: payload.audit,
+            commitments: payload.commitments }).checks);
+    } catch (e) {
+      var manifest = core.buildAuditManifest({ sheet: payload.sheet,
+        audit: payload.audit, commitments: payload.commitments,
+        issuedAt: new Date().toISOString() });
+      state.signedManifest = null;
+      out.innerHTML = '<p><strong>Unsigned manifest only.</strong> The signing API ' +
+        'is unreachable here, so no signature is claimed. Manifest hash<br>' +
+        '<span class="mono hash-wrap">' + esc(manifest.manifestHash) +
+        '</span></p><p>Audit head <span class="mono hash-wrap">' +
+        esc(manifest.auditHead) + '</span>, ' + esc(manifest.auditCount) +
+        ' events. Deploy the API or run it locally for an Ed25519 signature.</p>' +
+        manifestChecksHtml(core.verifyAuditManifest(manifest,
+          { sheet: payload.sheet, audit: payload.audit,
+            commitments: payload.commitments }).checks);
+    }
+  }
+  function wireSignedManifest() {
+    if (!el("sign-manifest")) return;
+    on("sign-manifest", "click", function () { signManifest(false); });
+    on("sign-manifest-sample", "click", function () { signManifest(true); });
+    on("export-manifest", "click", function () {
+      var out = el("manifest-output");
+      if (!state.signedManifest) {
+        out.textContent = "Sign a manifest first, then export it.";
+        return;
+      }
+      downloadJson("fairtable-signed-audit-manifest.json", state.signedManifest);
+      out.innerHTML = '<p>Signed manifest exported. It holds the manifest, ' +
+        'signature and public key. No private mandate, no salt, no private key.</p>';
+    });
+    on("verify-manifest-paste", "click", async function () {
+      var out = el("manifest-output");
+      var raw = el("manifest-paste") ? el("manifest-paste").value.trim() : "";
+      if (!raw) { out.textContent = "Paste a signed manifest JSON first, or sign one above."; return; }
+      var envelope;
+      try { envelope = JSON.parse(raw); }
+      catch (e) {
+        out.innerHTML = '<p><strong>Manifest failed verification.</strong> That text is not valid JSON.</p>';
+        return;
+      }
+      try {
+        var response = await fetch("api/audit-manifest", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "verify", envelope: envelope })
+        });
+        var data = await response.json();
+        out.innerHTML = '<p><strong>Signed manifest ' +
+          (data.ok ? "verified" : "failed verification") + '.</strong> ' +
+          esc(data.signature ? data.signature.detail : "") + '</p>' +
+          manifestChecksHtml(data.structural ? data.structural.checks : []) +
+          '<p>Public key fingerprint<br><span class="mono hash-wrap">' +
+          esc(data.publicKeyFingerprint || "none") + '</span></p><p>' +
+          esc(data.note || "") + '</p>';
+      } catch (e) {
+        var structural = core.verifyAuditManifest(envelope.manifest || envelope);
+        out.innerHTML = '<p><strong>Structural checks only.</strong> The signing API ' +
+          'is unreachable here, so the Ed25519 signature was not verified.</p>' +
+          manifestChecksHtml(structural.checks);
       }
     });
   }
@@ -980,7 +1114,9 @@
   if (state.attemptNote && el("attempt-note")) el("attempt-note").textContent = state.attemptNote;
   renderSheet(state.sheet);
   renderTimeline();
+  window.addEventListener("hashchange", applyTraceDeepLink);
   renderAuditActions();
+  wireSignedManifest();
   wireCommitmentProof();
   wireAdversarial();
   renderSheetHistory();

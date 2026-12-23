@@ -17,15 +17,32 @@
   function icon(name) {
     return '<svg aria-hidden="true"><use href="#icon-' + name + '"></use></svg>';
   }
-  function traceHtml(trace) {
+  function traceHtml(trace, judgeStep) {
+    var stepNumber = judgeStep === 2 ? 2 : 1;
     return '<ol class="trace-list">' + trace.map(function (step) {
       var tag = step.status === "done" ? "tag-ok" : step.status === "blocked" ? "tag-bad" : "tag-wait";
-      return '<li class="trace-step trace-' + esc(step.status) + '">' +
+      var href = core.traceDeepLink("judge.html", step.key, { judgeStep: stepNumber });
+      return '<li class="trace-step trace-' + esc(step.status) + '" id="step-' +
+        stepNumber + '-trace-' + esc(step.key) + '" tabindex="-1">' +
         '<span class="trace-icon">' + icon(step.status === "done" ? "check" : step.status === "blocked" ? "cross" : "clock") + '</span>' +
         '<div><strong>' + esc(step.label) + ' <span class="tag ' + tag + '">' + esc(step.status) + '</span></strong>' +
         '<small>' + esc(step.mode) + (step.at ? ' · ' + esc(step.at) : ' · no timestamp yet') + '</small>' +
-        '<p>' + esc(step.detail) + '</p></div></li>';
+        '<p>' + esc(step.detail) + '</p>' +
+        '<p><a class="trace-link" href="' + esc(href) + '">Link to this step</a></p></div></li>';
     }).join("") + '</ol>';
+  }
+  function applyTraceDeepLink() {
+    var parsed = core.parseTraceDeepLink(window.location.href);
+    document.querySelectorAll(".trace-target").forEach(function (node) {
+      node.classList.remove("trace-target");
+      node.removeAttribute("aria-current");
+    });
+    if (!parsed) return;
+    var target = el(parsed.anchor);
+    if (!target) return;
+    target.classList.add("trace-target");
+    target.setAttribute("aria-current", "true");
+    target.scrollIntoView({ block: "center" });
   }
   function adversarialHtml(assessed) {
     return '<p><strong>' + assessed.refused + ' refused, ' + assessed.downgraded +
@@ -47,8 +64,9 @@
       'Deal sheet version ' + sample.sheet.version + ', fingerprint <span class="mono">' +
       esc(sample.sheet.fingerprint) + '</span>, status ' +
       esc(sample.sheet.status.replace("-", " ")) + '. Both people must approve the same fingerprint.</p>' +
-      '<h3 class="subhead">Agent trace</h3>' + traceHtml(sample.trace) +
+      '<h3 class="subhead">Agent trace</h3>' + traceHtml(sample.trace, 1) +
       '<p class="trace-note">Discovery and consent are simulated sample steps in this tab. Evidence labels, terms checks and the arbiter are real deterministic code. On the Checks page the same sample seals mandates server side when the API is reachable.</p>';
+    applyTraceDeepLink();
   }
 
   function step2() {
@@ -57,12 +75,13 @@
     el("judge-step-2-output").innerHTML =
       '<p class="judge-result"><strong>No deal.</strong> ' + esc(noDeal.result.reason) +
       ' The gap between the limits is not shown, and path suggestions change scope or rights, never hint at the gap.</p>' +
-      traceHtml(noDeal.trace) +
+      traceHtml(noDeal.trace, 2) +
       '<p class="judge-result"><strong>Blocked before price.</strong> ' + esc(missing.result.reason) + '</p>' +
       '<ul class="adversarial-list">' + missing.checklist.blockers.map(function (b) {
         return '<li><strong>' + esc(b) + '</strong></li>';
       }).join("") + '</ul>' +
       '<p class="trace-note">Blocked term checks do not consume price attempts. Repeated identical price runs are refused by the probing budget, shown on the Checks page.</p>';
+    applyTraceDeepLink();
   }
 
   function step3() {
@@ -108,7 +127,16 @@
   /* Deep links from Home run the named step once, so one click there is
      enough to see the result. */
   var hash = window.location.hash;
-  if (hash === "#step-1") step1();
+  var traceLink = core.parseTraceDeepLink(window.location.href);
+  if (traceLink && traceLink.judgeStep === 2) step2();
+  else if (traceLink) step1();
+  else if (hash === "#step-1") step1();
   else if (hash === "#step-2") step2();
   else if (hash === "#step-3") step3();
+  window.addEventListener("hashchange", function () {
+    var parsed = core.parseTraceDeepLink(window.location.href);
+    if (parsed && !el(parsed.anchor)) {
+      if (parsed.judgeStep === 2) step2(); else step1();
+    } else applyTraceDeepLink();
+  });
 })();
