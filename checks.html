@@ -107,6 +107,7 @@ try {
     <a href="audit.html">Audit</a>
     <a href="trust.html">Trust</a>
     <a href="conformance.html">Conformance</a>
+    <a href="judge.html">Judge flow</a>
   </nav>
   <a class="btn btn-topbar-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <button type="button" class="theme-button" id="theme-button" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
@@ -130,6 +131,7 @@ try {
     <a href="audit.html"><span>Audit</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="trust.html"><span>Trust</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
@@ -162,6 +164,17 @@ try {
     <div id="checklist-wrap" hidden>
       <h3 class="subhead"><svg aria-hidden="true"><use href="#icon-list"></use></svg> Evidence and terms checklist</h3>
       <ul class="checklist" id="checklist"></ul>
+    </div>
+
+    <div class="adversarial-block" id="adversarial">
+      <h3 class="subhead"><svg aria-hidden="true"><use href="#icon-shield"></use></svg> Adversarial evidence and probing</h3>
+      <p>Forged verified claims, duplicates, stale checks, mismatched hosts and another creator evidence are refused or downgraded with reasons. Repeated identical runs are refused so the other limit cannot be probed.</p>
+      <div class="conformance-actions">
+        <button type="button" class="btn btn-ghost" id="run-adversarial">Run adversarial evidence checks</button>
+        <button type="button" class="btn btn-ghost" id="run-probing">Run probing guard demo</button>
+      </div>
+      <div id="adversarial-output" aria-live="polite"></div>
+      <div id="probing-output" aria-live="polite"></div>
     </div>
 
     <p class="next-step" id="checks-next" hidden><a class="btn btn-primary" href="arbiter.html">See the arbiter result <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a></p>

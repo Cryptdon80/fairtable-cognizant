@@ -645,3 +645,40 @@ html[data-theme="dark"] .empty-state{background:#0d2a20;border-color:#ffffff2b}
 .timeline-list small{display:block;opacity:.75;word-break:break-word}
 .card label input[type="range"]{width:100%;accent-color:var(--cobalt)}
 .peer-log{white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);border-radius:14px;padding:14px;font-size:12px}
+
+/* 9.8 review fixes: agent trace, judge flow, commitment proof, adversarial */
+.trace-note{color:var(--ink-2);font-size:14px}
+.trace-list{list-style:none;margin:14px 0;padding:0;display:grid;gap:10px}
+.trace-step{display:flex;gap:12px;align-items:flex-start;border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:16px;padding:14px;min-width:0}
+.trace-step>div{min-width:0}
+.trace-step p{margin:6px 0 0;color:var(--ink-2);overflow-wrap:anywhere}
+.trace-step small{display:block;opacity:.78;margin-top:3px;overflow-wrap:anywhere}
+.trace-icon{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#dcf2dc;color:#17663a}
+.trace-icon svg{width:17px;height:17px}
+.trace-blocked .trace-icon{background:#fee2e2;color:#991b1b}
+.trace-waiting .trace-icon{background:#fef3c7;color:#92400e}
+.judge-flow{padding:clamp(30px,5vw,54px) 0;border-bottom:1.5px solid var(--ink)}
+.judge-flow h2{margin:0 0 8px;font-size:clamp(30px,4.4vw,52px);line-height:1.02;letter-spacing:-.04em}
+.judge-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0 14px}
+.judge-grid article{border:1px solid #0b35271c;border-radius:24px;background:#ffffffc9;box-shadow:0 18px 44px #0b352714;padding:24px;display:grid;gap:10px;align-content:start;min-width:0}
+.judge-grid h3{margin:0;letter-spacing:-.02em}
+.judge-grid p{margin:0;color:var(--ink-2)}
+.judge-grid .btn{justify-self:start}
+.judge-result{font-size:17px;overflow-wrap:anywhere}
+.hash-wrap{overflow-wrap:anywhere;word-break:break-all}
+.proof-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 4px}
+.proof-grid .field{min-width:0}
+.proof-grid input,.proof-grid select{width:100%;min-width:0}
+.receipt-field{margin-top:18px}
+.receipt-field textarea{width:100%;border:1px solid #0b35272b;border-radius:12px;background:#fff;padding:13px 15px;font:inherit;font-size:14px;resize:vertical}
+.adversarial-block{margin-top:26px;border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent);padding-top:20px}
+.adversarial-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:10px}
+.adversarial-list li{border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);border-radius:14px;padding:12px 14px;min-width:0;overflow-wrap:anywhere}
+.adversarial-list small{display:block;color:var(--ink-2);margin-top:4px}
+html[data-theme="dark"] .judge-grid article{background:#0d2a20cc;border-color:#ffffff1c}
+html[data-theme="dark"] .trace-icon{background:#57d97726;color:#8df0a7}
+html[data-theme="dark"] .trace-blocked .trace-icon{background:#f8717130;color:#fecaca}
+html[data-theme="dark"] .trace-waiting .trace-icon{background:#f5b84c26;color:#ffd98a}
+html[data-theme="dark"] .receipt-field textarea{background:#04120c99;border-color:#ffffff26;color:var(--ink)}
+@media(max-width:820px){.judge-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.proof-grid{grid-template-columns:1fr}.trace-step{padding:12px}}

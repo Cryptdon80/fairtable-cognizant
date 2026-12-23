@@ -70,6 +70,8 @@
     sheetHistory: [],
     mandateCommitments: null,
     checklist: null,
+    sampleKind: null,
+    commitmentSalts: null,
     lastBrief: null,
     lastOffer: null,
     attemptNote: ""
@@ -209,6 +211,9 @@
         var sealed = await Promise.all([sealOne("brand", buyer), sealOne("creator", seller)]);
         state.sealedTokens = { brand: sealed[0].token, creator: sealed[1].token };
         state.mandateCommitments = { brand: sealed[0].commitment, creator: sealed[1].commitment };
+        /* Salts return only to the sealing side and stay in memory only.
+           They are never stored, logged or put in a receipt. */
+        state.commitmentSalts = { brand: sealed[0].salt || null, creator: sealed[1].salt || null };
         state.serverArbiter = true;
         state.mandates = null;
         log("mandates", "Both private mandates sealed by the server arbiter. Browser holds sealed tokens only.");
@@ -217,9 +222,10 @@
         state.serverArbiter = false;
         state.sealedTokens = null;
         state.mandates = { buyerMax: buyer, sellerMin: seller, currency: "NGN" };
+        state.commitmentSalts = { brand: randomSalt(), creator: randomSalt() };
         state.mandateCommitments = {
-          brand: core.mandateCommitment("brand", buyer, randomSalt()),
-          creator: core.mandateCommitment("creator", seller, randomSalt())
+          brand: core.mandateCommitmentFull("brand", buyer, state.commitmentSalts.brand),
+          creator: core.mandateCommitmentFull("creator", seller, state.commitmentSalts.creator)
         };
         log("mandates", "Server arbiter unavailable. Local prototype fallback used, figures held in memory only.");
       }
@@ -227,9 +233,10 @@
       if (el("buyer-max")) el("buyer-max").value = "";
       if (el("seller-min")) el("seller-min").value = "";
       if (el("buyer-mandate-status")) el("buyer-mandate-status").textContent =
-        "Brand mandate sealed. Commitment " + state.mandateCommitments.brand + ".";
+        "Brand mandate sealed. Salted SHA-256 commitment " + state.mandateCommitments.brand + ". Verify it on the Audit page with the salt kept private.";
       if (el("seller-mandate-status")) el("seller-mandate-status").textContent =
-        "Creator mandate sealed. Commitment " + state.mandateCommitments.creator + ".";
+        "Creator mandate sealed. Salted SHA-256 commitment " + state.mandateCommitments.creator + ". Verify it on the Audit page with the salt kept private.";
+      renderCommitmentProof();
     }
     saveStore();
     return state.sealedTokens || state.mandates;
@@ -491,6 +498,17 @@
 
     log("brief", "Brief read: " + brief.deliverableCount + " clips, " +
       brief.deadlineDays + " day deadline, " + brief.usageDays + " days of usage.");
+    log("discovery", state.sampleKind
+      ? "Sample creator peer read in this tab. Public terms only, simulated discovery."
+      : "Creator public offer read. Public terms only, no private mandate requested.");
+    log("consent", state.sampleKind
+      ? "Sample consent granted to share public terms for this run."
+      : "Public terms shared for this run. The creator peer page asks for consent before any peer exchange.");
+    var evidenceSet = core.assessEvidenceSet(offer.evidence);
+    var adversarial = core.assessAdversarialEvidence(offer.evidence, null, { creatorName: offer.creatorName });
+    log("evidence", "Evidence labelled: " + evidenceSet.verified + " verified, " +
+      evidenceSet.linked + " linked, " + evidenceSet.unproven + " unproven, " +
+      evidenceSet.duplicates + " duplicate, " + adversarial.refused + " refused as proof.");
 
     var locked = await lockMandates();
     var run;
@@ -593,6 +611,8 @@
 
   function loadSample(kind) {
     /* A sample is a fresh demo run, so judges always get the full flow. */
+    state.sampleKind = kind;
+    state.commitmentSalts = null;
     state.negotiation = core.createNegotiationState();
     state.audit = [];
     state.result = null;
@@ -663,6 +683,8 @@
   }
 
   function resetRun() {
+    state.sampleKind = null;
+    state.commitmentSalts = null;
     state.negotiation = core.createNegotiationState();
     state.audit = [];
     state.result = null;
@@ -695,23 +717,36 @@
   }
 
 
+  function traceHtml(trace) {
+    return '<ol class="trace-list">' + trace.map(function (step) {
+      var tag = step.status === "done" ? "tag-ok" : step.status === "blocked" ? "tag-bad" : "tag-wait";
+      return '<li class="trace-step trace-' + esc(step.status) + '">' +
+        '<span class="trace-icon">' + icon(step.status === "done" ? "check" : step.status === "blocked" ? "cross" : "clock") + '</span>' +
+        '<div><strong>' + esc(step.label) + ' <span class="tag ' + tag + '">' + esc(step.status) + '</span></strong>' +
+        '<small>' + esc(step.mode) + (step.at ? ' · ' + esc(step.at) : ' · no timestamp yet') + '</small>' +
+        '<p>' + esc(step.detail) + '</p></div></li>';
+    }).join("") + '</ol>';
+  }
+  function currentTrace() {
+    return core.buildAgentTrace({
+      audit: state.audit, result: state.result, checklist: state.checklist,
+      sheet: state.sheet, sample: !!state.sampleKind, serverArbiter: state.serverArbiter,
+      evidence: state.lastOffer ? core.assessEvidenceSet(state.lastOffer.evidence) : null
+    });
+  }
   function renderTimeline() {
     var box = el("negotiation-timeline");
-    if (!box) return;
-    var agents = [
-      ["Brand agent", state.lastBrief ? "Brief published" : "Waiting for brief"],
-      ["Creator agent", state.lastOffer ? "Public offer received" : "Waiting for offer"],
-      ["Fair Offer Engine", state.result ? state.result.outcome.replace("-", " ") : "Not run yet"],
-      ["Humans", state.sheet ? state.sheet.status.replace("-", " ") : "No sheet yet"]
-    ];
-    box.innerHTML = '<div class="agent-status-grid">' + agents.map(function (a) {
-      return '<article><small>' + esc(a[0]) + '</small><strong>' + esc(a[1]) + '</strong></article>';
-    }).join("") + '</div>' + (state.audit.length
-      ? '<ol class="timeline-list">' + state.audit.map(function (e) {
-          return '<li><span>' + e.seq + '</span><div><strong>' + esc(e.summary) + '</strong><small>' +
-            esc(e.type) + ' · ' + esc(e.at || "") + ' · hash ' + esc(e.hash) + '</small></div></li>';
-        }).join("") + '</ol>'
-      : '<p>No negotiation events yet. Run the sample deal.</p>');
+    if (box) {
+      box.innerHTML = '<p class="trace-note">Live agent trace for this tab session. Simulated steps say so. Real checks and the deterministic arbiter say so too.</p>' +
+        traceHtml(currentTrace()) + (state.audit.length
+        ? '<h3 class="subhead">Events in order</h3><ol class="timeline-list">' + state.audit.map(function (e) {
+            return '<li><span>' + e.seq + '</span><div><strong>' + esc(e.summary) + '</strong><small>' +
+              esc(e.type) + ' · ' + esc(e.at || "") + ' · hash ' + esc(e.hash) + '</small></div></li>';
+          }).join("") + '</ol>'
+        : '<p>No negotiation events yet. Run the sample deal.</p>');
+    }
+    var judgeTrace = el("agent-trace");
+    if (judgeTrace) judgeTrace.innerHTML = traceHtml(currentTrace());
   }
   function downloadJson(name, data) {
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -719,29 +754,137 @@
     a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
   }
+  function verifyRowsHtml(detailed) {
+    if (!detailed.count) return '<p>No audit events yet. Run the sample deal first, then verify.</p>';
+    return '<p><strong>Chain ' + (detailed.ok ? "verified" : "broken") + '.</strong> ' +
+      detailed.count + ' events checked. Head hash <span class="mono hash-wrap">' + esc(detailed.head) + '</span></p>' +
+      detailed.rows.map(function (r) {
+        return '<p>' + r.seq + '. ' + esc(r.type) + ': ' + (r.ok ? "verified" : "failed") +
+          '. ' + esc(r.detail) + (r.at ? ' <small>' + esc(r.at) + '</small>' : '') + '</p>';
+      }).join("");
+  }
+  function receiptChecksHtml(verified) {
+    return '<p><strong>Receipt ' + (verified.ok ? "verified" : "failed verification") + '.</strong></p>' +
+      verified.checks.map(function (c) {
+        return '<p>' + icon(c.ok ? "check" : "cross") + ' <strong>' + esc(c.name) + ':</strong> ' +
+          (c.ok ? "pass" : "fail") + '. ' + esc(c.detail) + '</p>';
+      }).join("") + verifyRowsHtml(verified.audit);
+  }
   function renderAuditActions() {
     var out = el("audit-action-output");
     if (!out) return;
     on("verify-audit", "click", function () {
-      var detailed = core.verifyAuditDetailed(state.audit);
-      out.innerHTML = '<strong>Chain ' + (detailed.ok ? "verified" : "broken") + '.</strong>' +
-        detailed.rows.map(function (r) {
-          return '<p>' + r.seq + '. ' + esc(r.type) + ': ' + (r.ok ? "verified" : "failed") + '. ' + esc(r.detail) + '</p>';
-        }).join("");
+      out.innerHTML = verifyRowsHtml(core.verifyAuditDetailed(state.audit));
     });
     on("tamper-test", "click", function () {
       if (!state.audit.length) { out.textContent = "Run a sample first, then tamper with a copy."; return; }
-      var copy = JSON.parse(JSON.stringify(state.audit));
-      copy[0].summary = "Tampered summary";
-      out.innerHTML = '<strong>Tamper test on a copy: ' +
-        (core.verifyAudit(copy) ? "not detected" : "detected, chain broken") +
-        '.</strong><p>Your real audit was not changed and still ' +
-        (core.verifyAudit(state.audit) ? "verifies." : "does not verify.") + '</p>';
+      var demo = core.tamperAuditCopy(state.audit, 0);
+      out.innerHTML = '<p><strong>Tamper demo on a copy: ' +
+        (demo.verification.ok ? "not detected" : "detected at event " + demo.tamperedSeq + ", chain broken") +
+        '.</strong> Your real audit was not changed and still ' +
+        (demo.originalVerification.ok ? "verifies event by event." : "does not verify.") + '</p>' +
+        verifyRowsHtml(demo.verification);
     });
     on("export-receipt", "click", function () {
-      downloadJson("fairtable-receipt.json",
-        core.buildReceipt(state.sheet, state.audit, state.mandateCommitments, new Date().toISOString()));
-      out.textContent = "Receipt exported. It contains the sheet, audit chain and commitments. No private mandate.";
+      var receipt = core.buildReceipt(state.sheet, state.audit, state.mandateCommitments, new Date().toISOString());
+      downloadJson("fairtable-receipt.json", receipt);
+      out.innerHTML = '<p>Receipt exported. It contains the sheet, audit chain and commitments. No private mandate, no salt.</p>' +
+        receiptChecksHtml(core.verifyReceipt(receipt));
+    });
+    on("verify-receipt-paste", "click", function () {
+      var raw = el("receipt-paste") ? el("receipt-paste").value.trim() : "";
+      if (!raw) { out.textContent = "Paste an exported receipt JSON first, or export one above."; return; }
+      try {
+        out.innerHTML = receiptChecksHtml(core.verifyReceipt(JSON.parse(raw)));
+      } catch (e) {
+        out.innerHTML = '<p><strong>Receipt failed verification.</strong> That text is not valid JSON, so no check could pass.</p>';
+      }
+    });
+  }
+  function renderCommitmentProof() {
+    var box = el("commitment-current");
+    if (box) {
+      box.innerHTML = state.mandateCommitments
+        ? '<p><strong>Brand commitment</strong><br><span class="mono hash-wrap">' + esc(state.mandateCommitments.brand) + '</span></p>' +
+          '<p><strong>Creator commitment</strong><br><span class="mono hash-wrap">' + esc(state.mandateCommitments.creator) + '</span></p>' +
+          '<p>Full salted SHA-256. The salt is not stored, logged or exported. Keep it private: salt plus commitment can be used to guess round figures.</p>'
+        : '<p>No mandate sealed in this tab session yet. Run the sample deal, or create a commitment below.</p>';
+    }
+    var expected = el("commit-expected");
+    if (expected && state.mandateCommitments && !expected.value) {
+      expected.value = state.mandateCommitments.brand;
+    }
+  }
+  function wireCommitmentProof() {
+    if (!el("commit-verify")) return;
+    renderCommitmentProof();
+    on("commit-create", "click", function () {
+      var side = el("commit-side").value;
+      var amount = parseFloat(el("commit-amount").value);
+      var salt = el("commit-salt").value.trim() || randomSalt();
+      var commitment = core.mandateCommitmentFull(side, amount, salt);
+      el("commit-amount").value = "";
+      if (!commitment) { el("commit-output").textContent = "Enter a positive private figure first. It is cleared after use and never shown."; return; }
+      el("commit-salt").value = salt;
+      el("commit-expected").value = commitment;
+      el("commit-output").innerHTML = '<p><strong>Commitment created locally.</strong><br><span class="mono hash-wrap">' +
+        esc(commitment) + '</span></p><p>Save the salt privately and publish only the commitment. The figure was cleared from the field, not sent, not stored and not logged.</p>';
+    });
+    on("commit-verify", "click", function () {
+      var result = core.verifyMandateCommitment(el("commit-side").value,
+        parseFloat(el("commit-amount").value), el("commit-salt").value.trim(),
+        el("commit-expected").value.trim());
+      el("commit-amount").value = "";
+      el("commit-output").innerHTML = '<p>' + icon(result.match ? "check" : "cross") +
+        ' <strong>' + (result.match ? "Match" : "Mismatch") + '.</strong> ' + esc(result.detail) + '</p>' +
+        (result.recomputed ? '<p>Recomputed <span class="mono hash-wrap">' + esc(result.recomputed) + '</span></p>' : '');
+    });
+    on("commit-sample", "click", function () {
+      var sample = core.judgeSample("deal");
+      var proof = sample.commitmentProof;
+      el("commit-expected").value = proof.commitment;
+      el("commit-output").innerHTML =
+        '<p><strong>Sample commitment</strong><br><span class="mono hash-wrap">' + esc(proof.commitment) + '</span></p>' +
+        '<p>' + icon("check") + ' Correct sample entry: <strong>' + (proof.correctEntry.match ? "match" : "mismatch") + '</strong>. ' + esc(proof.correctEntry.detail) + '</p>' +
+        '<p>' + icon("cross") + ' Altered sample entry: <strong>' + (proof.alteredEntry.match ? "match" : "mismatch") + '</strong>. ' + esc(proof.alteredEntry.detail) + '</p>' +
+        '<p>' + esc(proof.note) + '</p>';
+    });
+  }
+  function adversarialHtml(assessed) {
+    return '<p><strong>' + assessed.refused + ' refused, ' + assessed.downgraded +
+      ' downgraded, ' + assessed.labelled + ' accepted at an honest label.</strong> ' + esc(assessed.note) + '</p>' +
+      '<ul class="adversarial-list">' + assessed.rows.map(function (row) {
+        var tag = row.verdict === "refused" ? "tag-bad" : row.verdict === "downgraded" ? "tag-wait" : "tag-ok";
+        return '<li><strong>' + esc(row.claim) + ' <span class="tag ' + tag + '">' + esc(row.verdict) +
+          '</span> <span class="tag">' + esc(row.label) + '</span></strong>' +
+          row.reasons.map(function (r) { return '<small>' + esc(r) + '</small>'; }).join("") + '</li>';
+      }).join("") + '</ul>';
+  }
+  function wireAdversarial() {
+    on("run-adversarial", "click", function () {
+      var assessed = core.assessAdversarialEvidence(core.adversarialEvidenceSample(),
+        null, { creatorName: "Sample creator" });
+      el("adversarial-output").innerHTML = adversarialHtml(assessed);
+      log("evidence", "Adversarial evidence demo ran. " + assessed.refused +
+        " refused, " + assessed.downgraded + " downgraded, reasons shown.");
+    });
+    on("run-probing", "click", function () {
+      /* Isolated sample state. The real pair budget is not touched and no
+         sample limit is rendered. */
+      var brief = readBrief(); var offer = readOffer();
+      var isolated = core.createNegotiationState();
+      var rows = [];
+      for (var i = 1; i <= 4; i += 1) {
+        var budget = core.attemptBudgetCheck(isolated, brief, offer);
+        var run = core.runNegotiation(isolated, brief, offer,
+          { buyerMax: 180000, sellerMin: 120000, currency: "NGN" });
+        isolated = run.state;
+        rows.push('<p>Run ' + i + ': <strong>' + esc(String(run.result.outcome).replace("-"," ")) +
+          '</strong>. ' + esc(budget.allowed ? run.result.reason : budget.reason) + '</p>');
+      }
+      el("probing-output").innerHTML = rows.join("") +
+        '<p>Sample probing demo in isolated state. Your real pair budget was not used. Coarse bands and attempt limits reduce leakage. They do not remove it.</p>';
+      log("arbiter", "Probing guard demo ran in isolated sample state. The fourth identical run was refused.");
     });
   }
   function renderSheetHistory() {
@@ -838,6 +981,8 @@
   renderSheet(state.sheet);
   renderTimeline();
   renderAuditActions();
+  wireCommitmentProof();
+  wireAdversarial();
   renderSheetHistory();
   renderSimulator();
 

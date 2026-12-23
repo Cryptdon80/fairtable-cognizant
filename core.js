@@ -1006,20 +1006,35 @@
   /* Review upgrade 2026-12-23: independent verification, evidence set
      provenance, explainable arbiter, simulator, peer protocol helpers. */
   function verifyAuditDetailed(log) {
-    if (!Array.isArray(log)) return { ok:false, rows:[{seq:0,ok:false,detail:"Audit log is not a list."}] };
-    var prev="genesis", rows=[];
+    if (!Array.isArray(log)) return { ok:false, rows:[{seq:0,ok:false,detail:"Audit log is not a list."}], head:null, count:0 };
+    var prev="genesis", rows=[], seenHashes={};
     for (var i=0;i<log.length;i+=1){
-      var e=log[i], problems=[];
-      if(!isPlainObject(e)){rows.push({seq:i+1,ok:false,detail:"Entry is not an object."});continue;}
+      var e=log[i], problems=[], checks=[];
+      if(!isPlainObject(e)){rows.push({seq:i+1,ok:false,checks:["entry is an object"],detail:"Entry is not an object."});continue;}
+      checks.push("sequence", "previous hash link", "entry hash", "type and summary", "timestamp", "no private mandate keys", "hash not repeated");
       if(e.seq!==i+1)problems.push("sequence out of order");
       if(e.prevHash!==prev)problems.push("previous hash link broken");
       var copy={};Object.keys(e).forEach(function(k){if(k!=="hash")copy[k]=e[k];});
       if(sha256Hex(canonical(copy)).slice(0,16)!==e.hash)problems.push("entry hash does not match its contents");
-      rows.push({seq:e.seq,type:e.type||"event",at:e.at||null,hash:e.hash||null,
-        ok:problems.length===0,detail:problems.length?problems.join("; "):"Hash and chain link verified."});
+      if(!cleanText(e.type)||!cleanText(e.summary))problems.push("type or summary missing");
+      if(e.at!==null&&e.at!==undefined&&!isFinite(new Date(e.at).getTime()))problems.push("timestamp is not a valid date");
+      var text=JSON.stringify(e);
+      PRIVATE_KEYS.forEach(function(k){if(text.indexOf('"'+k+'"')!==-1)problems.push("private mandate key present: "+k);});
+      if(e.hash&&seenHashes[e.hash])problems.push("hash repeated from an earlier entry");
+      if(e.hash)seenHashes[e.hash]=true;
+      rows.push({seq:e.seq,type:e.type||"event",at:e.at||null,hash:e.hash||null,checks:checks,
+        ok:problems.length===0,detail:problems.length?problems.join("; "):"Sequence, chain link, entry hash, timestamp and privacy checks verified."});
       prev=e.hash;
     }
-    return {ok:rows.every(function(r){return r.ok;}),rows:rows,head:prev,count:log.length};
+    return {ok:log.length>0&&rows.every(function(r){return r.ok;}),rows:rows,head:prev,count:log.length,
+      empty:log.length===0};
+  }
+  function tamperAuditCopy(log, index) {
+    var copy=JSON.parse(JSON.stringify(Array.isArray(log)?log:[]));
+    var at=isWholeNumber(index,0)&&index<copy.length?index:0;
+    if(copy.length)copy[at].summary=String(copy[at].summary||"")+" [tampered copy]";
+    return {copy:copy,tamperedSeq:copy.length?copy[at].seq:null,
+      verification:verifyAuditDetailed(copy),originalVerification:verifyAuditDetailed(log)};
   }
   function buildReceipt(sheet,log,commitments,issuedAt){
     var receipt=sanitizeForPublic({kind:"fairtable-receipt-v1",
@@ -1034,11 +1049,18 @@
       return {ok:false,checks:[{name:"Receipt kind",ok:false,detail:"Not a FairTable receipt."}]};
     var copy={};Object.keys(receipt).forEach(function(k){if(k!=="receiptHash")copy[k]=receipt[k];});
     var audit=verifyAuditDetailed(receipt.audit||[]);
+    var receiptText=JSON.stringify(receipt);
+    var commitmentsOk=isPlainObject(receipt.mandateCommitments)&&
+      ["brand","creator"].every(function(side){
+        return typeof receipt.mandateCommitments[side]==="string"&&
+          /^[0-9a-f]{16,64}$/i.test(receipt.mandateCommitments[side]);});
     var checks=[
       {name:"Receipt hash",ok:sha256Hex(canonical(copy)).slice(0,32)===receipt.receiptHash,detail:"Whole receipt contents match its hash."},
+      {name:"Issued time",ok:!!receipt.issuedAt&&isFinite(new Date(receipt.issuedAt).getTime()),detail:"Receipt carries a valid issued time."},
       {name:"Deal sheet fingerprint",ok:receipt.sheet?verifyDealSheet(receipt.sheet):false,detail:receipt.sheet?"Sheet terms match the approved fingerprint.":"No sheet in receipt."},
-      {name:"Audit chain",ok:audit.ok,detail:audit.count+" entries checked event by event."},
-      {name:"No private mandate keys",ok:JSON.stringify(receipt).indexOf("buyerMax")===-1&&JSON.stringify(receipt).indexOf("sellerMin")===-1,detail:"Private mandate fields are absent."}
+      {name:"Audit chain, every event",ok:audit.ok,detail:audit.count+" entries checked event by event: sequence, link, hash, timestamp and privacy."},
+      {name:"Mandate commitments present",ok:commitmentsOk,detail:"Both salted SHA-256 commitments are present. Commitments alone do not reveal a mandate."},
+      {name:"No private mandate keys",ok:PRIVATE_KEYS.every(function(k){return receiptText.indexOf('"'+k+'"')===-1;}),detail:"Private mandate fields are absent."}
     ];
     return {ok:checks.every(function(c){return c.ok;}),checks:checks,audit:audit};
   }
@@ -1101,6 +1123,213 @@
     return {ok:true,offer:sanitizeForPublic(response.offer)};
   }
 
+
+  /* 9.8 review fixes: agent trace, commitment proof, adversarial evidence,
+     probing guard and a one click judge sample. Public output only. */
+  function mandateCommitmentFull(side, amount, salt) {
+    if (!isPositiveNumber(amount) || !cleanText(salt) || !cleanText(side)) return null;
+    return sha256Hex(cleanText(side).toLowerCase() + "|" + amount + "|" + salt);
+  }
+  function verifyMandateCommitment(side, amount, salt, expected) {
+    var recomputed = mandateCommitmentFull(side, amount, salt);
+    var want = cleanText(expected).toLowerCase();
+    if (!recomputed || !/^[0-9a-f]{16,64}$/.test(want)) {
+      return { match:false, recomputed:recomputed, algorithm:"SHA-256, salted",
+        detail:"Enter the side, the private figure, its salt and the published commitment. Nothing is sent or stored by this check." };
+    }
+    var match = want.length === 64 ? recomputed === want : recomputed.slice(0, want.length) === want;
+    return { match:match, recomputed:recomputed, algorithm:"SHA-256, salted",
+      truncated:want.length < 64,
+      detail:match
+        ? "Match. The figure and salt recompute to the published commitment. The figure itself is not shown or logged."
+        : "Mismatch. This figure and salt do not recompute to the published commitment. The figure itself is not shown or logged." };
+  }
+
+  function buildAgentTrace(input) {
+    input = isPlainObject(input) ? input : {};
+    var audit = Array.isArray(input.audit) ? input.audit : [];
+    function firstOf(types) {
+      for (var i=0;i<audit.length;i+=1) if (types.indexOf(audit[i].type) !== -1) return audit[i];
+      return null;
+    }
+    function stage(key, label, event, status, mode, detail) {
+      return { key:key, label:label, status:status,
+        at:event ? (event.at || null) : null, mode:mode, detail:detail,
+        summary:event ? event.summary : null, hash:event ? (event.hash || null) : null };
+    }
+    var discovery = firstOf(["discovery","sample"]);
+    var consent = firstOf(["consent"]);
+    var evidenceEvent = firstOf(["evidence"]);
+    var terms = firstOf(["terms check","brief"]);
+    var arbiter = firstOf(["arbiter"]);
+    var approval = firstOf(["human decision","deal sheet"]);
+    var sample = input.sample !== false;
+    var peerMode = input.peerMode || (sample ? "Simulated sample peer in this tab" : "Peer exchange, consent required");
+    var arbiterMode = input.serverArbiter
+      ? "Real server run, sealed tokens only"
+      : "Local deterministic run in this browser";
+    var result = input.result || null;
+    var sheet = input.sheet || null;
+    var evidence = input.evidence || null;
+    return [
+      stage("discovery","Discovery",discovery,discovery?"done":"waiting",peerMode,
+        discovery ? "Public brief and public offer terms only. No private mandate was requested."
+          : "No peer has been read yet in this tab session."),
+      stage("consent","Consent",consent,consent?"done":(discovery?"waiting":"waiting"),
+        sample ? "Simulated sample consent" : "Real consent gate",
+        consent ? "Sharing public terms was allowed for this run. Consent can be revoked and restricted actions then fail closed."
+          : "Public terms are not shared until consent is granted. The creator peer page asks first."),
+      stage("evidence","Evidence",evidenceEvent,evidenceEvent?"done":"waiting",
+        "Real label checks on supplied evidence",
+        evidence ? (evidence.verified+" verified, "+evidence.linked+" linked, "+evidence.unproven+" unproven, "+evidence.duplicates+" duplicate. Sample links are never verified.")
+          : "Evidence claims are labelled verified, linked or unproven. A link alone is never verified."),
+      stage("terms","Terms check",terms,
+        input.checklist ? (input.checklist.blocked ? "blocked" : "done") : (terms ? "done" : "waiting"),
+        "Real deterministic checks",
+        input.checklist && input.checklist.blocked
+          ? "Blocked before price: "+input.checklist.blockers.join(" ")
+          : "Missing or mismatched required terms block the deal before price is considered."),
+      stage("arbiter","Arbiter",arbiter,result?"done":"waiting",arbiterMode,
+        result ? ("Outcome: "+String(result.outcome).replace("-"," ")+". "+(result.reason||"")+" A model never sets the price.")
+          : "The Mandate-Constrained Fair Offer Engine has not run yet."),
+      stage("approval","Human approval",approval,
+        sheet ? (sheet.status==="approved" ? "done" : sheet.status==="rejected" ? "blocked" : "waiting") : "waiting",
+        sample ? "Simulated sample sheet, real approval clicks" : "Real human decision",
+        sheet ? ("Deal sheet version "+sheet.version+", fingerprint "+sheet.fingerprint+", status "+String(sheet.status).replace("-"," ")+". Approving records the decision. It does not move money.")
+          : "No deal sheet yet. Both people must approve the same fingerprint. One approval is not a deal.")
+    ];
+  }
+
+  function assessAdversarialEvidence(evidence, nowIso, context) {
+    var list = Array.isArray(evidence) ? evidence : [];
+    var now = nowIso ? new Date(nowIso).getTime() : Date.now();
+    var creatorName = normalizeTerm(context && context.creatorName);
+    var seen = {};
+    var rows = list.map(function(entry) {
+      var assessed = classifyEvidence(entry);
+      var url = cleanText(entry && entry.url);
+      var host = "";
+      try { host = url ? new URL(url).hostname.toLowerCase() : ""; } catch (e) { host = ""; }
+      var reasons = [];
+      var verdict = "labelled";
+      var claimedLabel = cleanText(entry && entry.label).toLowerCase();
+      var checkedAt = cleanText(entry && entry.checkedAt);
+      var checkedTime = checkedAt ? new Date(checkedAt).getTime() : NaN;
+      var dupKey = normalizeTerm(assessed.claim) + "|" + url.toLowerCase();
+      if (seen[dupKey] && url) { reasons.push("Duplicate claim and source. Counted once, the copy is refused."); verdict = "refused"; }
+      seen[dupKey] = true;
+      if (claimedLabel === "verified" && assessed.label !== "verified") {
+        reasons.push("Forged or unsupported verified claim refused. Verified needs an HTTPS source, a named source type, ownership checked and a check date.");
+        verdict = "refused";
+      }
+      if (url && !/^https:\/\//i.test(url)) {
+        reasons.push("Non HTTPS source refused as proof. It stays unproven.");
+        verdict = "refused";
+      }
+      if (url && !host) { reasons.push("Source URL does not parse. Refused as proof."); verdict = "refused"; }
+      var claimedHost = cleanText(entry && entry.claimedHost).toLowerCase();
+      if (claimedHost && host && claimedHost !== host) {
+        reasons.push("Mismatched source host. Claimed "+claimedHost+", link goes to "+host+". Refused as proof.");
+        verdict = "refused";
+      }
+      var owner = normalizeTerm(entry && entry.ownerName);
+      if (creatorName && owner && owner !== creatorName) {
+        reasons.push("Evidence names a different owner than the creator on the offer. Refused for this deal.");
+        verdict = "refused";
+      }
+      if (isFinite(checkedTime) && checkedTime > now) {
+        reasons.push("Check date is in the future. Refused until a real check date exists.");
+        verdict = "refused";
+      }
+      var ageDays = isFinite(checkedTime) ? Math.floor((now - checkedTime) / 86400000) : null;
+      if (assessed.label === "verified" && ageDays !== null && ageDays > 90) {
+        reasons.push("Stale verified evidence, checked "+ageDays+" days ago. Downgraded for pricing trust until rechecked.");
+        if (verdict !== "refused") verdict = "downgraded";
+      }
+      if (!reasons.length) {
+        reasons.push(assessed.detail + " Accepted only at its honest label: " + assessed.label + ".");
+      }
+      return { claim:assessed.claim, label:verdict==="refused" ? "unproven" : assessed.label,
+        verdict:verdict, host:host || null, ageDays:ageDays, reasons:reasons };
+    });
+    return { rows:rows,
+      refused:rows.filter(function(r){return r.verdict==="refused";}).length,
+      downgraded:rows.filter(function(r){return r.verdict==="downgraded";}).length,
+      labelled:rows.filter(function(r){return r.verdict==="labelled";}).length,
+      note:"Refused evidence is kept visible with its reason, labelled unproven, and never raises the price." };
+  }
+  function adversarialEvidenceSample(nowIso) {
+    var now = nowIso ? new Date(nowIso) : new Date();
+    function daysAgo(days) { return new Date(now.getTime() - days*86400000).toISOString().slice(0,10); }
+    return [
+      { claim:"Portfolio of product clips", label:"linked", url:"https://example.com/portfolio", sourceType:"sample", ownership:"unverified" },
+      { claim:"Portfolio of product clips", label:"linked", url:"https://example.com/portfolio", sourceType:"sample", ownership:"unverified" },
+      { claim:"Two million followers, verified", label:"verified", url:"https://social.example.net/creator", sourceType:"", ownership:"unverified", checkedAt:"" },
+      { claim:"Past brand campaign", label:"verified", url:"https://creator-site.example.org/work", sourceType:"portfolio", ownership:"verified", checkedAt:daysAgo(240), ownerName:"Sample creator" },
+      { claim:"Brand results dashboard", label:"verified", url:"https://lookalike.example.net/results", sourceType:"dashboard", ownership:"verified", checkedAt:daysAgo(2), claimedHost:"brand.example.com", ownerName:"Sample creator" },
+      { claim:"Another creator showreel", label:"verified", url:"https://video.example.org/reel", sourceType:"portfolio", ownership:"verified", checkedAt:daysAgo(3), ownerName:"Different creator" }
+    ];
+  }
+  function attemptBudgetCheck(state, brief, offer) {
+    var key = termsFingerprint(brief, offer);
+    var pair = pairKey(brief, offer);
+    var used = (state && state.attempts && state.attempts[key]) || 0;
+    var pairUsed = (state && state.pairAttempts && state.pairAttempts[pair]) || 0;
+    var allowed = used < MAX_ATTEMPTS_PER_TERMS && pairUsed < MAX_TOTAL_ATTEMPTS;
+    return { allowed:allowed, attemptsUsed:used, attemptsAllowed:MAX_ATTEMPTS_PER_TERMS,
+      totalAttemptsUsed:pairUsed, totalAttemptsAllowed:MAX_TOTAL_ATTEMPTS,
+      reason:allowed ? "Run allowed inside the probing budget."
+        : (pairUsed >= MAX_TOTAL_ATTEMPTS
+          ? "Refused. Total attempt limit reached for this pair. Changing terms does not reset it, so the other limit cannot be binary searched."
+          : "Refused. Attempt limit reached for these exact terms, so repeated runs cannot probe the other limit.") };
+  }
+
+  function judgeSample(kind, nowIso) {
+    var at = cleanText(nowIso) || new Date().toISOString();
+    var brief = { title:"Five product clips for a skincare launch", deliverableCount:5,
+      deliverable:"short product clips", format:"Vertical 9:16", captions:true, deadlineDays:3,
+      revisions:1, usageDays:30, usageType:"Paid social", exclusivityDays:14,
+      sourceFilesRequired:true, feedbackDays:2, cancellationRequired:true };
+    var offer = { creatorName:"Sample creator", service:"Short product clips with captions",
+      deliverableCount:5, format:"Vertical 9:16", captions:true, deliveryDays:3, revisions:1,
+      usageDays:30, usageType:"Paid social", exclusivityDays:14, sourceFilesIncluded:true,
+      feedbackDays:2, cancellationTerms:"Either side may cancel before work starts. Completed milestones stay payable.",
+      milestones:[{label:"On approval",percent:40},{label:"On delivery",percent:60}],
+      evidence:[{claim:"Portfolio of product clips",label:"linked",url:"https://example.com/portfolio",sourceType:"sample",ownership:"unverified"},
+        {claim:"Fast turnaround on past brand work",label:"supplied",url:""}] };
+    if (kind === "missing") { offer.usageDays=null; offer.usageType=""; offer.revisions=null; offer.cancellationTerms=""; }
+    var mandates = kind === "no-deal"
+      ? { buyerMax:90000, sellerMin:120000, currency:"NGN" }
+      : { buyerMax:180000, sellerMin:120000, currency:"NGN" };
+    var run = runNegotiation(createNegotiationState(), brief, offer, mandates);
+    var evidence = assessEvidenceSet(offer.evidence, at);
+    var log = [];
+    log = appendAudit(log, {at:at,type:"discovery",summary:"Sample creator peer read in this tab. Public terms only."});
+    log = appendAudit(log, {at:at,type:"consent",summary:"Sample consent granted to share public terms for this run."});
+    log = appendAudit(log, {at:at,type:"evidence",summary:"Evidence labelled: "+evidence.linked+" linked, "+evidence.unproven+" unproven, none verified from sample links."});
+    log = appendAudit(log, {at:at,type:"terms check",summary:run.checklist.blocked ? "Terms check blocked the deal before price." : "Evidence and terms checklist passed. Unproven claims stay labelled."});
+    log = appendAudit(log, {at:at,type:"arbiter",summary:run.result.outcome==="deal" ? "Deterministic arbiter returned a fair offer of "+formatMoney(run.result.offer,"NGN")+"." : "Deterministic arbiter returned "+String(run.result.outcome).replace("-"," ")+". Private limits stay private."});
+    var sheet = null;
+    if (run.result.outcome === "deal") {
+      var built = buildDealSheet(brief, offer, run.result, 1);
+      if (built.ok) { sheet = built.sheet;
+        log = appendAudit(log, {at:at,type:"deal sheet",summary:"Deal sheet version 1 issued, fingerprint "+sheet.fingerprint+". Waiting for both people."}); }
+    }
+    var salt = "judge-sample-salt-not-a-real-mandate";
+    var commitment = mandateCommitmentFull("brand", mandates.buyerMax, salt);
+    var commitments = { brand:commitment,
+      creator:mandateCommitmentFull("creator", mandates.sellerMin, salt) };
+    return sanitizeForPublic({ kind:kind || "deal", sample:true, brief:brief, offer:offer,
+      result:run.result, checklist:run.checklist, sheet:sheet, audit:log, evidence:evidence,
+      commitments:commitments,
+      commitmentProof:{ side:"brand", commitment:commitment,
+        correctEntry:verifyMandateCommitment("brand", mandates.buyerMax, salt, commitment),
+        alteredEntry:verifyMandateCommitment("brand", mandates.buyerMax + 5000, salt, commitment),
+        note:"Sample mandate only. The figure and salt are not rendered. A real mandate is verified by its owner with the salt kept private." },
+      trace:buildAgentTrace({audit:log,result:run.result,checklist:run.checklist,sheet:sheet,evidence:evidence,sample:true,serverArbiter:false}),
+      adversarial:assessAdversarialEvidence(adversarialEvidenceSample(at), at, {creatorName:"Sample creator"}) });
+  }
+
   function formatMoney(amount, currency) {
     if (!isPositiveNumber(amount)) return "Not set";
     var symbol = currency === "NGN" ? "\u20A6" : (currency || "") + " ";
@@ -1145,6 +1374,14 @@
     explainArbiter: explainArbiter,
     valuationSimulator: valuationSimulator,
     createPeerRequest: createPeerRequest,
-    validatePeerResponse: validatePeerResponse
+    validatePeerResponse: validatePeerResponse,
+    mandateCommitmentFull: mandateCommitmentFull,
+    verifyMandateCommitment: verifyMandateCommitment,
+    buildAgentTrace: buildAgentTrace,
+    assessAdversarialEvidence: assessAdversarialEvidence,
+    adversarialEvidenceSample: adversarialEvidenceSample,
+    attemptBudgetCheck: attemptBudgetCheck,
+    tamperAuditCopy: tamperAuditCopy,
+    judgeSample: judgeSample
   };
 });

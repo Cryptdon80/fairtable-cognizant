@@ -107,6 +107,7 @@ try {
     <a href="audit.html" aria-current="page">Audit</a>
     <a href="trust.html">Trust</a>
     <a href="conformance.html">Conformance</a>
+    <a href="judge.html">Judge flow</a>
   </nav>
   <a class="btn btn-topbar-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <button type="button" class="theme-button" id="theme-button" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
@@ -130,6 +131,7 @@ try {
     <a href="audit.html" aria-current="page"><span>Audit</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="trust.html"><span>Trust</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
@@ -157,9 +159,56 @@ try {
     <div class="conformance-actions">
       <button type="button" class="btn btn-primary" id="verify-audit">Verify every event</button>
       <button type="button" class="btn btn-ghost" id="tamper-test">Run tamper test on a copy</button>
-      <button type="button" class="btn btn-ghost" id="export-receipt">Export verifiable receipt</button>
+      <button type="button" class="btn btn-ghost" id="export-receipt">Export and verify receipt</button>
+    </div>
+    <div class="field receipt-field">
+      <label for="receipt-paste">Verify an exported receipt</label>
+      <textarea id="receipt-paste" rows="4" placeholder="Paste fairtable-receipt.json contents here. It is checked locally, nothing is uploaded."></textarea>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-ghost" id="verify-receipt-paste">Verify pasted receipt</button>
     </div>
     <div id="audit-action-output" aria-live="polite"></div>
+  </section>
+
+  <section class="card reveal" id="commitment-proof" aria-labelledby="commitment-heading">
+    <div class="card-head">
+      <span class="step-badge"><svg aria-hidden="true"><use href="#icon-lock"></use></svg></span>
+      <div>
+        <p class="card-kicker">Commitment proof</p>
+        <h2 id="commitment-heading">Prove a limit was locked, without showing it</h2>
+        <p>Each mandate leaves a full salted SHA-256 commitment. The owner can recompute it from the figure and its private salt. The figure is cleared after use, never sent by this tool, never stored and never logged.</p>
+      </div>
+    </div>
+    <div id="commitment-current" aria-live="polite"></div>
+    <div class="proof-grid">
+      <div class="field">
+        <label for="commit-side">Side</label>
+        <select id="commit-side">
+          <option value="brand">Brand maximum</option>
+          <option value="creator">Creator minimum</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="commit-amount">Private figure, owner only</label>
+        <input id="commit-amount" type="password" inputmode="numeric" autocomplete="off" placeholder="Cleared after use">
+      </div>
+      <div class="field">
+        <label for="commit-salt">Salt, keep private</label>
+        <input id="commit-salt" type="password" autocomplete="off" placeholder="Leave blank to generate one">
+      </div>
+      <div class="field">
+        <label for="commit-expected">Published commitment</label>
+        <input id="commit-expected" type="text" autocomplete="off" spellcheck="false" placeholder="64 hex characters">
+      </div>
+    </div>
+    <div class="conformance-actions">
+      <button type="button" class="btn btn-primary" id="commit-verify">Verify commitment</button>
+      <button type="button" class="btn btn-ghost" id="commit-create">Create commitment</button>
+      <button type="button" class="btn btn-ghost" id="commit-sample">Run sample proof</button>
+    </div>
+    <div id="commit-output" aria-live="polite"></div>
+    <p class="trace-note">Publish the commitment, keep the salt with the figure. Salt plus commitment together can be used to guess round figures, so FairTable never stores or exports the salt.</p>
   </section>
 
 

@@ -129,3 +129,16 @@ A top model review of the live build scored concept 9/10 and production readines
 - Tests cover the five judge scenarios, sealed tokens, server negotiation, audit tamper, receipt verification, evidence duplicates and simulator. 42 tests pass.
 
 Still not claimed: official conformance, live A2A transport, authenticated production mandates, payment, escrow, identity or legal guarantee. Next: deploy, set `FAIRTABLE_SEAL_SECRET`, host creator peer on its own origin, run official checker, record demo with real voice.
+
+## 9.8 review fixes, 2026-12-23
+
+Implemented from the Arena review, toward 9.8. Not claimed as 9.8 achieved.
+
+- Agent trace on the Arbiter page and in judge step 1. Discovery, consent, evidence, terms, arbiter and human approval as separate steps, each with timestamp, status and an honest simulated or real label. Sample discovery and consent say simulated. Terms, evidence labels and the deterministic arbiter say real. Server runs say sealed tokens only, local fallback says local.
+- Commitment proof on the Audit page. Full salted SHA-256 commitments, a local create and verify tool with match and mismatch, and a one click sample proof. The figure is cleared after use, never sent by the tool, never stored, never logged and never rendered. `api/mandate` now returns the full commitment and its salt only to the side that sealed it. The salt is kept in memory only, never stored or exported, because salt plus commitment can be used to guess round figures.
+- Judge flow appendix at `judge.html`, linked from Home and every menu. Step 1 sample deal with trace, step 2 no deal plus missing terms block, step 3 privacy, adversarial evidence and audit verify. One click each, deep links from Home run the named step, no sign in, sample data labelled.
+- Adversarial evidence on the Checks page and judge step 3. Forged verified claims, duplicates, stale verified checks, mismatched source hosts, another creator evidence, future check dates and non HTTPS sources are refused or downgraded with visible reasons, labelled unproven and never raise the price. A probing guard demo in isolated sample state shows the fourth identical run refused, and term changes do not reset the pair budget.
+- Audit verify strengthened. Every event is checked for sequence, chain link, entry hash, type and summary, valid timestamp, no private mandate keys and no repeated hash. Empty logs fail. Tamper demo runs on a copy and shows per event results while the real audit still verifies. Exported receipts verify locally, and a pasted receipt can be verified on the Audit page: receipt hash, issued time, sheet fingerprint, audit chain event by event, both commitments present, no private mandate keys.
+- Tests 42 to 50, including trace labels, commitment match and mismatch, server salt handling, judge steps without raw mandates, adversarial verdicts, probing refusal and receipt tamper cases.
+
+Still blocking a 9.8 claim: an independent origin creator peer, the official conformance checker passing live, a real BYOK model route, and a demo video with DoN real voice. Official conformance, live A2A transport, payment and escrow remain not claimed.

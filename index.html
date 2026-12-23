@@ -107,6 +107,7 @@ try {
     <a href="audit.html">Audit</a>
     <a href="trust.html">Trust</a>
     <a href="conformance.html">Conformance</a>
+    <a href="judge.html">Judge flow</a>
   </nav>
   <a class="btn btn-topbar-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <button type="button" class="theme-button" id="theme-button" aria-label="Switch to dark mode" aria-pressed="false" title="Dark mode">
@@ -130,6 +131,7 @@ try {
     <a href="audit.html"><span>Audit</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="trust.html"><span>Trust</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
   <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
@@ -261,6 +263,29 @@ try {
       <button type="button" data-note="2" aria-label="Show the arbiter note"></button>
       <button type="button" data-note="3" aria-label="Show the deal terms note"></button>
     </div>
+  </section>
+
+  <section class="judge-flow reveal" id="judge-flow" aria-labelledby="judge-flow-heading">
+    <p class="notes-kicker">Judge flow appendix</p>
+    <h2 id="judge-flow-heading">Three steps. One click each.</h2>
+    <div class="judge-grid">
+      <article>
+        <h3>Step 1. Sample deal</h3>
+        <p>Terms checked first, then one fair offer inside both sealed sample mandates, with the full agent trace.</p>
+        <a class="btn btn-hero-primary" href="judge.html#step-1">Run step 1 <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+      </article>
+      <article>
+        <h3>Step 2. No deal and missing terms</h3>
+        <p>Non overlapping mandates return no deal. Missing usage and revision terms block before price.</p>
+        <a class="btn btn-hero-ghost" href="judge.html#step-2">Run step 2</a>
+      </article>
+      <article>
+        <h3>Step 3. Privacy and audit verify</h3>
+        <p>Commitment match and mismatch, adversarial evidence refusals, tamper demo and receipt verification.</p>
+        <a class="btn btn-hero-ghost" href="judge.html#step-3">Run step 3</a>
+      </article>
+    </div>
+    <p class="trace-note">Sample data only, no sign in. Simulated steps are labelled simulated. Official conformance, live A2A transport and payment are not claimed.</p>
   </section>
 
   <ol class="steps reveal" aria-label="Deal steps">

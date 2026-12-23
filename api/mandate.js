@@ -12,7 +12,8 @@ module.exports = async (req, res) => {
     if (!side || !(amount > 0) || amount > 1e12) return res.status(400).json({ ok: false, error: "Side and a positive amount are required." });
     const salt = require("crypto").randomBytes(16).toString("hex");
     return res.status(200).json({ ok: true, side, token: seal(side, amount),
-      commitment: core.mandateCommitment(side, amount, salt),
-      note: "Figure sealed server side. Only this token and commitment return to the browser." });
+      commitment: core.mandateCommitmentFull(side, amount, salt), salt,
+      algorithm: "SHA-256, salted",
+      note: "Figure sealed server side. Token, full salted commitment and its salt return only to the side that sealed it. Keep the salt private: salt plus commitment can be used to guess round figures. FairTable does not store the salt." });
   } catch (e) { return res.status(400).json({ ok: false, error: "Mandate could not be sealed." }); }
 };

@@ -64,7 +64,7 @@ test("audit detailed verify, tamper detection and receipt", () => {
   const tampered=JSON.parse(JSON.stringify(log)); tampered[0].summary="Changed";
   assert.equal(core.verifyAuditDetailed(tampered).ok,false);
   const built=core.buildDealSheet(brief,offer,{outcome:"deal",offer:150000,currency:"NGN"},1);
-  const receipt=core.buildReceipt(built.sheet,log,{brand:"abc"}, "2026-12-23T00:02:00Z");
+  const receipt=core.buildReceipt(built.sheet,log,{brand:core.mandateCommitmentFull("brand",180000,"test-salt"),creator:core.mandateCommitmentFull("creator",120000,"test-salt")}, "2026-12-23T00:02:00Z");
   assert.equal(core.verifyReceipt(receipt).ok,true);
   const bad=JSON.parse(JSON.stringify(receipt)); bad.sheet.price=1;
   assert.equal(core.verifyReceipt(bad).ok,false);
