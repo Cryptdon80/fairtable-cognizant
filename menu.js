@@ -53,9 +53,21 @@
 
   /* Top bar and menu call to action buttons run the same sample as the
      hero primary button, so there is one preset path in app.js. */
+  var signinButton = document.getElementById("signin-button");
+  var signinDialog = document.getElementById("signin-dialog");
+  var signinClose = document.getElementById("signin-close");
+  if (signinButton && signinDialog && typeof signinDialog.showModal === "function") {
+    signinButton.addEventListener("click", function () { signinDialog.showModal(); });
+    if (signinClose) signinClose.addEventListener("click", function () { signinDialog.close(); });
+    signinDialog.addEventListener("click", function (event) {
+      if (event.target === signinDialog) signinDialog.close();
+    });
+  }
+
   document.querySelectorAll(".js-sample-deal").forEach(function (cta) {
     cta.addEventListener("click", function () {
       if (isOpen()) setOpen(false);
+      if (signinDialog && signinDialog.open) signinDialog.close();
       var preset = document.getElementById("preset-deal");
       if (preset) preset.click();
     });

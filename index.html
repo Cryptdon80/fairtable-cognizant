@@ -112,13 +112,9 @@
 
   <section class="hero reveal">
     <div class="hero-copy">
-      <p class="proof-pill">FairTable&reg; / Agent to agent deal room <span>Sample data / No payment</span></p>
-      <h1 aria-label="Bargain blind. Agree everything. Reveal neither limit.">
-        <span class="h-line">Bargain <em>blind.</em></span>
-        <span class="h-line h-outline">Agree everything.</span>
-        <span class="h-line h-typing typing-wrap" aria-hidden="true" data-tone="cobalt"><span id="typing-phrase">reveal neither limit.</span><span class="typing-caret"></span></span>
-      </h1>
-      <p class="lede">A brand brief and a creator offer meet on one table. Terms and evidence are checked first. Deterministic code returns a fair price inside both sealed mandates, or no deal. A person approves the exact sheet.</p>
+      <p class="proof-pill"><span class="live-dot"></span> Agent to agent deal room <span>Sample data</span></p>
+      <h1>Fair creator deals, without showing your limit.</h1>
+      <p class="lede">FairTable checks the brief, the offer and the evidence first. Deterministic code then returns one fair price inside both sealed mandates, or no deal. A person approves the exact sheet.</p>
       <div class="hero-actions">
         <button type="button" class="btn btn-hero-primary" id="preset-deal">
           Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
@@ -127,39 +123,38 @@
         <button type="button" class="btn btn-hero-ghost" id="preset-missing">Missing terms block</button>
       </div>
       <ul class="trust-row">
-        <li><span>01</span> Private mandates stay sealed</li>
-        <li><span>02</span> Code sets the price, not a model</li>
-        <li><span>03</span> Human approves the exact sheet</li>
+        <li><svg aria-hidden="true"><use href="#icon-lock"></use></svg> Private mandates stay sealed</li>
+        <li><svg aria-hidden="true"><use href="#icon-code"></use></svg> Code sets the price, not a model</li>
+        <li><svg aria-hidden="true"><use href="#icon-check"></use></svg> Human approves the exact sheet</li>
       </ul>
     </div>
 
-    <aside    <aside class="deal-slip" aria-label="Sample deal slip summary">
-      <div class="seesaw" aria-hidden="true">
-        <div class="beam">
-          <div class="pan pan-brand"><small>Brand maximum</small><strong>&bull;&bull;&bull;&bull;&bull;&bull;</strong></div>
-          <div class="pan pan-creator"><small>Creator minimum</small><strong>&bull;&bull;&bull;&bull;&bull;&bull;</strong></div>
-        </div>
-        <div class="pivot"><span>?</span></div>
-        <p class="seesaw-caption">Two sealed limits. One level price.</p>
-      </div>
-      <div class="slip-head">
-        <img src="logo.svg" alt="" width="34" height="34">
+    <aside class="deal-dashboard" aria-label="Sample FairTable deal dashboard">
+      <div class="dash-top">
         <div>
-          <p class="slip-title">The table, indexed</p>
-          <p class="slip-sub">One table. Both sides. No limits shown.</p>
+          <p class="dash-eyebrow">Overview</p>
+          <p class="dash-title">Skincare launch deal</p>
         </div>
-        <span class="slip-stamp">Fig. 01</span>
+        <span class="dash-status"><span class="live-dot"></span> Ready to run</span>
       </div>
-      <dl class="slip-rows">
-        <div><dt>Brief</dt><dd>5 vertical clips, captions, 3 days</dd></div>
-        <div><dt>Usage</dt><dd>30 days, paid social</dd></div>
-        <div><dt>Checks</dt><dd>Terms and evidence first</dd></div>
-        <div><dt>Private limits</dt><dd class="slip-private">Not shown to either side</dd></div>
-        <div><dt>Arbiter</dt><dd>Deterministic code, not a model</dd></div>
-        <div><dt>Outcome</dt><dd>Fair offer, or no deal</dd></div>
-        <div><dt>Approval</dt><dd>Human, on the exact version</dd></div>
-      </dl>
-      <p class="slip-foot">Approving records the decision. It does not move money.</p>
+      <div class="dash-metrics">
+        <div><small>Deliverables</small><strong>5 clips</strong><span>Vertical, captioned</span></div>
+        <div><small>Usage</small><strong>30 days</strong><span>Paid social</span></div>
+        <div><small>Private limits shown</small><strong class="dash-green">0</strong><span>Sealed both sides</span></div>
+      </div>
+      <div class="dash-balance" aria-label="Sealed limits balanced">
+        <div class="dash-side"><small>Brand maximum</small><strong>&bull;&bull;&bull;&bull;&bull;&bull;</strong></div>
+        <div class="dash-pivot" aria-hidden="true"><span></span></div>
+        <div class="dash-side dash-side-right"><small>Creator minimum</small><strong>&bull;&bull;&bull;&bull;&bull;&bull;</strong></div>
+      </div>
+      <p class="dash-caption">Two sealed limits. One level price.</p>
+      <div class="dash-rows">
+        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-store"></use></svg></span><p><strong>Brand brief</strong><small>5 clips, 3 days, 1 revision</small></p><em class="tag tag-ok">Checked</em></div>
+        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-clapper"></use></svg></span><p><strong>Creator offer</strong><small>Evidence labelled verified or unproven</small></p><em class="tag tag-ok">Checked</em></div>
+        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-scale"></use></svg></span><p><strong>Arbiter</strong><small>Fair offer inside both, or no deal</small></p><em class="tag">Code</em></div>
+        <div><span class="dash-row-icon"><svg aria-hidden="true"><use href="#icon-file"></use></svg></span><p><strong>Deal sheet</strong><small>Exact version, human approval</small></p><em class="tag tag-wait">Pending</em></div>
+      </div>
+      <p class="dash-foot">Approving records the decision. It does not move money.</p>
     </aside>
   </section>
 
