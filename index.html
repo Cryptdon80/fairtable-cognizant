@@ -135,6 +135,7 @@ try {
     <a href="conformance.html"><span>Conformance</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="judge.html"><span>Judge flow</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="invariants.html"><span>Invariants</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="index.html#super-tools"><span>New tools</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="verify.html"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
@@ -292,6 +293,59 @@ try {
     <p class="trace-note">Sample data only, no sign in. Simulated steps are labelled simulated. Official conformance, live A2A transport and payment are not claimed. <a href="invariants.html#corpus">Run the adversarial corpus</a> or open a <a href="judge.html#step-1-trace-arbiter">trace deep link</a>.</p>
   </section>
 
+
+  <section class="judge-flow reveal" id="super-tools" aria-labelledby="super-tools-heading">
+    <p class="notes-kicker">New in this build</p>
+    <h2 id="super-tools-heading">Refuse first. Approve exact terms. Pool the fee.</h2>
+    <p class="trace-note">Three working tools beside the mandate engine, dual approval and audit trail. Sample data only. No identity check, payment or escrow runs here, and nothing below changes a sealed mandate.</p>
+    <div class="super-grid">
+      <article class="super-card">
+        <h3><svg aria-hidden="true"><use href="#icon-shield"></use></svg> Counterparty gate</h3>
+        <p>An unverified counterparty is refused even when cheapest. A quote that rises after it was offered is dropped, and the refusal is recorded for audit instead of hidden.</p>
+        <label>Badge (sample input)
+          <select id="super-gate-badge"><option value="verified">Verified</option><option value="unverified" selected>Unverified</option><option value="expired">Expired</option><option value="unknown">Unknown</option></select>
+        </label>
+        <label>Quotes offered, in order
+          <input id="super-gate-quotes" value="900, 990" inputmode="decimal">
+        </label>
+        <label>Raise tolerance, percent
+          <input id="super-gate-tol" type="number" value="0" min="0" step="0.5">
+        </label>
+        <button type="button" class="btn btn-hero-primary" id="super-gate-run">Run the gate</button>
+        <pre class="super-out" id="super-gate-out" aria-live="polite">Press run. The sample refuses on both grounds.</pre>
+      </article>
+      <article class="super-card">
+        <h3><svg aria-hidden="true"><use href="#icon-key"></use></svg> Exact terms approval guard</h3>
+        <p>Approval covers the exact sheet inside a time window. Edit one figure below and the old approval stops matching. Both humans must approve the new sheet.</p>
+        <pre class="super-out" id="super-guard-approved">Approved fingerprint loads here.</pre>
+        <label>Current sheet terms
+          <textarea id="super-guard-terms" rows="3">Price 1200. Two videos. Deadline 2026-12-30. One revision. Usage 90 days.</textarea>
+        </label>
+        <button type="button" class="btn btn-hero-primary" id="super-guard-run">Check approval still holds</button>
+        <pre class="super-out" id="super-guard-out" aria-live="polite">Unchanged terms pass. Change 1200 to 1201 and check again.</pre>
+      </article>
+      <article class="super-card">
+        <h3><svg aria-hidden="true"><use href="#icon-network"></use></svg> Coalition brief pool</h3>
+        <p>Small brands pool one creator fee. Each cap stays private to the pool maths, shares are pro rata by cap, nobody pays past their cap, and a shortfall is stated instead of spread.</p>
+        <label>Creator fee target
+          <input id="super-pool-target" type="number" value="1200" min="1">
+        </label>
+        <label>Members, one per line: name, cap, approved yes or no
+          <textarea id="super-pool-members" rows="4">Ada Skincare, 500, yes
+Bola Snacks, 500, yes
+Chidi Fitness, 500, yes</textarea>
+        </label>
+        <button type="button" class="btn btn-hero-primary" id="super-pool-run">Split the fee</button>
+        <pre class="super-out" id="super-pool-out" aria-live="polite">Three caps of 500 cover 1200 at 400 each.</pre>
+      </article>
+      <article class="super-card super-shot">
+        <h3><svg aria-hidden="true"><use href="#icon-file"></use></svg> The brief import, as shipped</h3>
+        <p>Real screenshot from this build on a 390px phone. Briefs import from CSV or JSON, then terms are checked before price.</p>
+        <img src="screenshots/review98-5-brief-import-mobile-390.png" alt="FairTable brief import screen on mobile, real screenshot from this build" loading="lazy" width="390" height="844">
+      </article>
+    </div>
+  </section>
+
   <ol class="steps reveal" aria-label="Deal steps">
     <li class="is-active"><a class="step-link" href="brief.html"><span>1</span> Brief</a></li>
     <li><a class="step-link" href="offer.html"><span>2</span> Creator offer</a></li>
@@ -308,5 +362,6 @@ try {
 
 <script src="menu.js"></script>
 <script src="home.js"></script>
+<script src="super.js"></script>
 </body>
 </html>

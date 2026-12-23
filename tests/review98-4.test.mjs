@@ -351,7 +351,7 @@ test("pages: verify in every menu, hamburger only on mobile, small arrows, no em
   for (const page of pages) {
     const html = read(page);
     assert.ok(html.includes('href="verify.html"'), page + " verify link");
-    assert.equal((html.match(/class="menu-arrow"/g) || []).length, 12,
+    assert.equal((html.match(/class="menu-arrow"/g) || []).length, 13, /* 12 pages plus New tools, super build */
       page + " menu arrows");
     assert.ok(!html.includes("\u2014"), page + " em dash");
   }

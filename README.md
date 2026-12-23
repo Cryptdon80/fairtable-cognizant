@@ -190,3 +190,13 @@ Implemented from the fifth Arena review. Not deployed in this pass and not claim
 - Tests 78 to 88, including each tamper toggle failing only its own row with a shown hash mismatch and passing again when off, originals untouched, quoted CSV and alias mapping, per row and per field import errors, private limit rejection with the value absent from the result, JSON forms, sample file parity, Merkle inclusion proofs for every leaf in trees of 1 to 8 entries, edited leaf refusal, prepared checkpoint verification, anchored claim refusal, and page wiring with menu rules preserved and no em dash.
 
 Honest limits for this pass: the tamper demo uses disclosed sample data and copies in one tab. Brief import trusts the public terms a person pastes, it validates shape and ranges, not whether the brief is honest. The transparency anchor is prepared, not anchored live, and local inclusion proof verification does not create third party witnessing. Official conformance, live A2A transport, an independent origin creator peer, authenticated production mandates, real settlement and a live transparency log remain not claimed.
+
+## Super build tools, 2026-12-23
+
+Three deterministic tools in `super.js`, shown in the New tools section on the home page and linked from every menu. They sit beside the mandate engine, dual approval and audit trail and change none of them.
+
+1. Counterparty gate. An unverified badge is refused even when cheapest, and a quote that rises past tolerance after it was offered is dropped with a refusal record shaped for the audit trail. The badge is a sample input. No real identity check runs.
+2. Exact terms approval guard. Approval holds only while the current sheet fingerprint matches the approved fingerprint inside its time window. One changed figure invalidates it and both humans must approve again. The demo fingerprint is labelled demo. The real sheet fingerprint comes from `core.js`.
+3. Coalition brief pool. Small brands pool one creator fee with separate caps and approvals. Shares are pro rata by cap, never past a cap, cent exact, and any shortfall is stated instead of spread.
+
+Tests: `tests/super.test.mjs`, included in `npm test`. Sample data only, no payment, escrow or sign in added.

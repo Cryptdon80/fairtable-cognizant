@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-23 super build tools
+- Counterparty gate with refusal record, exact terms approval guard with time window, and coalition brief pool with capped pro rata shares, in super.js with tests. Sample data only, mandate engine, dual approval and audit unchanged. New tools linked from every menu, words plus small arrows.
+
 ## 2026-12-23 fifth Arena review fixes
 - Tamper proof toggle demo on Verify: audit, manifest and deal toggles edit copies, verification visibly FAILS with stored and recomputed hashes and the mismatch named, toggle off passes again, originals untouched, honest limits stated.
 - CSV and JSON brief ingestion on Brief: paste or upload up to 256 KB and 100 rows, local parsing, field mapping with aliases, per row and per field errors, valid rows apply individually, unknown fields warn, private limit fields reject the row with the value never kept or echoed. Sample files at samples/brief-sample.csv and samples/brief-sample.json.
