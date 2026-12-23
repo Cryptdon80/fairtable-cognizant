@@ -346,6 +346,40 @@ Chidi Fitness, 500, yes</textarea>
     </div>
   </section>
 
+
+  <section class="judge-flow proof-functionality" id="proof-of-functionality" aria-labelledby="proof-functionality-heading">
+    <p class="notes-kicker">Portfolio review</p>
+    <h2 id="proof-functionality-heading">Proof of Functionality</h2>
+    <p class="trace-note">For a reviewer reading cold. Each claim sits in one state only. If a line is under sample or not yet, treat it that way even when the screen beside it looks finished.</p>
+    <div class="proof-state-grid">
+      <article class="proof-state proof-state-real">
+        <h3>Actually implemented and tested</h3>
+        <ul>
+          <li>Terms and evidence checks run before price. Missing or mismatched required terms block the deal, and the deterministic arbiter in core.js returns one fair offer inside both mandates or no deal.</li>
+          <li>Dual approval is bound to the exact deal sheet fingerprint. Change one term and both people must approve the new sheet. The hash chained audit trail, tamper checks and receipt verification run in the page and in tests.</li>
+          <li>Server arbiter, conditional: when api/mandate and api/negotiate are reachable, private mandates are sealed server side and the browser holds sealed tokens and commitments only. If the API is unreachable, a labelled local fallback holds figures in memory only.</li>
+        </ul>
+      </article>
+      <article class="proof-state proof-state-sample">
+        <h3>Demonstration sample or mocked</h3>
+        <ul>
+          <li>The brand, creator, brief, offer, portfolio evidence and preset mandate figures are disclosed sample data. Both sides are simulated across pages in one browser so the boundary can be inspected.</li>
+          <li>The creator peer is a local sample file on the same origin, not a separate live creator site. Sample discovery and consent steps are labelled simulated.</li>
+          <li>The capability issuer is a demo issuer fenced to the sample deal. The payment attestation prepares a memo instruction only, and the transparency checkpoint is prepared, not anchored.</li>
+        </ul>
+      </article>
+      <article class="proof-state proof-state-notyet">
+        <h3>Not yet implemented</h3>
+        <ul>
+          <li>No live A2A transport and no official conformance run. Local manifest checks passing is not official conformance.</li>
+          <li>No payment, escrow, settlement, identity verification, sign in or legal guarantee. Approving a deal sheet records a decision. It moves no money.</li>
+          <li>No authenticated production mandates. Production needs each mandate behind an authenticated action on its owner own origin, a shared revocation and idempotency store, and a pinned audit signing key.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="trace-note">What would move a line up: a live A2A run against an independent creator origin, the official checker passing on a live URL, and a payment rail record carrying the transfer memo, checked outside FairTable.</p>
+  </section>
+
   <ol class="steps reveal" aria-label="Deal steps">
     <li class="is-active"><a class="step-link" href="brief.html"><span>1</span> Brief</a></li>
     <li><a class="step-link" href="offer.html"><span>2</span> Creator offer</a></li>
