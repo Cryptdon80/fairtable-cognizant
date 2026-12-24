@@ -1,0 +1,10 @@
+name: deploy-reviewfix
+on: workflow_dispatch
+permissions: {contents: write}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        z=fairtable-reviewfix-20261224.zip; test -f "$z"; rm -rf /tmp/s /tmp/gh; mkdir /tmp/s; unzip -q "$z" -d /tmp/s; if [ ! -f /tmp/s/index.html ]; then inner=$(find /tmp/s -maxdepth 2 -name index.html | head -1); test -n "$inner"; d=$(dirname "$inner"); mkdir /tmp/s2; cp -a "$d"/. /tmp/s2/; rm -rf /tmp/s; mv /tmp/s2 /tmp/s; fi; test -f /tmp/s/index.html; cp -a .github /tmp/gh; find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +; cp -a /tmp/s/. .; rm -rf .github; cp -a /tmp/gh .github; rm -f "$z"; git config user.name bot; git config user.email bot@github.com; git add -A; git commit -m "Deploy fairtable-reviewfix-20261224 to root"; git push
