@@ -50,3 +50,9 @@
 ## Super feature cycle, 23 Dec 2026
 
 Blind midpoint and rights pricer added. Sealed limits never shown, rights priced as open lines, sample data only. See RESEARCH-CYCLE-2026-12-23.md for rubric, competitors, honest limits and writeup notes.
+
+## Super build 2026-12-24
+
+Usage rights estimator and deadline feasibility check added under Deal tools. Mint identity kept, menu set dark green on every page. Menu links and Escape close the panel and reset aria. Three floating 3D SVG icon tiles added to the first mobile screen, reduced motion respected. Assets cache bust with ?v=super1224. Local only, not deployed.
+
+- 2026-12-24 reviewfix: dark 44px burger with X close, stray typing caret removed, super deal tools bento visible in first mobile screen, cache bust reviewfix1224.

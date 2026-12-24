@@ -272,7 +272,7 @@ test("pages: client verify, transparency, race and lifecycle UI wired", () => {
     "verify-manifest-server", "tamper-manifest"]) {
     assert.ok(audit.includes('id="' + id + '"'), id);
   }
-  assert.ok(audit.includes('<script src="verify-manifest.js"></script>'));
+  assert.ok(audit.includes('<script src="verify-manifest.js?v=reviewfix1224"></script>'));
   assert.ok(audit.indexOf("verify-manifest.js") < audit.indexOf("app.js"),
     "verifier loads before app wiring");
   assert.match(audit, /verifies the signature in your browser with WebCrypto/);

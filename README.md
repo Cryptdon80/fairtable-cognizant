@@ -200,3 +200,5 @@ Three deterministic tools in `super.js`, shown in the New tools section on the h
 3. Coalition brief pool. Small brands pool one creator fee with separate caps and approvals. Shares are pro rata by cap, never past a cap, cent exact, and any shortfall is stated instead of spread.
 
 Tests: `tests/super.test.mjs`, included in `npm test`. Sample data only, no payment, escrow or sign in added.
+
+Reviewfix 2026-12-24: usage price estimator and delivery feasibility are linked from the first screen bento. Sample data only, no payment or escrow, private limits sealed.

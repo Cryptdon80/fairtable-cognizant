@@ -13,12 +13,15 @@ try {
   document.documentElement.dataset.theme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 } catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=reviewfix1224">
 
 
 
 
-<link rel="stylesheet" href="audit-fix.css"></head>
+<link rel="stylesheet" href="audit-fix.css?v=reviewfix1224">
+<link rel="stylesheet" href="super1224.css?v=reviewfix1224">
+<link rel="stylesheet" href="reviewfix.css?v=reviewfix1224">
+</head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -141,6 +144,7 @@ try {
     <a href="invariants.html"><span>Invariants</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="index.html#cycle-tools"><span>Blind midpoint</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="index.html#super-tools"><span>New tools</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="index.html#super1224"><span>Deal tools</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="verify.html"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
@@ -151,12 +155,19 @@ try {
   <section class="hero reveal">
     <div class="hero-copy">
       <p class="proof-pill"><span class="live-dot"></span> Agent to agent deal room <span>Sample data</span></p>
-      <h1>Fair creator deals, without showing your limit.</h1>
+      <h1>Fair creator deals, without showing your limit.</h1><div class="s24-orbit" aria-label="Tool shortcuts"><span class="s24-tile" style="--d:0.00s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M6 20h12"/><path d="M12 6 6 8l-2.5 5a3.6 3.6 0 0 0 5 0L6 8M12 6l6 2-2.5 5a3.6 3.6 0 0 0 5 0L18 8"/></svg><b>Fair price</b></span><span class="s24-tile" style="--d:0.45s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg><b>Sealed limits</b></span><span class="s24-tile" style="--d:0.90s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg><b>Deal sheet</b></span></div>
       <p class="typing-wrap" data-tone="green" aria-label="FairTable checks terms before price, reveals neither limit, and a human signs last.">
         <span class="typing-prefix" aria-hidden="true">FairTable</span>
-        <span class="typing-phrase" id="typing-phrase" aria-hidden="true">checks terms before price.</span><span class="typing-caret" aria-hidden="true"></span>
+        <span class="typing-phrase" id="typing-phrase" aria-hidden="true">checks terms before price.</span>
       </p>
       <p class="lede">FairTable checks the brief, the offer and the evidence first. Deterministic code then returns one fair price inside both sealed mandates, or no deal. A person approves the exact sheet.</p>
+      <nav class="review-bento" aria-label="Deal tools">
+        <a href="#super1224"><svg aria-hidden="true"><use href="#icon-scale"></use></svg><b>Usage price estimator</b><span>Sample total <em>900</em> for 5 clips, 30 days paid usage.</span></a>
+        <a href="#super1224"><svg aria-hidden="true"><use href="#icon-clock"></use></svg><b>Delivery feasibility</b><span>Hours needed versus hours offered, before price.</span></a>
+        <a href="checks.html?sample=deal"><svg aria-hidden="true"><use href="#icon-lock"></use></svg><b>Sealed limits</b><span><em>0</em> private limits shown to the other side.</span></a>
+        <a href="deal-sheet.html"><svg aria-hidden="true"><use href="#icon-file"></use></svg><b>Human approval</b><span>Both people approve the exact sheet. No money moves.</span></a>
+      </nav>
+      
       <div class="hero-actions">
         <a class="btn btn-hero-primary" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
         <a class="btn btn-hero-ghost" href="checks.html?sample=no-deal">See a no deal</a>
@@ -426,15 +437,42 @@ Chidi Fitness, 500, yes</textarea>
     <li><a class="step-link" href="deal-sheet.html"><span>5</span> Deal sheet</a></li>
   </ol>
 
+  
+<section class="s24" id="super1224" aria-labelledby="s24-fair-h">
+ <div class="s24-head"><p class="s24-kicker">New deal tools</p><h2 id="s24-fair-h">Price the usage. Test the deadline.</h2>
+ <p>Sample rates you can edit. These tools show the maths in the open. They do not set a market price and they never touch either private limit.</p></div>
+ <div class="s24-grid">
+  <article class="s24-card"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M6 20h12"/><path d="M12 6 6 8l-2.5 5a3.6 3.6 0 0 0 5 0L6 8M12 6l6 2-2.5 5a3.6 3.6 0 0 0 5 0L18 8"/></svg> Usage rights estimator</h3>
+   <p>See what paid usage and exclusivity add on top of a base clip fee, line by line.</p>
+   <div class="s24-fields">
+    <label>Clips<input id="s24-fair-clips" type="number" step="1" value="5"></label>
+    <label>Base fee per clip, sample<input id="s24-fair-base" type="number" step="10" value="120"></label>
+    <label>Paid usage days<input id="s24-fair-days" type="number" step="1" value="30"></label>
+    <label>Usage uplift per 30 days, percent<input id="s24-fair-uplift" type="number" step="5" value="50"></label>
+    <label class="wide">Exclusivity<select id="s24-fair-excl"><option value="0">None</option><option value="25">Category exclusivity, plus 25 percent</option><option value="60">Full exclusivity, plus 60 percent</option></select></label>
+   </div><button class="s24-btn" id="s24-fair-est" type="button">Estimate usage cost</button>
+   <div class="s24-out" id="s24-fair-out" role="status"></div>
+   <p class="s24-note">Sample maths only. Agree real rates in the brief and offer.</p></article>
+  <article class="s24-card"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg> Deadline feasibility check</h3>
+   <p>Can the creator actually finish, including revision rounds, inside the days offered?</p>
+   <div class="s24-fields">
+    <label>Clips<input id="s24-fair-dclips" type="number" step="1" value="5"></label>
+    <label>Hours per clip<input id="s24-fair-hours" type="number" step="0.5" value="2"></label>
+    <label>Revision rounds<input id="s24-fair-revs" type="number" step="1" value="1"></label>
+    <label>Days available<input id="s24-fair-ddays" type="number" step="1" value="3"></label>
+    <label class="wide">Workable hours per day<input id="s24-fair-perday" type="number" step="0.5" value="6"></label>
+   </div><button class="s24-btn" id="s24-fair-check" type="button">Check feasibility</button>
+   <div class="s24-out" id="s24-fair-dout" role="status"></div></article>
+ </div></section>
   <footer class="footer reveal">
     <img src="logo.svg" alt="" width="30" height="30">
     <p><strong>Honest limits.</strong> This prototype uses disclosed sample data. There is no payment, escrow, identity check, or legal guarantee here. When the server arbiter is reachable, private mandates are sealed server side and the browser holds sealed tokens only. If it is unreachable, a labelled local fallback holds figures in memory only. In production each mandate belongs behind an authenticated action on its owner own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
   </footer>
 </main>
 
-<script src="menu.js"></script>
-<script src="home.js"></script>
-<script src="super.js"></script>
+<script src="menu.js?v=reviewfix1224"></script>
+<script src="home.js?v=reviewfix1224"></script>
+<script src="super.js?v=reviewfix1224"></script>
 <script>
 (function(){function v(id){var e=document.getElementById(id);return e?e.value:"";}
 var b=document.getElementById("cycle-fair-run");if(b)b.addEventListener("click",function(){var r=window.FairSuper.blindMidpoint({brandCeiling:v("cycle-fair-ceiling"),creatorFloor:v("cycle-fair-floor"),brandOffer:v("cycle-fair-offer"),creatorAsk:v("cycle-fair-ask")});document.getElementById("cycle-fair-out").textContent=r.status==="proposal"?("Proposal: "+r.proposal+"\nBrand moves up by "+(r.brandMovesUpBy||0)+". Creator moves down by "+(r.creatorMovesDownBy||0)+".\n"+r.note):(r.note);});
@@ -442,5 +480,7 @@ var c=document.getElementById("cycle-rights-run");if(c)c.addEventListener("click
 </script>
 
 
-<script src="audit-fix.js" defer></script></body>
+<script src="audit-fix.js?v=reviewfix1224" defer></script>
+<script src="super1224.js?v=reviewfix1224" defer></script>
+</body>
 </html>

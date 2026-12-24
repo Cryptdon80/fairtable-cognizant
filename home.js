@@ -53,7 +53,7 @@
     { text: "lets a human sign last.", tone: "green" }
   ];
 
-  if (phraseEl && typingWrap && !reduced.matches) {
+  if (false && phraseEl && typingWrap && !reduced.matches) {
     var phraseIndex = 0;
     var charIndex = phrases[0].text.length;
     var deleting = false;

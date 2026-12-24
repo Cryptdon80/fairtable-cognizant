@@ -88,8 +88,8 @@
     "reportHash": "a896856d31d62cfc7d6fdad55500fbd3c20310153f6ad05891f1c3bba81256a0"
   },
   "run": {
-    "startedAt": "2026-12-23T15:18:38.808Z",
-    "durationMs": 5091,
+    "startedAt": "2026-12-24T07:32:56.498Z",
+    "durationMs": 2795,
     "node": "v24.22.1",
     "command": "node scripts/fuzz.mjs --seed 20261224 --configs 10000"
   }

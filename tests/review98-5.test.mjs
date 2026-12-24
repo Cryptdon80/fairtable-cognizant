@@ -208,7 +208,7 @@ test("pages: tamper, anchor and brief import wired, menu rules preserved, no em 
   }
   assert.ok(brief.includes('href="samples/brief-sample.csv"'));
   assert.ok(brief.includes('href="samples/brief-sample.json"'));
-  assert.ok(brief.includes('<script src="brief-import.js"></script>'));
+  assert.ok(brief.includes('<script src="brief-import.js?v=reviewfix1224"></script>'));
   const importJs = read("brief-import.js");
   assert.match(importJs, /parseBriefImport/);
   assert.match(importJs, /brief-title/);

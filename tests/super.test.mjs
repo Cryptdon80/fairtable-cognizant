@@ -87,7 +87,7 @@ test("coalition pool cent rounding still sums to target", () => {
 test("super tools wired in page and menu, honest labels, no em dash", () => {
   assert.match(html, /id="super-tools"/);
   assert.match(html, /index\.html#super-tools"><span>New tools<\/span>/);
-  assert.match(html, /src="super\.js"/);
+  assert.match(html, /src="super\.js\?v=reviewfix1224"/);
   assert.match(html, /No identity check, payment or escrow runs here/);
   assert.match(html, /screenshots\/review98-5-brief-import-mobile-390\.png/);
   assert.ok(!html.includes("\u2014"), "index has no em dash");

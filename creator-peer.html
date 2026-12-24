@@ -10,12 +10,15 @@
 document.documentElement.classList.add("js");
 try{var t=localStorage.getItem("fairtable-theme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");}catch(e){document.documentElement.dataset.theme="light";}
 </script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=reviewfix1224">
 
 
 
 
-<link rel="stylesheet" href="audit-fix.css"></head>
+<link rel="stylesheet" href="audit-fix.css?v=reviewfix1224">
+<link rel="stylesheet" href="super1224.css?v=reviewfix1224">
+<link rel="stylesheet" href="reviewfix.css?v=reviewfix1224">
+</head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -141,6 +144,7 @@ try{var t=localStorage.getItem("fairtable-theme");document.documentElement.datas
     <a href="invariants.html"><span>Invariants</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="index.html#cycle-tools"><span>Blind midpoint</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="index.html#super-tools"><span>New tools</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
+    <a href="index.html#super1224"><span>Deal tools</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
     <a href="verify.html"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
@@ -185,11 +189,13 @@ try{var t=localStorage.getItem("fairtable-theme");document.documentElement.datas
     <p><strong>Honest limits.</strong> This page implements discovery, consent, origin checked postMessage exchange and response validation. It becomes an independent agent demonstration only when the creator page is hosted on a separate origin controlled by the creator. Official Open Agentic Web conformance is not claimed.</p>
   </footer>
 </main>
-<script src="core.js"></script>
-<script src="peer.js"></script>
-<script src="menu.js"></script>
-<script src="home.js"></script>
+<script src="core.js?v=reviewfix1224"></script>
+<script src="peer.js?v=reviewfix1224"></script>
+<script src="menu.js?v=reviewfix1224"></script>
+<script src="home.js?v=reviewfix1224"></script>
 
 
-<script src="audit-fix.js" defer></script></body>
+<script src="audit-fix.js?v=reviewfix1224" defer></script>
+<script src="super1224-menu.js?v=reviewfix1224" defer></script>
+</body>
 </html>
