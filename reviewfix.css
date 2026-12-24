@@ -1,12 +1,16 @@
-/* Reviewfix 2026-12-24: dark burger, no stray caret, super bento first screen. */
+/* Reviewfix 2026-12-24: dark burger, typing writeup restored, super bento first screen. */
 .menu-button{color:#0b3527!important;width:44px;height:44px;min-width:44px;flex:none;display:none;align-items:center;justify-content:center;background:transparent;border:0;padding:0}
 .menu-button svg{width:24px;height:24px;stroke:currentColor;color:#0b3527}
 html[data-theme="dark"] .menu-button,html[data-theme="dark"] .menu-button svg{color:#eef9ec!important}
 @media(max-width:980px){.menu-button{display:flex!important}}
 body.menu-open .menu-button{color:#eef9ec!important;position:relative;z-index:60}
 body.menu-open .menu-button svg{color:#eef9ec}
-.typing-caret{display:none!important}
-.typing-wrap{min-height:0}
+.typing-wrap{align-items:baseline;flex-wrap:nowrap;min-height:1.5em}
+.typing-prefix,.typing-phrase{white-space:nowrap}
+.typing-wrap .typing-caret{display:inline-block!important;width:3px;height:1.02em;border-radius:99px;background:#177a45;margin-left:-.22em;flex:none;align-self:center;animation:caretBlink 1.05s step-end infinite}
+html[data-theme="dark"] .typing-wrap .typing-caret{background:#8df0a7}
+@media(max-width:560px){.typing-wrap{font-size:16.5px;gap:.32em}.typing-phrase{white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.typing-wrap .typing-caret{display:none!important;animation:none}}
 .review-bento{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 4px;max-width:560px}
 .review-bento a{display:block;text-decoration:none;background:#ffffffd9;border:1px solid #0b352724;border-radius:18px;padding:14px;box-shadow:0 14px 28px #0b35271c;color:#0b3527;transition:transform .25s}
 .review-bento a:hover{transform:translateY(-2px)}

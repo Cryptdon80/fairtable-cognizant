@@ -49,11 +49,12 @@
   var typingWrap = phraseEl ? phraseEl.closest(".typing-wrap") : null;
   var phrases = [
     { text: "checks terms before price.", tone: "green" },
-    { text: "reveals neither limit.", tone: "green" },
-    { text: "lets a human sign last.", tone: "green" }
+    { text: "seals private limits.", tone: "green" },
+    { text: "approves the exact sheet.", tone: "green" }
   ];
 
-  if (false && phraseEl && typingWrap && !reduced.matches) {
+  if (phraseEl && reduced.matches) { phraseEl.textContent = phrases[0].text; }
+  if (phraseEl && typingWrap && !reduced.matches) {
     var phraseIndex = 0;
     var charIndex = phrases[0].text.length;
     var deleting = false;
@@ -89,7 +90,7 @@
         deleting = false;
         phraseIndex = (phraseIndex + 1) % phrases.length;
         typingWrap.setAttribute("data-tone", phrases[phraseIndex].tone);
-        schedule(360);
+        schedule(140);
       } else {
         schedule(26);
       }
