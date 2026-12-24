@@ -59,3 +59,7 @@ Usage rights estimator and deadline feasibility check added under Deal tools. Mi
 
 ## 2026-12-24 typing writeup restored
 - Hero phrase types and rotates: checks terms before price, seals private limits, approves the exact sheet. Caret aligned inline, reduced motion static full first phrase. Mint bento and dark burger preserved.
+
+## 2026-12-24 image fix
+
+Restored the missing brief import screenshot asset, widened it for mobile readability, cache-busted styles and image, and added a test that every local image source exists.

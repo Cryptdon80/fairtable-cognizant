@@ -202,3 +202,5 @@ Three deterministic tools in `super.js`, shown in the New tools section on the h
 Tests: `tests/super.test.mjs`, included in `npm test`. Sample data only, no payment, escrow or sign in added.
 
 Reviewfix 2026-12-24: usage price estimator and delivery feasibility are linked from the first screen bento. Sample data only, no payment or escrow, private limits sealed.
+
+Image fix, 24 Dec 2026: the brief import screenshot asset is included in the deploy package and every local image source is covered by tests/imagefix.test.mjs.
