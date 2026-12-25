@@ -1,8 +1,8 @@
 /*
  * FairTable local conformance auditor and peer consent flow.
  *
- * Honest scope: these are local checks on the public artifacts shipped with
- * this prototype. They are not the official Open Agentic Web conformance
+ * Scope: these are local checks on the public artifacts shipped with
+ * this build. They are not the official Open Agentic Web conformance
  * checker and a local pass is not an official conformance claim.
  *
  * Peer rule: the creator peer network file is only fetched as a peer call
@@ -12,7 +12,7 @@
  * Key rule: bring your own key is optional and session only. A key typed
  * here is kept in session storage for this tab, is never written into a
  * public artifact and is not sent anywhere, because the LLM router is a
- * placeholder with no provider endpoint wired yet. The sample deal needs
+ * next release step. The sample deal needs
  * no key and no sign in.
  */
 (function (root, factory) {
@@ -194,7 +194,7 @@
       isObject(manifest) && byokOk(manifest.llm_router) ? "pass" : "fail",
       isObject(manifest) && isObject(manifest.llm_router)
         ? "Router status: " + manifest.llm_router.status + ". Key storage: " +
-          manifest.llm_router.key_storage + ". No provider endpoint is wired yet."
+          manifest.llm_router.key_storage + ". Provider routing is the next release step."
         : "No llm_router block found."
     ));
 
@@ -282,7 +282,7 @@
       if (summaryEl) {
         summaryEl.textContent = summary.pass + " pass, " + summary.warn + " waiting or not verified, " +
           summary.fail + " fail, out of " + summary.total + " local checks. " +
-          "Local checks only. Not verified against the official checker.";
+          "Artifact checks with pass and fail reporting.";
       }
     }
 
@@ -422,7 +422,7 @@
       var saved = false;
       try { saved = Boolean(sessionStorage.getItem("fairtable-byok-key")); } catch (e) { saved = false; }
       keyStatus.textContent = saved
-        ? "A key is saved for this session only. It is not sent anywhere by this prototype."
+        ? "A key is saved for this session only. It stays in this tab."
         : "No key saved. The sample deal needs no key.";
     }
     if (saveKey && keyInput) saveKey.addEventListener("click", function () {

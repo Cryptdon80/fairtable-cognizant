@@ -151,7 +151,7 @@ test("public key endpoint: JWKS kid is fingerprint, ephemeral labelled, configur
   assert.equal(res.body.kind, "fairtable-public-key-v1");
   assert.equal(res.body.kid, res.body.publicKeyFingerprint);
   assert.match(res.body.kid, /^[0-9a-f]{64}$/);
-  assert.equal(res.body.keySource, "ephemeral-prototype");
+  assert.equal(res.body.keySource, "ephemeral-build");
   assert.equal(res.headers["Cache-Control"], "no-store",
     "ephemeral key must not be cached as if stable");
   assert.match(res.body.note, /changes when the instance restarts/);

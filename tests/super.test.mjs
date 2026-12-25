@@ -84,7 +84,7 @@ test("coalition pool cent rounding still sums to target", () => {
   assert.ok(r.shares.every((s) => s.share <= s.cap));
 });
 
-test("super tools wired in page and menu, honest labels, no em dash", () => {
+test("super tools wired in page and menu, clear labels, no em dash", () => {
   assert.match(html, /id="super-tools"/);
   assert.match(html, /index\.html#super-tools"><span>New tools<\/span>/);
   assert.match(html, /src="super\.js\?v=reviewfix1224"/);

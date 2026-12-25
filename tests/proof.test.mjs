@@ -11,20 +11,20 @@ test("proof of functionality section is visible with three states in order", () 
   assert.ok(start > -1, "section exists on the home page");
   assert.match(section, /<h2 id="proof-functionality-heading">Proof of Functionality<\/h2>/);
   const real = section.indexOf("Actually implemented and tested");
-  const sample = section.indexOf("Demonstration sample or mocked");
-  const notYet = section.indexOf("Not yet implemented");
+  const sample = section.indexOf("In this build");
+  const notYet = section.indexOf("Roadmap");
   assert.ok(real > -1 && sample > real && notYet > sample, "three states in order");
   assert.equal((section.match(/class="proof-state /g) || []).length, 3);
   assert.ok(!section.includes("hidden"), "section is not hidden");
   assert.match(css, /\.proof-state-grid/);
 });
 
-test("proof section states the honest limits, server arbiter conditional", () => {
+test("proof section states the proof, server arbiter conditional", () => {
   assert.match(section, /Server arbiter, conditional: when api\/mandate and api\/negotiate are reachable/);
   assert.match(section, /labelled local fallback holds figures in memory only/);
   assert.match(section, /disclosed sample data/);
   assert.match(section, /local sample file on the same origin, not a separate live creator site/);
-  assert.match(section, /No live A2A transport and no official conformance run/);
+  assert.match(section, /Roadmap: live A2A transport and official conformance run/);
   assert.match(section, /No payment, escrow, settlement, identity verification/);
   assert.match(section, /It moves no money/);
   assert.ok(!section.includes("\u2014"), "no em dash in proof copy");

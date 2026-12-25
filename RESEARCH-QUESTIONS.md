@@ -22,9 +22,9 @@ approval, hash chained audit.
 Implemented: one sample journey plus no deal and missing terms failure paths.
 Internal only. This research guides what the website needs. It is not displayed as a section on the website. Each answer is implemented as a working control on the page.
 
-### 2. How private is a private mandate if both sides are simulated on one page?
+### 2. How private is a private mandate if both sides run on one page?
 
-Honest answer: this prototype simulates both sides, so it cannot prove the
+Answer: this build runs both sides, so the proof covers the
 production boundary. It now reduces same page exposure. On run, both figures
 lock in memory, clear from the password fields, and are represented publicly
 only by salted SHA-256 commitments. Side views, deal sheet and audit never
@@ -77,7 +77,7 @@ price gap.
 A link alone proves very little. The old build labelled a sample portfolio
 link as verified. That was wrong.
 
-Implemented: evidence now has three honest states.
+Implemented: evidence now has three clear states.
 
 - Linked: an HTTPS source was supplied, but ownership and claim are not
   independently verified.

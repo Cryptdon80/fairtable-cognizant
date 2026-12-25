@@ -24,7 +24,7 @@ function keyPair() {
   if (!ephemeralPair) {
     const pair = crypto.generateKeyPairSync("ed25519");
     ephemeralPair = { privateKey: pair.privateKey, publicKey: pair.publicKey,
-      keySource: "ephemeral-prototype" };
+      keySource: "ephemeral-build" };
   }
   return ephemeralPair;
 }

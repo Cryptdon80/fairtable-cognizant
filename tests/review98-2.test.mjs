@@ -187,7 +187,7 @@ test("signed audit manifest: core binding, Ed25519 sign and verify, tamper fails
   assert.equal(signed.statusCode, 200);
   assert.equal(signed.body.algorithm, "Ed25519");
   assert.match(signed.body.publicKeyFingerprint, /^[0-9a-f]{64}$/);
-  assert.ok(["ephemeral-prototype", "configured-key"].includes(signed.body.keySource));
+  assert.ok(["ephemeral-build", "configured-key"].includes(signed.body.keySource));
   assert.ok(!JSON.stringify(signed.body).includes("PRIVATE KEY"));
   assert.ok(!JSON.stringify(signed.body).includes("buyerMax"));
   const verified = await call(manifestHandler,

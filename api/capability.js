@@ -56,7 +56,7 @@ module.exports = async (req, res) => {
         ok: result.ok, action, claims: result.claims, reasons: result.reasons,
         consumed: result.consumed === true, revoked: result.revoked === true,
         keyId: capability.keyId(), keySource: capability.keySource(),
-        note: "Revoked and consumed ids are held in this server instance only in the prototype." }));
+        note: "Revoked and consumed ids are held in this server instance only in the build." }));
     }
     return res.status(400).json({ ok: false, error: "Action must be mint, attenuate, verify, consume or revoke." });
   } catch (e) {

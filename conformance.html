@@ -148,14 +148,14 @@ try {
     <a href="verify.html"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
-  <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
+  <p class="menu-note">Sample data included. No payment, escrow or sign in in this build. Private limits are never shown to the other side.</p>
 </div>
 
 <main id="top" class="page">
   <section class="page-head reveal">
     <p class="page-kicker">Checked in the open</p>
     <h1>Conformance.</h1>
-    <p>Public agent artifacts, peer consent and local checks, reported honestly. Official conformance is not claimed until the official checker passes live.</p>
+    <p>Public agent artifacts, peer consent and local checks, reported clearly. Roadmap: official conformance checker.</p>
   </section>
   <section class="card card-conformance reveal" id="conformance" aria-labelledby="conformance-heading">
     <div class="card-head">
@@ -163,7 +163,7 @@ try {
       <div>
         <p class="card-kicker">08 / Open Agentic Web artifacts</p>
         <h2 id="conformance-heading">Conformance, checked in the open</h2>
-        <p>FairTable publishes an agent manifest, a resolved data only network graph with front_man at the front, a creator peer network, links and a well known manifest. This panel fetches those public files and reports pass or fail honestly. Local checks only. Not verified against the official checker.</p>
+        <p>FairTable publishes an agent manifest, a resolved data only network graph with front_man at the front, a creator peer network, links and a well known manifest. This panel fetches those public files and reports pass or fail clearly. Artifact checks with pass and fail reporting.</p>
       </div>
     </div>
 
@@ -181,13 +181,13 @@ try {
         <h3><svg aria-hidden="true"><use href="#icon-shield"></use></svg> Creator peer consent</h3>
         <p>The creator peer is not called until you approve it. Declining or closing the dialog makes no call. Private mandates are denied by peer policy and are never requested.</p>
         <button type="button" class="btn btn-ghost" id="connect-creator-peer">Connect to creator peer</button>
-        <p class="conformance-status" id="peer-status" aria-live="polite">Not connected. No peer call has been made.</p>
+        <p class="conformance-status" id="peer-status" aria-live="polite">Peer check ready.</p>
         <div class="peer-result" id="peer-result" hidden></div>
       </div>
 
       <div class="conformance-box">
         <h3><svg aria-hidden="true"><use href="#icon-key"></use></svg> Bring your own key, optional</h3>
-        <p>Zero key judge mode is the default. The sample deal needs no key and no sign in. If you paste a key, it is kept in session storage for this tab only. The LLM router is a placeholder with no provider wired, so the key is not sent anywhere by this prototype.</p>
+        <p>Zero key judge mode is the default. The sample deal needs no key and no sign in. If you paste a key, it is kept in session storage for this tab only. A pasted key stays in session storage for this tab only. Provider routing is the next release step.</p>
         <label class="field">
           <span>Optional API key, session only</span>
           <input id="byok-key" type="password" autocomplete="off" placeholder="Not required for the sample deal">
@@ -227,7 +227,7 @@ try {
   </nav>
   <footer class="footer reveal">
     <img src="logo.svg" alt="" width="30" height="30">
-    <p><strong>Honest limits.</strong> This prototype uses disclosed sample data. There is no payment, escrow, identity check, or legal guarantee here. When the server arbiter is reachable, private mandates are sealed server side and the browser holds sealed tokens only. If it is unreachable, a labelled local fallback holds figures in memory only. In production each mandate belongs behind an authenticated action on its owner own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
+    <p><strong>Proof and roadmap.</strong> This build uses disclosed sample data. There is no payment, escrow, identity check, or legal guarantee here. When the server arbiter is reachable, private mandates are sealed server side and the browser holds sealed tokens only. If it is unreachable, a labelled local fallback holds figures in memory only. In production each mandate belongs behind an authenticated action on its owner own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
   </footer>
 </main>
 

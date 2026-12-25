@@ -3,7 +3,7 @@
  * JWKS, payment attestation prepared not settled, and property fuzz.
  * The sample deal uses disclosed sample data and sample approvals in
  * this tab. Signing and the public key need the serverless API. In a
- * static preview those calls fail honestly and the bundle stays
+ * static preview those calls fail clearly and the bundle stays
  * unsigned and labelled. Nothing here claims official conformance,
  * signer identity without a pin, or settlement.
  */
@@ -137,8 +137,8 @@
     var jwksCheck = core.validateJwks(info.jwks, info.publicKeyFingerprint);
     el("public-key-output").innerHTML =
       '<p class="judge-result"><strong>' +
-      (info.keySource === "ephemeral-prototype"
-        ? "Ephemeral prototype key." : "Configured audit key.") +
+      (info.keySource === "ephemeral-build"
+        ? "Ephemeral build key." : "Configured audit key.") +
       '</strong> Fingerprint and JWKS kid <span class="mono hash-wrap">' +
       esc(info.publicKeyFingerprint) + "</span></p>" +
       checkList(jwksCheck.checks) +

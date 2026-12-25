@@ -378,7 +378,7 @@ test("trust: counterfactuals trade value and leak no private limit", () => {
   assertNoPrivateLeak("agent card", core.agentCard("creator"));
 });
 
-test("trust: replay and checks stay honest about conformance", () => {
+test("trust: replay and checks state conformance scope", () => {
   let log = core.appendAudit([], { type: "brief", summary: "Brief received" });
   log = core.appendAudit(log, { type: "deal", summary: "Fair offer found" });
   assert.equal(core.negotiationReplay(log).length, 2);

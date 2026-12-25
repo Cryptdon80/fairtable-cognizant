@@ -24,10 +24,10 @@ supplied. Payment attestation status, milestone total, deterministic
 transfer_id, memo and deep link binding, and no account details or
 private mandate fields anywhere.
 
-Honest limits. Without `--pin`, a pass proves integrity under the
+Proof and roadmap. Without `--pin`, a pass proves integrity under the
 carried key, not signer identity. Pin the fingerprint, which is also
 the JWKS kid, through a channel you already trust. An ephemeral
-prototype key is labelled and its fingerprint changes on server
+build key is labelled and its fingerprint changes on server
 restart. The payment attestation is prepared, not settled. Settlement
 must be read from the payment rail record carrying the transfer_id in
 its memo field. Nothing here is official Open Agentic Web conformance.

@@ -196,9 +196,9 @@ function verifySignedManifest(checks, envelope, context, options) {
   } catch { signatureOk = false; }
   checks.add("Ed25519 signature", signatureOk,
     "Signature verifies over the canonical manifest payload, recomputed here with no FairTable code.");
-  if (envelope.keySource === "ephemeral-prototype") {
+  if (envelope.keySource === "ephemeral-build") {
     checks.warn("Key source",
-      "Ephemeral prototype key. Its fingerprint changes when the server instance restarts. Pin a configured key before relying on signer identity.");
+      "Ephemeral build key. Its fingerprint changes when the server instance restarts. Pin a configured key before relying on signer identity.");
   }
   return { fingerprint, rawPublicKey: der ? der.subarray(12) : null };
 }
@@ -385,7 +385,7 @@ function selfTestBundle() {
       Buffer.from("fairtable-audit-manifest-v1\n" + canonical(manifest), "utf8"),
       pair.privateKey).toString("base64url"),
     publicKey: pair.publicKey.export({ format: "pem", type: "spki" }).toString(),
-    publicKeyFingerprint: fingerprint, keySource: "ephemeral-prototype" };
+    publicKeyFingerprint: fingerprint, keySource: "ephemeral-build" };
   const transferId = paymentTransferId(sheet);
   const paymentAttestation = {
     kind: "fairtable-payment-attestation-v1",

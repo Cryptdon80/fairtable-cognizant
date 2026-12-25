@@ -16,15 +16,15 @@ const offer = { creatorName:"Sample creator", service:"Clips", deliverableCount:
   evidence:[{claim:"Portfolio",label:"linked",url:"https://example.com/p",sourceType:"sample",ownership:"unverified"}] };
 const NOW = "2026-12-23T12:00:00Z";
 
-test("agent trace: six stages, timestamps, status, honest simulated and real labels", () => {
+test("agent trace: six stages, timestamps, status, clear sample and live labels", () => {
   const sample = core.judgeSample("deal", NOW);
   assert.deepEqual(sample.trace.map((s) => s.key),
     ["discovery","consent","evidence","terms","arbiter","approval"]);
   assert.deepEqual(sample.trace.map((s) => s.status),
     ["done","done","done","done","done","waiting"]);
   for (const step of sample.trace.slice(0, 5)) assert.equal(step.at, NOW);
-  assert.match(sample.trace[0].mode, /Simulated/);
-  assert.match(sample.trace[1].mode, /Simulated/);
+  assert.match(sample.trace[0].mode, /Example/);
+  assert.match(sample.trace[1].mode, /Example/);
   assert.match(sample.trace[3].mode, /Real/);
   assert.match(sample.trace[4].mode, /Local deterministic/);
   const server = core.buildAgentTrace({ audit: sample.audit, result: sample.result,
@@ -103,7 +103,7 @@ test("judge flow steps: deal, no deal, missing, privacy, all without raw mandate
   for (const id of ["judge-step-1","judge-step-2","judge-step-3","step-1","step-2","step-3"]) {
     assert.ok(judgeHtml.includes('id="' + id + '"'), id);
   }
-  assert.ok(judgeHtml.includes("not claimed"));
+  assert.ok(judgeHtml.includes("Roadmap"));
   const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(indexHtml.includes('id="judge-flow"'));
   assert.ok(indexHtml.includes("judge.html#step-1"));

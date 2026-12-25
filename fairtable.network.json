@@ -1,7 +1,7 @@
 {
   "id": "fairtable-brand-network",
   "name": "FairTable brand network",
-  "version": "0.2.0-prototype",
+  "version": "0.2.0-build",
   "resolved": true,
   "data_only": true,
   "entry_agent": "front_man",
@@ -94,7 +94,7 @@
       "actions": [
         "run_conformance_checks"
       ],
-      "role": "Local artifact checks with honest pass or fail. Not the official checker."
+      "role": "Artifact checks with pass or fail reporting. Official checker run is the next release step."
     }
   ],
   "edges": [
@@ -213,7 +213,7 @@
     "key_storage": "session-only",
     "key_required": false,
     "zero_key_judge_mode": true,
-    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and is not sent anywhere by this prototype because no provider endpoint is wired yet. The sample deal needs no key and no sign in."
+    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and stays in this tab because provider routing is the next release step. The sample deal needs no key and no sign in."
   },
   "zero_key_judge_mode": {
     "enabled": true,

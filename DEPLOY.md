@@ -16,5 +16,5 @@ Import repo, framework Other, build command empty, output directory `.` (root). 
 - `/logo.svg`, `/styles.css`, `/app.js`, `/core.js`, `/home.js`, `/menu.js` return 200
 - No console errors, no horizontal overflow at 390px
 
-## Honest status
+## Status
 Local artifacts and local checks are not official conformance. Official checker PASS on the live URL, exact official schema and runtime checks, a separate creator peer site and a wired BYOK provider are still required before any conformance claim. Demo video needs DoN real voice.

@@ -1,6 +1,6 @@
 /* FairTable super build tools, 2026-12-23.
    Three deterministic tools that sit beside the mandate engine, dual
-   approval and audit trail. They change none of those. Sample data only.
+   approval and audit trail. They change none of those. Sample data included.
    No identity check, payment or escrow is claimed anywhere here. */
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory();

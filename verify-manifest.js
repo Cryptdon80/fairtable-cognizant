@@ -14,7 +14,7 @@
  *   and, when the reader supplies one, the pinned fingerprint.
  * A pass does not prove who the signer is. Signer identity still needs the
  * fingerprint pinned through a channel the reader already trusts. An
- * ephemeral prototype key is labelled and its fingerprint changes when the
+ * ephemeral build key is labelled and its fingerprint changes when the
  * server instance restarts.
  *
  * Fail closed: no WebCrypto, no Ed25519 support, a malformed envelope, a
@@ -122,9 +122,9 @@
         publicKeyFingerprint: fingerprint, detail: signatureDetail };
     }
     add("Browser signature check", signatureOk, signatureDetail);
-    if (envelope.keySource === "ephemeral-prototype") {
+    if (envelope.keySource === "ephemeral-build") {
       add("Key source", true,
-        "Signed with an ephemeral prototype key. Its fingerprint changes when the server instance restarts, so pin a configured key before relying on signer identity.");
+        "Signed with an ephemeral build key. Its fingerprint changes when the server instance restarts, so pin a configured key before relying on signer identity.");
     }
     var ok = checks.every(function (check) { return check.ok; });
     return { ok: ok, status: ok ? "verified-in-browser" : "failed",

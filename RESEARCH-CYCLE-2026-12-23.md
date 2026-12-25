@@ -9,7 +9,7 @@ Creator marketplaces such as Collabstr, Aspire and GRIN sell discovery and fixed
 ## Built this cycle
 Blind midpoint in super.js: sealed ceiling and floor become one proposal at the middle of the overlap, or a clean no deal with a coarse gap band. Neither limit appears in the output, and a test proves it. Rights pricer: usage months, exclusivity days, extra revisions and whitelisting as named lines, with creator net at zero fee beside net at a 15 percent fee. Both wired on the home page in 3D tilt cards with modern SVG icons, menu link with arrow, hamburger to X kept.
 
-## Honest limits
+## Proof
 Sample rates and sample limits. No payment, escrow or identity check runs. Both humans still approve the exact deal sheet. Conformance and live agent transport claims stay exactly as stated in the proof section.
 
 ## Writeup note for Devpost

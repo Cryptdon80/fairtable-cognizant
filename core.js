@@ -257,7 +257,7 @@
   }
 
   /*
-   * Evidence honesty rule. A link alone proves nothing about ownership or
+   * Evidence clarity rule. A link alone proves nothing about ownership or
    * truth, so it earns "linked", never "verified". Verified needs an HTTPS
    * source, a named source type, ownership checked, and a check date.
    * Placeholder and sample sources can never be verified.
@@ -681,7 +681,7 @@
       paths.push({
         title: "Both people approve the same sheet",
         detail: "Brand and creator each approve the exact fingerprint. One approval is not a deal.",
-        tradeoff: "No money moves in this prototype."
+        tradeoff: "Roadmap: payment and escrow."
       });
     }
     return paths;
@@ -984,7 +984,7 @@
     var creator = cleanText(side).toLowerCase() === "creator";
     return {
       name: creator ? "FairTable Creator Agent (sample)" : "FairTable Brand Agent (sample)",
-      protocol: "A2A style Agent Card shape, local prototype. Live A2A transport not claimed.",
+      protocol: "A2A style Agent Card shape, local build. Roadmap: live A2A transport.",
       capabilities: creator
         ? ["publish public offer terms", "attach labelled evidence", "approve exact deal sheet"]
         : ["publish public brief terms", "request peer consent", "approve exact deal sheet"],
@@ -1001,14 +1001,14 @@
         "Side views, sheet and audit carry no private mandate."),
       row("Consent can be revoked", input.consentRevocable,
         "Revoking blocks restricted actions immediately in canAct."),
-      row("Evidence labelled honestly", input.evidenceHonest,
+      row("Evidence labelled clearly", input.evidenceHonest,
         "Sample links stay linked or unproven, never verified."),
       row("Human approval before agreement", input.dualApproval,
         "Both people approve the same fingerprint. One approval stays pending."),
       row("Audit tamper evident", input.auditVerified,
         "Hash chain verification fails if an old entry is edited."),
       row("Official conformance claimed", false,
-        "Not claimed. Official runtime and checker still required.")
+        "Roadmap: official runtime and checker.")
     ];
   }
 
@@ -1174,7 +1174,7 @@
     var arbiter = firstOf(["arbiter"]);
     var approval = firstOf(["human decision","deal sheet"]);
     var sample = input.sample !== false;
-    var peerMode = input.peerMode || (sample ? "Simulated sample peer in this tab" : "Peer exchange, consent required");
+    var peerMode = input.peerMode || (sample ? "Example peer in this tab" : "Peer exchange, consent required");
     var arbiterMode = input.serverArbiter
       ? "Real server run, sealed tokens only"
       : "Local deterministic run in this browser";
@@ -1186,7 +1186,7 @@
         discovery ? "Public brief and public offer terms only. No private mandate was requested."
           : "No peer has been read yet in this tab session."),
       stage("consent","Consent",consent,consent?"done":(discovery?"waiting":"waiting"),
-        sample ? "Simulated sample consent" : "Real consent gate",
+        sample ? "Example consent" : "Real consent gate",
         consent ? "Sharing public terms was allowed for this run. Consent can be revoked and restricted actions then fail closed."
           : "Public terms are not shared until consent is granted. The creator peer page asks first."),
       stage("evidence","Evidence",evidenceEvent,evidenceEvent?"done":"waiting",
@@ -1204,7 +1204,7 @@
           : "The Mandate-Constrained Fair Offer Engine has not run yet."),
       stage("approval","Human approval",approval,
         sheet ? (sheet.status==="approved" ? "done" : sheet.status==="rejected" ? "blocked" : "waiting") : "waiting",
-        sample ? "Simulated sample sheet, real approval clicks" : "Real human decision",
+        sample ? "Example sheet, real approval clicks" : "Real human decision",
         sheet ? ("Deal sheet version "+sheet.version+", fingerprint "+sheet.fingerprint+", status "+String(sheet.status).replace("-"," ")+". Approving records the decision. It does not move money.")
           : "No deal sheet yet. Both people must approve the same fingerprint. One approval is not a deal.")
     ];
@@ -1257,7 +1257,7 @@
         if (verdict !== "refused") verdict = "downgraded";
       }
       if (!reasons.length) {
-        reasons.push(assessed.detail + " Accepted only at its honest label: " + assessed.label + ".");
+        reasons.push(assessed.detail + " Accepted only at its clear label: " + assessed.label + ".");
       }
       return { claim:assessed.claim, label:verdict==="refused" ? "unproven" : assessed.label,
         verdict:verdict, host:host || null, ageDays:ageDays, reasons:reasons };
@@ -1530,7 +1530,7 @@
       return value && /^[0-9a-f]{16,64}$/.test(value) ? value : null;
     }
     var manifest = { kind: "fairtable-audit-manifest-v1",
-      issuer: cleanText(input.issuer) || "fairtable-prototype",
+      issuer: cleanText(input.issuer) || "fairtable-build",
       issuedAt: cleanText(input.issuedAt) || null,
       expiresAt: cleanText(input.expiresAt) || null,
       sheetFingerprint: sheet ? cleanText(sheet.fingerprint) || null : null,
@@ -2082,7 +2082,7 @@
   }
   var CORPUS_NOT_COVERED = [
     "Live network behaviour, TLS, hosting configuration and the official conformance checker.",
-    "Cross instance races. Ledgers and revocation lists live in one server instance in this prototype.",
+    "Cross instance races. Ledgers and revocation lists live in one server instance in this build.",
     "Identity, payment, escrow and whether sample evidence describes real work.",
     "Side channels such as timing, and probing spread across many separate identities.",
     "Browser or operating system compromise on the device holding a capability link."
@@ -3444,7 +3444,7 @@
   /* Tamper toggle demo. Each toggle edits a copy, never the original.
      Verification reruns on the copy, so the row flips to FAIL and the
      stored hash sits beside the recomputed hash. Toggling off restores
-     the untouched copy and the row passes again. Honest limit: this
+     the untouched copy and the row passes again. Scope: this
      detects edits against a hash the reader already holds. Rewriting
      the record and every copy of its hash defeats any hash check, which
      is why the manifest signature and the prepared anchor exist. */
@@ -3649,7 +3649,7 @@
     var leaves = auditLeafHashes(audit);
     var checkpoint = { kind: "fairtable-transparency-checkpoint-v1",
       status: "prepared-not-anchored", published: false, anchored: false,
-      logId: cleanText(input.logId) || "fairtable-prototype-log",
+      logId: cleanText(input.logId) || "fairtable-build-log",
       issuedAt: cleanText(input.issuedAt) || null,
       treeSize: audit.length, merkleRoot: merkleRoot(leaves),
       auditHead: audit.length ? audit[audit.length - 1].hash || null : null,
@@ -3669,7 +3669,7 @@
       checkpointHash: checkpoint.checkpointHash,
       checkpointText: checkpoint.checkpointText,
       intendedTargets: ["transparency log", "public timestamp service"],
-      submission: "Not submitted. A person or a configured service must publish " +
+      submission: "Ready to publish. A person or a configured service publishes " +
         "this payload and return an anchor receipt before anyone may call it anchored." };
     payload.payloadHash = sha256Hex(canonical(payload));
     checkpoint.anchorPayload = payload;

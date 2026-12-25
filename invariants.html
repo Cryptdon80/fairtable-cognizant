@@ -148,7 +148,7 @@ try {
     <a href="verify.html"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
-  <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
+  <p class="menu-note">Sample data included. No payment, escrow or sign in in this build. Private limits are never shown to the other side.</p>
 </div>
 
 <main id="top" class="page">
@@ -200,7 +200,7 @@ try {
     <ul class="adversarial-list">
       <li><strong>Scopes</strong><small>view:brief, submit:offer, run:arbiter, approve:sheet, verify:audit and share:trace. A grant carries only the scopes it names. The demo issuer on this page never grants approve:sheet.</small></li>
       <li><strong>Attenuation</strong><small>Forward a weaker link, never a stronger one. Child grants cannot add scope, extend expiry, change audience or subject, or undo single use.</small></li>
-      <li><strong>Expiry, revocation, single use</strong><small>Expired, revoked and already consumed grants fail closed. Revoked and consumed ids are held in one server instance in this prototype. Production needs a shared store.</small></li>
+      <li><strong>Expiry, revocation, single use</strong><small>Expired, revoked and already consumed grants fail closed. Revoked and consumed ids are held in one server instance in this build. Roadmap: a shared store.</small></li>
       <li><strong>Query string tokens refused</strong><small>A token in the query string lands in server logs and browser history. FairTable refuses it. Fragment only.</small></li>
     </ul>
     <div class="conformance-actions">
@@ -232,7 +232,7 @@ try {
       <ol class="lifecycle-log" id="cap-lifecycle-log" aria-live="polite">
         <li><strong>No grant yet.</strong><small>Mint a sample grant above, open a capability link, or paste a token. Every lifecycle event lands here with its time. The token itself is never written into this log.</small></li>
       </ol>
-      <p class="trace-note">Revoked and consumed ids live in one server instance in this prototype, so a restart or a second instance can forget a revocation. Production needs a shared revocation store, authenticated minting behind the owner action, and short expiry so a leaked link dies on its own. Clearing the token here removes it from this page and from the address bar fragment. It does not revoke the grant for anyone else holding the link. Revoke first, then clear.</p>
+      <p class="trace-note">Revoked and consumed ids live in one server instance in this build, so a restart or a second instance can forget a revocation. Roadmap: a shared revocation store, authenticated minting behind the owner action, and short expiry so a leaked link dies on its own. Clearing the token here removes it from this page and from the address bar fragment. It does not revoke the grant for anyone else holding the link. Revoke first, then clear.</p>
     </div>
     <p class="trace-note">Demo issuer only. It mints short lived grants for the disclosed sample deal and refuses approve:sheet. Production minting belongs behind the authenticated owner action for the deal.</p>
   </section>
@@ -251,7 +251,7 @@ try {
       <button type="button" class="btn btn-ghost" id="export-races">Export race proof report</button>
     </div>
     <div id="race-output" aria-live="polite"></div>
-    <p class="trace-note">Scope of the proof, stated plainly. JavaScript runs each synchronous claim to completion inside one server instance, so no schedule interleaves two claims mid check. Across instances, or after a restart with an ephemeral secret, this proof does not hold. Production needs a shared store with a unique key or a transaction.</p>
+    <p class="trace-note">Scope of the proof, stated plainly. JavaScript runs each synchronous claim to completion inside one server instance, so no schedule interleaves two claims mid check. Across instances, or after a restart with an ephemeral secret, this proof does not hold. Roadmap: a shared store with a unique key or a transaction.</p>
   </section>
 
   <section class="card reveal" id="signed-manifest-link" aria-labelledby="manifest-link-heading">
@@ -280,7 +280,7 @@ try {
   </nav>
 <footer class="footer reveal">
     <img src="logo.svg" alt="" width="30" height="30">
-    <p><strong>Honest limits.</strong> This prototype uses disclosed sample data. There is no payment, escrow, identity check, or legal guarantee here. When the server arbiter is reachable, private mandates are sealed server side and the browser holds sealed tokens only. If it is unreachable, a labelled local fallback holds figures in memory only. In production each mandate belongs behind an authenticated action on its owner own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
+    <p><strong>Proof and roadmap.</strong> This build uses disclosed sample data. There is no payment, escrow, identity check, or legal guarantee here. When the server arbiter is reachable, private mandates are sealed server side and the browser holds sealed tokens only. If it is unreachable, a labelled local fallback holds figures in memory only. In production each mandate belongs behind an authenticated action on its owner own site, never in public agent files. Repeated offers can still leak information over time. Attempt limits and coarse price bands reduce that risk. They do not remove it.</p>
   </footer>
 </main>
 

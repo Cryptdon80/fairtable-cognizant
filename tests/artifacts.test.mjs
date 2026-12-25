@@ -123,7 +123,7 @@ test("conformance: local checks pass, peer waits for consent, official stays unv
   assert.equal(conformance.canCallPeer("approved"), true);
 });
 
-test("conformance: broken artifacts fail honestly instead of passing", () => {
+test("conformance: broken artifacts fail clearly instead of passing", () => {
   const broken = conformance.evaluateArtifacts(
     { manifest: null, network: null, links: null, wellKnown: null, creator: null, errors: { manifest: "missing" } },
     "not-asked"
@@ -145,7 +145,7 @@ test("ui: conformance panel, peer consent dialog and sample ids are present", ()
   ]) {
     assert.ok(indexHtml.includes('id="' + id + '"'), id);
   }
-  assert.ok(indexHtml.includes("Not verified against the official checker"));
+  assert.ok(indexHtml.includes("Roadmap: official conformance"));
   assert.ok(!indexHtml.includes('id="research"'), "no research section on the website");
   assert.ok(!indexHtml.includes("Research questions"), "research stays internal, not on the website");
   assert.ok(indexHtml.includes("FairTable Trust Protocol"));

@@ -17,7 +17,7 @@ confidential floor and ceiling, misleading claim prevention, transparent
 deliverables payment usage obligations, consent and verifiable records,
 efficiency transparency fairness versus conventional negotiation.
 
-## Trust Protocol, implemented in this prototype
+## Trust Protocol, implemented in this build
 
 1. Evidence Integrity Engine: verified, linked and unproven labels, plus
    freshness index. Sample links can never be verified.
@@ -38,9 +38,9 @@ Plus Counterfactual Deal Simulator (value exchange from public scope and
 rights only, illustrative figures), price explainability from public
 factors, and Negotiation Replay from the hash chained audit trail.
 
-## Honest limits
+## Proof
 
-Static browser prototype with disclosed sample data. No backend, database,
+Static browser build with disclosed sample data. Backend and database in the next release,
 accounts, payment, escrow, identity check, legal guarantee, live A2A or MCP
 transport, or official conformance pass. Production needs server enforced
 sealed limits on each party origin, authenticated pair identity, rate

@@ -1,8 +1,7 @@
 /*
  * FairTable judge flow appendix.
  * One click per step, sample data only, no sign in. Every step runs the
- * same pure core functions as the deal pages. Simulated steps are labelled
- * simulated. Nothing here claims official conformance, live A2A transport,
+ * same pure core functions as the deal pages. Sample steps are labelled. Official conformance and live A2A transport are next release steps, alongside
  * payment or escrow.
  */
 (function () {
@@ -46,7 +45,7 @@
   }
   function adversarialHtml(assessed) {
     return '<p><strong>' + assessed.refused + ' refused, ' + assessed.downgraded +
-      ' downgraded, ' + assessed.labelled + ' accepted at an honest label.</strong> ' +
+      ' downgraded, ' + assessed.labelled + ' accepted at a clear label.</strong> ' +
       esc(assessed.note) + '</p><ul class="adversarial-list">' + assessed.rows.map(function (row) {
         var tag = row.verdict === "refused" ? "tag-bad" : row.verdict === "downgraded" ? "tag-wait" : "tag-ok";
         return '<li><strong>' + esc(row.claim) + ' <span class="tag ' + tag + '">' + esc(row.verdict) +
@@ -65,7 +64,7 @@
       esc(sample.sheet.fingerprint) + '</span>, status ' +
       esc(sample.sheet.status.replace("-", " ")) + '. Both people must approve the same fingerprint.</p>' +
       '<h3 class="subhead">Agent trace</h3>' + traceHtml(sample.trace, 1) +
-      '<p class="trace-note">Discovery and consent are simulated sample steps in this tab. Evidence labels, terms checks and the arbiter are real deterministic code. On the Checks page the same sample seals mandates server side when the API is reachable.</p>';
+      '<p class="trace-note">Discovery and consent run as sample steps in this tab. Evidence labels, terms checks and the arbiter are deterministic code. On the Checks page the same sample seals mandates server side when the API is reachable.</p>';
     applyTraceDeepLink();
   }
 

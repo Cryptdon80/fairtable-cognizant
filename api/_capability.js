@@ -20,7 +20,7 @@ function secret() {
 }
 function keySource() {
   return process.env.FAIRTABLE_CAPABILITY_SECRET ||
-    process.env.FAIRTABLE_SEAL_SECRET ? "configured-secret" : "ephemeral-prototype";
+    process.env.FAIRTABLE_SEAL_SECRET ? "configured-secret" : "ephemeral-build";
 }
 function keyId() {
   return crypto.createHash("sha256")

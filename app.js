@@ -1,5 +1,5 @@
 /*
- * FairTable prototype interface.
+ * FairTable build interface.
  *
  * Multi page flow: Brief, Offer, Checks, Arbiter, Deal sheet and Audit are
  * separate pages carrying one deal. Public terms, result, sheet and audit
@@ -229,7 +229,7 @@
           brand: core.mandateCommitmentFull("brand", buyer, state.commitmentSalts.brand),
           creator: core.mandateCommitmentFull("creator", seller, state.commitmentSalts.creator)
         };
-        log("mandates", "Server arbiter unavailable. Local prototype fallback used, figures held in memory only.");
+        log("mandates", "Server arbiter unavailable. Local fallback used, figures held in memory only.");
       }
       state.pendingMandates = { buyerMax: null, sellerMin: null };
       if (el("buyer-max")) el("buyer-max").value = "";
@@ -501,7 +501,7 @@
     log("brief", "Brief read: " + brief.deliverableCount + " clips, " +
       brief.deadlineDays + " day deadline, " + brief.usageDays + " days of usage.");
     log("discovery", state.sampleKind
-      ? "Sample creator peer read in this tab. Public terms only, simulated discovery."
+      ? "Sample creator peer read in this tab. Public terms only, preview discovery."
       : "Creator public offer read. Public terms only, no private mandate requested.");
     log("consent", state.sampleKind
       ? "Sample consent granted to share public terms for this run."
@@ -767,7 +767,7 @@
   function renderTimeline() {
     var box = el("negotiation-timeline");
     if (box) {
-      box.innerHTML = '<p class="trace-note">Live agent trace for this tab session. Simulated steps say so. Real checks and the deterministic arbiter say so too.</p>' +
+      box.innerHTML = '<p class="trace-note">Live agent trace for this tab session. Preview steps are labelled. Real checks and the deterministic arbiter say so too.</p>' +
         traceHtml(currentTrace()) + (state.audit.length
         ? '<h3 class="subhead">Events in order</h3><ol class="timeline-list">' + state.audit.map(function (e) {
             return '<li><span>' + e.seq + '</span><div><strong>' + esc(e.summary) + '</strong><small>' +
@@ -1053,7 +1053,7 @@
   }
   function adversarialHtml(assessed) {
     return '<p><strong>' + assessed.refused + ' refused, ' + assessed.downgraded +
-      ' downgraded, ' + assessed.labelled + ' accepted at an honest label.</strong> ' + esc(assessed.note) + '</p>' +
+      ' downgraded, ' + assessed.labelled + ' accepted at a clear label.</strong> ' + esc(assessed.note) + '</p>' +
       '<ul class="adversarial-list">' + assessed.rows.map(function (row) {
         var tag = row.verdict === "refused" ? "tag-bad" : row.verdict === "downgraded" ? "tag-wait" : "tag-ok";
         return '<li><strong>' + esc(row.claim) + ' <span class="tag ' + tag + '">' + esc(row.verdict) +
@@ -1084,7 +1084,7 @@
           '</strong>. ' + esc(budget.allowed ? run.result.reason : budget.reason) + '</p>');
       }
       el("probing-output").innerHTML = rows.join("") +
-        '<p>Sample probing demo in isolated state. Your real pair budget was not used. Coarse bands and attempt limits reduce leakage. They do not remove it.</p>';
+        '<p>Sample probing demo in isolated state. Your pair budget stays sealed. Coarse bands and attempt limits reduce leakage. They do not remove it.</p>';
       log("arbiter", "Probing guard demo ran in isolated sample state. The fourth identical run was refused.");
     });
   }

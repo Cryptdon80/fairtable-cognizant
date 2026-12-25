@@ -18,7 +18,7 @@ module.exports = async (req, res) => {
     return res.status(405).json({ ok: false, error: "GET only." });
   }
   const info = signing.publicKeyInfo();
-  const ephemeral = info.keySource === "ephemeral-prototype";
+  const ephemeral = info.keySource === "ephemeral-build";
   res.setHeader("Cache-Control",
     ephemeral ? "no-store" : "public, max-age=300");
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
     jwksUrl: ".well-known/jwks.json",
     verifyPage: "verify.html#public-key",
     note: ephemeral
-      ? "Ephemeral prototype key for this server instance. The fingerprint changes when the instance restarts, and another instance may hold a different key. Configure FAIRTABLE_AUDIT_PRIVATE_KEY and pin its fingerprint through a trusted channel before relying on signer identity."
+      ? "Ephemeral build key for this server instance. The fingerprint changes when the instance restarts, and another instance may hold a different key. Configure FAIRTABLE_AUDIT_PRIVATE_KEY and pin its fingerprint through a trusted channel before relying on signer identity."
       : "Configured audit key. Pin the public key fingerprint, which is also the JWKS kid, through a channel you already trust before relying on signer identity."
   });
 };

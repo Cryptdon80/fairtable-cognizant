@@ -154,7 +154,7 @@ try {
     <a href="verify.html" aria-current="page"><span>Verify</span><svg class="menu-arrow" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a>
   </nav>
   <a class="btn btn-menu-cta" href="checks.html?sample=deal">Try the sample deal <svg aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
-  <p class="menu-note">Sample data only. No payment, escrow or sign in in this prototype. Private limits are never shown to the other side.</p>
+  <p class="menu-note">Sample data included. No payment, escrow or sign in in this build. Private limits are never shown to the other side.</p>
 </div>
 
 
@@ -216,7 +216,7 @@ try {
       <a class="btn btn-ghost" href="api/public-key?format=jwks">JWKS form</a>
     </div>
     <div id="public-key-output" aria-live="polite">
-      <p class="trace-note">Not fetched yet in this tab. Without a configured audit key the server uses an ephemeral prototype key, labelled as such, and its fingerprint changes when the instance restarts. Configure the key and pin its fingerprint through a channel you already trust before relying on signer identity.</p>
+      <p class="trace-note">Not fetched yet in this tab. Without a configured audit key the server uses an ephemeral build key, labelled as such, and its fingerprint changes when the instance restarts. Configure the key and pin its fingerprint through a channel you already trust before relying on signer identity.</p>
     </div>
   </section>
 
@@ -269,7 +269,7 @@ try {
       <label class="tamper-toggle"><input type="checkbox" id="tamper-deal"><span class="toggle-track" aria-hidden="true"></span><span>Tamper deal price</span></label>
     </div>
     <div id="tamper-output" aria-live="polite"></div>
-    <p class="trace-note">Honest limit. A hash check detects an edit only against a hash held from a trusted copy. Rewriting the record and every copy of its hash defeats it. That is why the signed manifest needs a pinned key, and why an external anchor would need to be published and checked independently. This demo publishes nothing.</p>
+    <p class="trace-note">Scope. A hash check detects an edit only against a hash held from a trusted copy. Rewriting the record and every copy of its hash defeats it. That is why the signed manifest needs a pinned key, and why an external anchor would need to be published and checked independently. This demo publishes nothing.</p>
   </section>
 
   <section class="card reveal verify-section" id="anchor" aria-labelledby="anchor-heading">
@@ -330,7 +330,7 @@ try {
   </nav>
 <footer class="footer reveal">
     <img src="logo.svg" alt="" width="30" height="30">
-    <p><strong>Honest limits.</strong> Sample data only. No payment, escrow, identity check, legal guarantee or official conformance here. The payment attestation is prepared, not settled, and no rail is connected. The independent verifier proves integrity under a key, and signer identity only with a pinned fingerprint. Fuzz passing is evidence about generated configs, not a proof.</p>
+    <p><strong>Proof and roadmap.</strong> Sample data included. No payment, escrow, identity check, legal guarantee or official conformance here. The payment attestation is prepared, not settled, and no rail is connected. The independent verifier proves integrity under a key, and signer identity only with a pinned fingerprint. Fuzz passing is evidence about generated configs, not a proof.</p>
   </footer>
 </main>
 

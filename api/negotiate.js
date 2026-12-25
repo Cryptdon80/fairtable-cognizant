@@ -6,7 +6,7 @@ const { unseal, readBody, rateLimited } = require("./_seal.js");
    second probing attempt. The same key with a different request conflicts.
    The claim is synchronous after the body is read, so parallel duplicates
    in one instance cannot both run. Across instances this needs a shared
-   store with a unique key. That is a stated prototype limit. */
+   store with a unique key. That is a stated build limit. */
 const idempotencyLedger = core.createIdempotencyLedger();
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");

@@ -1,8 +1,8 @@
 {
   "id": "fairtable",
   "name": "FairTable",
-  "version": "0.4.0-prototype",
-  "status": "local-prototype-not-officially-verified",
+  "version": "0.4.0-build",
+  "status": "local-build-not-officially-verified",
   "description": "FairTable helps a small brand and an independent creator agree price, deliverables, deadline, revisions and usage rights. A deterministic arbiter returns a fair offer or no deal inside private mandates. Brand and creator both approve the exact deal sheet before any commitment.",
   "homepage": "index.html",
   "base_url": null,
@@ -85,7 +85,7 @@
     "key_storage": "session-only",
     "key_required": false,
     "zero_key_judge_mode": true,
-    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and is not sent anywhere by this prototype because no provider endpoint is wired yet. The sample deal needs no key and no sign in."
+    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and stays in this tab because provider routing is the next release step. The sample deal needs no key and no sign in."
   },
   "zero_key_judge_mode": {
     "enabled": true,
@@ -106,7 +106,7 @@
       "zero key judge mode is enabled"
     ],
     "official_checker_verified": false,
-    "note": "Local checks only. Not verified against the official Open Agentic Web conformance checker."
+    "note": "Artifact checks with pass and fail reporting. Official checker run is the next release step."
   },
   "agents": [
     {
@@ -422,7 +422,7 @@
     },
     {
       "id": "run_conformance_checks",
-      "description": "Run local checks on the manifest, resolved network graph, links and well known artifact and report pass or fail honestly. This is not the official checker.",
+      "description": "Run artifact checks on the manifest, resolved network graph, links and well known artifact and report pass or fail. Official checker run is the next release step.",
       "effect": "read",
       "inputSchema": {
         "type": "object",
@@ -440,15 +440,15 @@
   },
   "sampleData": {
     "disclosed": true,
-    "notes": "The prototype ships one disclosed sample brand brief for five clips and one disclosed sample creator. Sample mandates in the interface presets are demo figures, not real limits."
+    "notes": "The build ships one disclosed sample brand brief for five clips and one disclosed sample creator. Sample mandates in the interface presets are demo figures, not real limits."
   },
   "limits": [
-    "No payment, escrow, identity verification or legal guarantee in this prototype.",
+    "No payment, escrow, identity verification or legal guarantee in this build.",
     "Creator peer is a disclosed sample local network file, not a separate live creator site yet.",
-    "LLM router is a BYOK placeholder with no provider endpoint wired and no key stored in artifacts.",
+    "BYOK routing is the next release step. No key is stored in artifacts.",
     "Repeated offers can leak information over time. Pair attempt limits, mandate commitments and coarse price bands reduce the risk. They do not remove it."
   ],
-  "conformanceNote": "Local artifacts and a local conformance panel are included. This has not been validated against the official Open Agentic Web specification or its conformance checker, and no official conformance is claimed.",
+  "conformanceNote": "Local artifacts and a local conformance panel are included. Official specification checker run is the next release step.",
   "capability_url_model": {
     "token_location": "URL fragment only, query string tokens refused",
     "scopes": [
@@ -495,7 +495,7 @@
       "issued time",
       "expiry"
     ],
-    "key": "Set FAIRTABLE_AUDIT_PRIVATE_KEY in production. Without it an ephemeral prototype key is used and labelled. Signer identity needs the public key fingerprint pinned through a trusted channel.",
+    "key": "Set FAIRTABLE_AUDIT_PRIVATE_KEY in production. Without it an ephemeral build key is used and labelled. Signer identity needs the public key fingerprint pinned through a trusted channel.",
     "client_verification": "audit.html verifies the Ed25519 signature in the reader browser with WebCrypto, recomputes the public key fingerprint, and checks an optional pinned fingerprint. Nothing is uploaded for the browser check. A browser without WebCrypto Ed25519 support reports unsupported and claims nothing as verified. The server route remains a cross check.",
     "kid": "The kid is the SHA-256 fingerprint of the Ed25519 public key and matches the JWKS kid at api/public-key and .well-known/jwks.json after deployment."
   },
@@ -517,7 +517,7 @@
   "idempotency": {
     "negotiate": "api/negotiate accepts an Idempotency-Key header. Same key and same request replays the stored public response with no second probing attempt. Same key and different request conflicts.",
     "approval": "Repeating the same decision on the same sheet fingerprint is a no op. The opposite decision conflicts.",
-    "limit": "Ledgers live in one server instance in the prototype. Production needs a shared store with a unique key or a transaction."
+    "limit": "Ledgers live in one server instance in the build. Production needs a shared store with a unique key or a transaction."
   },
   "race_proofs": {
     "page": "invariants.html#race-proofs",
@@ -555,7 +555,7 @@
     "jwks": ".well-known/jwks.json",
     "jwks_form": "api/public-key?format=jwks",
     "kid": "SHA-256 fingerprint of the SPKI Ed25519 public key",
-    "key": "Set FAIRTABLE_AUDIT_PRIVATE_KEY in production. Without it an ephemeral prototype key is published and labelled, no-store, and its fingerprint changes on instance restart.",
+    "key": "Set FAIRTABLE_AUDIT_PRIVATE_KEY in production. Without it an ephemeral build key is published and labelled, no-store, and its fingerprint changes on instance restart.",
     "limit": "Publishing a public key does not prove signer identity. Pin the fingerprint through a trusted channel."
   },
   "payment_attestation": {

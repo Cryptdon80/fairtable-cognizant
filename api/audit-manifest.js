@@ -30,8 +30,8 @@ module.exports = async (req, res) => {
         publicKey: signed.publicKey,
         publicKeyFingerprint: signed.publicKeyFingerprint,
         keySource: signed.keySource,
-        note: signed.keySource === "ephemeral-prototype"
-          ? "Signed with an ephemeral prototype key for this server instance. The fingerprint changes when the instance restarts, so pin a configured key before relying on signer identity."
+        note: signed.keySource === "ephemeral-build"
+          ? "Signed with an ephemeral build key for this server instance. The fingerprint changes when the instance restarts, so pin a configured key before relying on signer identity."
           : "Signed with the configured audit key. Pin the public key fingerprint through a trusted channel." }));
     }
     if (body.action === "verify") {
