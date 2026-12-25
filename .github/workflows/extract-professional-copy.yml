@@ -1,7 +1,7 @@
-name: Extract super1225
+name: Extract darkfix
 on:
   push:
-    paths: ['*-super1225.zip']
+    paths: ['*-darkfix.zip']
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
@@ -9,12 +9,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract super1225 build
+      - name: Extract darkfix build
         run: |
           set -e
           mkdir -p /tmp/keep /tmp/x
-          for p in .github vercel.json firebase-config.js; do if [ -e "$p" ]; then mkdir -p "/tmp/keep/$(dirname "$p")"; cp -a "$p" "/tmp/keep/$p"; fi; done
-          ZIP=$(ls ./*-super1225.zip | head -1)
+          for p in .github vercel.json firebase-config.js; do if [ -e "$p" ]; then mkdir -p "/tmp/keep/$(dirname "$p")"; cp -a "$p" "/tmp/keep/$(dirname "$p")/"; fi; done
+          ZIP=$(ls ./*-darkfix.zip | head -1)
           echo "Extracting $ZIP"
           unzip -o -q "$ZIP" -d /tmp/x
           SRC=/tmp/x
@@ -26,4 +26,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || (git commit -m "Super upgrade 25 Dec: clean copy live" && git push)
+          git diff --cached --quiet || (git commit -m "Darkfix deploy 25 Dec: fair darkfix live" && git push)
