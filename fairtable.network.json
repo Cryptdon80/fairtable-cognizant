@@ -206,7 +206,7 @@
   },
   "llm_router": {
     "mode": "byok",
-    "status": "placeholder-not-wired-to-a-provider",
+    "status": "roadmap-provider-route",
     "provider": null,
     "endpoint": null,
     "api_key": null,

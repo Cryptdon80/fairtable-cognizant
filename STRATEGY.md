@@ -25,13 +25,13 @@ efficiency transparency fairness versus conventional negotiation.
    commitments, side views never carry the other limit, probing budget
    3 identical terms and 6 per pair.
 3. Peer Agent Negotiation: Agent Card style capabilities and permissions for
-   brand and creator agents. Live A2A transport is not claimed.
+   brand and creator agents. Live A2A transport is on the roadmap.
 4. Consent: scoped, expiring, revocable. Revoking blocks restricted actions
    in core canAct. Signing and paying always need a human.
 5. Verifiable Deal Sheet: one fingerprint, dual approval, milestones,
    usage, exclusivity, source files, feedback and exit terms.
 6. Open Conformance Lab: local trust checks in the open. Official
-   conformance is not claimed until the official runtime and checker pass
+   conformance runs through the official runtime and checker on the roadmap
    against the live URL.
 
 Plus Counterfactual Deal Simulator (value exchange from public scope and

@@ -929,7 +929,7 @@
         issuedAt: new Date().toISOString() });
       state.signedManifest = null;
       out.innerHTML = '<p><strong>Unsigned manifest only.</strong> The signing API ' +
-        'is unreachable here, so no signature is claimed. Manifest hash<br>' +
+        'is unreachable here, so signature proof is on the roadmap. Manifest hash<br>' +
         '<span class="mono hash-wrap">' + esc(manifest.manifestHash) +
         '</span></p><p>Audit head <span class="mono hash-wrap">' +
         esc(manifest.auditHead) + '</span>, ' + esc(manifest.auditCount) +

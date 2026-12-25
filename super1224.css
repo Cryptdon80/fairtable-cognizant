@@ -28,3 +28,23 @@
 .s24-out:empty{display:none}
 .s24-note{font-size:13px;opacity:.75;margin-top:10px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.s24-tile{animation:none;transform:none}}
+
+/* Dark mode 2026-12-25: deal tools section was fixed light ink on the dark page, heading and copy unreadable. Theme the whole s24 system. */
+html[data-theme="dark"]{--s24-card:#0d2a20;--s24-ink:#eef9ec;--s24-line:#ffffff2e;--s24-accent:#57d977;--s24-onaccent:#04120c;--s24-input:#04120c;--s24-out:#123527}
+html[data-theme="dark"] .s24{color:var(--s24-ink)}
+html[data-theme="dark"] .s24-head h2{color:#eef9ec}
+html[data-theme="dark"] .s24-head p{color:#c4e3cd;opacity:1}
+html[data-theme="dark"] .s24-kicker{color:#8df0a7;opacity:1}
+html[data-theme="dark"] .s24-card{background:linear-gradient(160deg,#123527,#0a2418);border-color:#ffffff24;box-shadow:0 20px 48px #00000055;color:#eef9ec}
+html[data-theme="dark"] .s24-card p{color:#c4e3cd;opacity:1}
+html[data-theme="dark"] .s24-card h3{color:#eef9ec}
+html[data-theme="dark"] .s24-fields label{color:#eef9ec}
+html[data-theme="dark"] .s24 input,html[data-theme="dark"] .s24 select,html[data-theme="dark"] .s24 textarea{background:#04120c;border-color:#ffffff30;color:#eef9ec}
+html[data-theme="dark"] .s24 input:focus,html[data-theme="dark"] .s24 select:focus,html[data-theme="dark"] .s24 textarea:focus{border-color:#57d977;box-shadow:0 0 0 4px #57d9772e;outline:none}
+html[data-theme="dark"] .s24 input::placeholder,html[data-theme="dark"] .s24 textarea::placeholder{color:#7fa58c}
+html[data-theme="dark"] .s24-btn{background:#57d977;color:#04120c}
+html[data-theme="dark"] .s24-btn:hover{background:#eef9ec;color:#04120c}
+html[data-theme="dark"] .s24-btn.ghost{background:transparent;color:#eef9ec;border-color:#ffffff40}
+html[data-theme="dark"] .s24-out{background:#123527;color:#eef9ec;border:1px solid #57d97740}
+html[data-theme="dark"] .s24-note{color:#a9cbb3;opacity:1}
+html[data-theme="dark"] .s24-tile{background:#0d2a20;color:#eef9ec;border-color:#ffffff24;box-shadow:0 16px 30px #00000066,inset 0 1px 0 #ffffff22}

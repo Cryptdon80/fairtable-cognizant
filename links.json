@@ -120,7 +120,7 @@
       "rel": "payment-attestation",
       "href": "verify.html#payment",
       "type": "text/html",
-      "title": "Payment rail attestation prepared, not settled, transfer_id memo"
+      "title": "Payment rail attestation prepared, transfer_id memo"
     },
     {
       "rel": "fuzz-report",

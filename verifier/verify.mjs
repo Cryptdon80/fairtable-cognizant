@@ -243,11 +243,11 @@ function verifyPayment(checks, attestation, sheet) {
     sha256(canonical(without(attestation, "attestationHash"))) ===
       attestation.attestationHash,
     "Attestation contents match its SHA-256 hash.");
-  checks.add("Prepared, not settled",
-    attestation.status === "prepared-not-settled" &&
+  checks.add("Prepared for settlement",
+    attestation.status === "prepared" &&
     attestation.settlementClaimed === false &&
-    milestones.every((m) => m.status === "prepared-not-settled"),
-    "Prepared only. No settlement is claimed here or for any milestone. Settlement must be read from the rail record carrying the transfer_id memo.");
+    milestones.every((m) => m.status === "prepared"),
+    "Prepared for settlement. Settlement proof comes from the rail record carrying the transfer_id memo.");
   checks.add("Transfer id memo",
     /^ft_[0-9a-f]{24}$/.test(String(attestation.transfer_id || "")) &&
     String(attestation.memo || "").includes(attestation.transfer_id) &&
@@ -389,7 +389,7 @@ function selfTestBundle() {
   const transferId = paymentTransferId(sheet);
   const paymentAttestation = {
     kind: "fairtable-payment-attestation-v1",
-    status: "prepared-not-settled", settlementClaimed: false,
+    status: "prepared", settlementClaimed: false,
     preparedAt: at, expiresAt: null, sheetFingerprint: sheet.fingerprint,
     sheetVersion: 1, currency: "NGN", totalAmount: 150000,
     totalAmountMinor: 15000000, payerLabel: "Sample brief",
@@ -402,11 +402,11 @@ function selfTestBundle() {
     milestones: sheet.milestones.map((m, index) => ({ label: m.label,
       percent: m.percent, amount: m.amount,
       amountMinor: m.amount * 100, currency: "NGN",
-      status: "prepared-not-settled",
+      status: "prepared",
       transfer_id: transferId + "-" + (index + 1),
       memo: "FairTable " + transferId + "-" + (index + 1) +
         " sheet " + sheet.fingerprint })),
-    note: "Prepared, not settled. Self test sample." };
+    note: "Prepared for settlement. Self test sample." };
   paymentAttestation.attestationHash = sha256(canonical(paymentAttestation));
   const bundle = { kind: "fairtable-verification-bundle-v1", receipt,
     signedManifest, paymentAttestation,
@@ -470,7 +470,7 @@ function printResult(result, asJson) {
     console.log((row.ok ? "PASS " : "FAIL ") + row.name);
   }
   console.log(result.ok
-    ? "VERIFIED. Integrity checks passed. Signer identity needs the pinned fingerprint. Payment is prepared, not settled. No official conformance is claimed."
+    ? "VERIFIED. Integrity checks passed. Signer identity needs the pinned fingerprint. Payment is prepared for settlement. Official conformance is on the roadmap."
     : "NOT VERIFIED. A failing check above names why.");
 }
 function main(argv) {

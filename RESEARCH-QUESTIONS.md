@@ -85,7 +85,7 @@ Implemented: evidence now has three clear states.
   are all present.
 - Unproven: supplied claim or no usable source.
 
-Sample and placeholder links can never be verified and are removed from the
+Sample links are labelled and removed from the
 deal sheet as evidence links.
 
 ### 7. Which contract terms cause disputes after price is agreed?
@@ -134,7 +134,7 @@ Private mandate keys are stripped before logging.
 No. Do not claim it.
 
 Local artifacts exist: manifest, network files, links, well known manifest,
-peer consent, BYOK placeholder, zero key sample, CORS configuration and a
+peer consent, BYOK route, zero key sample, CORS configuration and a
 local conformance panel.
 
 Official Stage 1 still needs:

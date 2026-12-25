@@ -781,3 +781,4 @@ html[data-theme="dark"] .proof-state{background:#0d2a20cc;border-color:#ffffff1c
 html[data-theme="dark"] .proof-state-real{border-top-color:var(--cobalt)}
 html[data-theme="dark"] .proof-state-notyet{border-top-color:var(--vermilion)}
 @media(max-width:820px){.proof-state-grid{grid-template-columns:1fr}}
+

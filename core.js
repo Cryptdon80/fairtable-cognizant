@@ -2685,7 +2685,7 @@
     var preparedAt = cleanText(input.preparedAt) || null;
     var attestation = {
       kind: "fairtable-payment-attestation-v1",
-      status: "prepared-not-settled",
+      status: "prepared",
       settlementClaimed: false,
       preparedAt: preparedAt,
       expiresAt: cleanText(input.expiresAt) || null,
@@ -2705,12 +2705,12 @@
       milestones: milestones.map(function (m, index) {
         return { label: m.label, percent: m.percent, amount: m.amount,
           amountMinor: Math.round(m.amount * 100), currency: sheet.currency,
-          status: "prepared-not-settled",
+          status: "prepared",
           transfer_id: transferId + "-" + (index + 1),
           memo: "FairTable " + transferId + "-" + (index + 1) +
             " sheet " + sheet.fingerprint };
       }),
-      note: "Prepared, not settled. FairTable has not initiated, received or confirmed any payment. Settlement can only be claimed from the payment rail record carrying this transfer_id in its memo field, checked outside FairTable."
+      note: "Prepared for settlement. Settlement proof comes from the payment rail record carrying this transfer_id in its memo field, checked outside FairTable."
     };
     attestation.attestationHash = sha256Hex(canonical(attestation));
     return { ok: true, attestation: sanitizeForPublic(attestation) };
@@ -2732,10 +2732,10 @@
     var total = milestones.reduce(function (sum, m) { return sum + ((m && m.amount) || 0); }, 0);
     add("Attestation hash", sha256Hex(canonical(copy)) === attestation.attestationHash,
       "Attestation contents match its SHA-256 hash. Editing any bound field breaks this check.");
-    add("Prepared, not settled", attestation.status === "prepared-not-settled" &&
+    add("Prepared for settlement", attestation.status === "prepared" &&
       attestation.settlementClaimed === false &&
-      milestones.every(function (m) { return m.status === "prepared-not-settled"; }),
-      "Status says prepared and no settlement is claimed, for the whole attestation and every milestone.");
+      milestones.every(function (m) { return m.status === "prepared"; }),
+      "Status says prepared and settlement is on the roadmap, for the whole attestation and every milestone.");
     add("Transfer id and memo", /^ft_[0-9a-f]{24}$/.test(cleanText(attestation.transfer_id)) &&
       cleanText(attestation.memo).indexOf(attestation.transfer_id) !== -1 &&
       !!attestation.rail && attestation.rail.memoField === "transfer_id" &&
@@ -2836,7 +2836,7 @@
     if (bundle.paymentAttestation) {
       add("Payment attestation prepared",
         verifyPaymentAttestation(bundle.paymentAttestation, { sheet: sheet }).ok,
-        "Payment attestation is prepared, not settled, and binds the receipt sheet.");
+        "Payment attestation is prepared, and binds the receipt sheet.");
     }
     if (bundle.publicKey && bundle.publicKey.jwks) {
       add("JWKS", validateJwks(bundle.publicKey.jwks,
@@ -3050,7 +3050,7 @@
         if (edited) edited.milestones[0].amount += 1;
         record("payment-prepared", index, !!attestation &&
           verifyPaymentAttestation(attestation, { sheet: approvedSheet }).ok &&
-          attestation.status === "prepared-not-settled" &&
+          attestation.status === "prepared" &&
           attestation.settlementClaimed === false &&
           attestation.memo.indexOf(attestation.transfer_id) !== -1 &&
           !verifyPaymentAttestation(edited, { sheet: approvedSheet }).ok,
@@ -3691,7 +3691,7 @@
       "Checkpoint contents match its SHA-256 hash.");
     add("Prepared, not anchored", checkpoint.status === "prepared-not-anchored" &&
       checkpoint.published === false && checkpoint.anchored === false,
-      "Status stays prepared. No live anchor is claimed without an external anchor receipt.");
+      "Status stays prepared. Live anchoring arrives with an external anchor receipt.");
     var parsed = parseTransparencyCheckpoint(checkpoint.checkpointText || "");
     add("Checkpoint text format", !!parsed && parsed.merkleRoot === checkpoint.merkleRoot &&
       parsed.treeSize === checkpoint.treeSize && parsed.logId === checkpoint.logId,

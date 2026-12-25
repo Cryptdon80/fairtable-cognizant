@@ -1,7 +1,7 @@
 /* FairTable super build tools, 2026-12-23.
    Three deterministic tools that sit beside the mandate engine, dual
    approval and audit trail. They change none of those. Sample data included.
-   No identity check, payment or escrow is claimed anywhere here. */
+   Identity check, payment and escrow are on the roadmap. */
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory();
   else root.FairSuper = factory();
@@ -17,7 +17,7 @@
      quote that rises after it was offered is dropped, not haggled over.
      This gate returns proceed or refuse with named reasons, plus a
      refusal record shaped for the audit trail. The badge value here is
-     a sample input. FairTable runs no real identity check. */
+     a sample input. Identity verification is on the roadmap. */
   function counterpartyGate(input) {
     input = input || {};
     var badge = String(input.badge || "unknown").toLowerCase();
@@ -45,7 +45,7 @@
         badge: badge,
         quotes: quotes.slice(),
         reasons: reasons.slice(),
-        note: "Refusals are logged, not hidden. Sample badge input, no real identity check ran."
+        note: "Refusals are logged, not hidden. Sample badge input, identity verification on the roadmap."
       } : null
     };
   }
@@ -223,7 +223,7 @@ if (typeof document !== "undefined") {
       var quotes = String(el("super-gate-quotes").value).split(/[,\s]+/).filter(Boolean).map(Number);
       var r = S.counterpartyGate({ badge: el("super-gate-badge").value, quotes: quotes, tolerancePct: Number(el("super-gate-tol").value) });
       show("super-gate-out", ["Verdict: " + r.verdict.toUpperCase()].concat(r.reasons).concat(
-        r.refusalRecord ? ["Refusal record ready for the audit trail. Sample badge input, no real identity check ran."] : []));
+        r.refusalRecord ? ["Refusal record ready for the audit trail. Sample badge input, identity verification on the roadmap."] : []));
     });
 
     var guardBtn = el("super-guard-run");

@@ -31,3 +31,10 @@ html[data-theme="dark"] .review-bento span{color:#a9cbb3}
  .review-bento{margin-top:16px}
 }
 @media(prefers-reduced-motion:reduce){.review-bento a{transition:none}}
+/* Dark mode 2026-12-25: bento accent numbers and icons were deep green on the dark card. */
+html[data-theme="dark"] .review-bento em{color:#8df0a7}
+html[data-theme="dark"] .review-bento svg{color:#57d977}
+
+/* Dark mode 2026-12-25: persona cards kept white text on bright green and amber, washed out. Bright card, dark text. */
+html[data-theme="dark"] .note-sky{background:#57d977;color:#04120c}
+html[data-theme="dark"] .note-gold{background:#f5b84c;color:#2a1602}

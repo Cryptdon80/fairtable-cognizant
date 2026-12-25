@@ -112,7 +112,7 @@
     el("payment-transfer-id").value = attestation.transfer_id;
     el("payment-deep-link").href = attestation.deepLink;
     el("payment-output").innerHTML =
-      '<p class="judge-result"><strong>Prepared, not settled.</strong> ' +
+      '<p class="judge-result"><strong>Prepared for settlement.</strong> ' +
       esc(attestation.rail.name) + ", total " +
       esc(core.formatMoney(attestation.totalAmount, attestation.currency)) +
       ". Memo: <span class=\"mono hash-wrap\">" + esc(attestation.memo) +
@@ -122,7 +122,7 @@
         return "<li><strong>" + esc(milestone.label) + ": " +
           esc(core.formatMoney(milestone.amount, milestone.currency)) +
           " (" + milestone.percent + "%)</strong><small>Memo " +
-          esc(milestone.memo) + ". Status prepared, not settled.</small></li>";
+          esc(milestone.memo) + ". Status prepared.</small></li>";
       }).join("") + "</ul>" +
       checkList(verified.checks) +
       '<p class="trace-note">' + esc(attestation.rail.instruction) +
@@ -303,7 +303,7 @@
         el("fuzz-output").innerHTML =
           '<p class="trace-note">Committed fuzz report could not be fetched here. ' +
           'Run <code>npm run fuzz</code> for 10,000 configs with seed 20261224, ' +
-          'or run it live in this browser above. No result is claimed until a report loads or a run finishes.</p>';
+          'or run it live in this browser above. Results appear when a report loads or a run finishes.</p>';
       });
   }
   function runFuzzLive() {

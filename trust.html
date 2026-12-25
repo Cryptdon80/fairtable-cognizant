@@ -13,14 +13,14 @@ try {
   document.documentElement.dataset.theme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 } catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
-<link rel="stylesheet" href="styles.css?v=imagefix1224">
+<link rel="stylesheet" href="styles.css?v=darkfix1225">
 
 
 
 
 <link rel="stylesheet" href="audit-fix.css?v=reviewfix1224">
-<link rel="stylesheet" href="super1224.css?v=reviewfix1224">
-<link rel="stylesheet" href="reviewfix.css?v=reviewfix1224">
+<link rel="stylesheet" href="super1224.css?v=darkfix1225">
+<link rel="stylesheet" href="reviewfix.css?v=darkfix1225">
 </head>
 <body>
 
@@ -169,10 +169,10 @@ try {
     <div class="trust-grid">
       <article><h3>1. Evidence Integrity Engine</h3><p>Claims are labelled verified, linked or unproven, with a freshness index. Sample links can never be verified.</p><ul id="freshness-list"></ul></article>
       <article><h3>2. Sealed Negotiation Vault</h3><p>Creator floor and brand ceiling lock separately, clear from the fields, and leave salted commitments. Neither side view carries the other limit.</p><a href="offer.html#views">Inspect the boundary</a></article>
-      <article><h3>3. Peer Agent Negotiation</h3><p>Brand and creator agents publish Agent Card style capabilities and permissions. Live A2A transport is not claimed yet. The peer exchange page is ready for a separate creator origin and logs the exact public request and response.</p><p><a class="btn btn-ghost" href="creator-peer.html">Open creator peer exchange</a></p><div id="agent-card-list" class="agent-cards"></div></article>
+      <article><h3>3. Peer Agent Negotiation</h3><p>Brand and creator agents publish Agent Card style capabilities and permissions. Live A2A transport is on the roadmap. The peer exchange page is ready for a separate creator origin and logs the exact public request and response.</p><p><a class="btn btn-ghost" href="creator-peer.html">Open creator peer exchange</a></p><div id="agent-card-list" class="agent-cards"></div></article>
       <article><h3>4. Consent you can revoke</h3><p id="consent-state" aria-live="polite"></p><div class="conformance-actions"><button type="button" class="btn btn-ghost" id="consent-revoke">Revoke consent</button><button type="button" class="btn btn-ghost" id="consent-restore">Restore consent</button></div></article>
       <article><h3>5. Verifiable Deal Sheet</h3><p>Deliverables, price, usage, exclusivity, milestones and exit terms in one fingerprint. Both people approve the same version.</p><a href="deal-sheet.html">See the sheet</a></article>
-      <article><h3>6. Open Conformance Lab</h3><p>Judges can test the trust claims in the open. Official conformance stays not claimed until the official checker passes live.</p><ul id="trust-check-list" class="trust-checks"></ul></article>
+      <article><h3>6. Open Conformance Lab</h3><p>Judges can test the trust claims in the open. Official conformance runs through the official checker on the roadmap.</p><ul id="trust-check-list" class="trust-checks"></ul></article>
     </div>
     <div class="trust-grid">
       <article><h3>7. Capability URLs and invariants</h3><p>One link, one narrow grant. Capability URLs carry scope, audience, subject, expiry and single use in the fragment, and child grants can only narrow. The adversarial corpus tries to break twelve named invariants live.</p><p><a class="btn btn-ghost" href="invariants.html#capability">Capability model</a> <a class="btn btn-ghost" href="invariants.html#corpus">Run the corpus</a></p></article>

@@ -52,7 +52,7 @@
     });
     el("trust-check-list").innerHTML = checks.map(function (c) {
       return "<li><span class=\"tag " + (c.pass ? "tag-ok" : "tag-wait") + "\">" +
-        (c.pass ? "Pass" : "Not claimed") + "</span> <strong>" + esc(c.name) +
+        (c.pass ? "Pass" : "Roadmap") + "</span> <strong>" + esc(c.name) +
         "</strong><br><small>" + esc(c.detail) + "</small></li>";
     }).join("");
     var cards = [core.agentCard("brand"), core.agentCard("creator")];

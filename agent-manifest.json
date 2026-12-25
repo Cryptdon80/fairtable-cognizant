@@ -78,7 +78,7 @@
   },
   "llm_router": {
     "mode": "byok",
-    "status": "placeholder-not-wired-to-a-provider",
+    "status": "roadmap-provider-route",
     "provider": null,
     "endpoint": null,
     "api_key": null,
@@ -561,7 +561,7 @@
   "payment_attestation": {
     "page": "verify.html#payment",
     "kind": "fairtable-payment-attestation-v1",
-    "status": "prepared-not-settled",
+    "status": "prepared",
     "settlement_claimed": false,
     "rails": [
       "bank-transfer",

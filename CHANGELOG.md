@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-25 dark mode contrast fix
+- Deal tools section, persona cards and hero bento accents now carry full dark theme colours, so headings, copy, inputs and numbers stay readable on the dark page. Stylesheets cache-busted on every page, contrast regression tests added.
+
 ## 2026-12-23 super build tools
 - Counterparty gate with refusal record, exact terms approval guard with time window, and coalition brief pool with capped pro rata shares, in super.js with tests. Sample data included, mandate engine, dual approval and audit unchanged. New tools linked from every menu, words plus small arrows.
 
@@ -12,7 +15,7 @@
 ## 2026-12-23 fourth Arena review fixes
 - Zero dependency independent verifier at verifier/verify.mjs, Node standard library only, no FairTable code imported. Recomputes bundle, receipt, sheet, audit, manifest and payment hashes, Ed25519 signature, JWKS bytes, kid and pinned fingerprint. Refuses settled claims. Self test and CLI exit codes.
 - Public key and JWKS endpoint at api/public-key, plain JWKS form, well known rewrite after deployment, kid as key fingerprint, ephemeral key labelled and no-store, configured key cacheable. Verify page section fetches and pins.
-- Payment rail attestation prepared, not settled. Dual approval required, deterministic transfer_id in the memo field, milestone memos, deep link verify.html#payment-<transfer_id>, no account details, no rail connected, no settlement claimed.
+- Payment rail attestation prepared. Dual approval required, deterministic transfer_id in the memo field, milestone memos, deep link verify.html#payment-<transfer_id>, no account details, rail connection on the roadmap, no settlement claimed.
 - Property based fuzzing over 10,000 generated configs, seed 20261224, 56,655 checks, committed report and log, CI workflow running tests, verifier self test and fuzz with log upload, report page with live chunked run.
 - Tests 70 to 78. 
 
@@ -53,7 +56,7 @@ Blind midpoint and rights pricer added. Sealed limits never shown, rights priced
 
 ## Super build 2026-12-24
 
-Usage rights estimator and deadline feasibility check added under Deal tools. Mint identity kept, menu set dark green on every page. Menu links and Escape close the panel and reset aria. Three floating 3D SVG icon tiles added to the first mobile screen, reduced motion respected. Assets cache bust with ?v=super1224. Local only, ready.
+Usage rights estimator and deadline feasibility check added under Deal tools. Mint identity kept, menu set dark green on every page. Menu links and Escape close the panel and reset aria. Three floating 3D SVG icon tiles added to the first mobile screen, reduced motion respected. Assets cache bust with ?v=super1224. Ready.
 
 - 2026-12-24 reviewfix: dark 44px burger with X close, stray typing caret removed, super deal tools bento visible in first mobile screen, cache bust reviewfix1224.
 

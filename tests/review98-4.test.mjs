@@ -81,8 +81,8 @@ test("independent verifier: zero dependency, no FairTable import, self test pass
     ["verifier/verify.mjs", "--self-test"],
     { cwd: new URL("..", import.meta.url), encoding: "utf8" });
   assert.match(cli, /VERIFIED/);
-  assert.match(cli, /prepared, not settled/);
-  assert.match(cli, /No official conformance is claimed/);
+  assert.match(cli, /prepared for settlement/i);
+  assert.match(cli, /Official conformance is on the roadmap/);
 });
 
 test("independent verifier: real signed bundle passes offline, tamper and wrong pin fail", async () => {
@@ -96,7 +96,7 @@ test("independent verifier: real signed bundle passes offline, tamper and wrong 
   assert.ok(good.checks.some((check) =>
     check.name === "JWKS matches signed manifest key" && check.ok));
   assert.ok(good.checks.some((check) =>
-    check.name === "Prepared, not settled" && check.ok));
+    check.name === "Prepared for settlement" && check.ok));
   const unpinned = verifier.verifyDocument(bundle);
   assert.equal(unpinned.ok, true);
   assert.ok(unpinned.checks.some((check) => check.warn &&
@@ -123,7 +123,7 @@ test("independent verifier: real signed bundle passes offline, tamper and wrong 
   const settledResult = verifier.verifyDocument(settled, { pin });
   assert.equal(settledResult.ok, false);
   assert.equal(settledResult.checks.find((check) =>
-    check.name === "Prepared, not settled").ok, false,
+    check.name === "Prepared for settlement").ok, false,
     "settled claim fails on its own check, not only on hashes");
 
   const dir = mkdtempSync(join(tmpdir(), "fairtable-verify-"));
@@ -207,7 +207,7 @@ test("payment attestation: prepared only after both approvals, memo and deep lin
       preparedAt: "2026-12-23T00:00:00.000Z" });
     assert.equal(prepared.ok, true, rail);
     const attestation = prepared.attestation;
-    assert.equal(attestation.status, "prepared-not-settled");
+    assert.equal(attestation.status, "prepared");
     assert.equal(attestation.settlementClaimed, false);
     assert.equal(attestation.rail.memoField, "transfer_id");
     assert.match(attestation.transfer_id, /^ft_[0-9a-f]{24}$/);
@@ -237,8 +237,8 @@ test("payment attestation: prepared only after both approvals, memo and deep lin
   assert.equal(core.parsePaymentDeepLink(
     "verify.html?buyerMax=1#payment"), null);
   assert.equal(core.parsePaymentDeepLink("evil.html#payment"), null);
-  assert.match(first.note, /Prepared, not settled/);
-  assert.match(first.note, /has not initiated, received or confirmed/);
+  assert.match(first.note, /Prepared for settlement/);
+  assert.match(first.note, /Settlement proof comes from the payment rail record/);
 });
 
 test("verification bundle: cross binding holds, edited parts fail", async () => {
@@ -328,9 +328,9 @@ test("ci and report page: workflow, log upload, verify sections wired", () => {
     "fuzz-output", "fuzz-progress", "menu-button", "theme-button"]) {
     assert.ok(page.includes('id="' + id + '"'), id);
   }
-  for (const text of ["Prepared, not settled", "transfer_id",
+  for (const text of ["Prepared for settlement", "transfer_id",
     "api/public-key", ".well-known/jwks.json", "10,000",
-    "No official conformance is claimed", "reports/fuzz.log",
+    "Official conformance is on the roadmap", "reports/fuzz.log",
     ".github/workflows/fairtable.yml"]) {
     assert.ok(page.includes(text), text);
   }

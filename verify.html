@@ -13,14 +13,14 @@ try {
   document.documentElement.dataset.theme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 } catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
-<link rel="stylesheet" href="styles.css?v=imagefix1224">
+<link rel="stylesheet" href="styles.css?v=darkfix1225">
 
 
 
 
 <link rel="stylesheet" href="audit-fix.css?v=reviewfix1224">
-<link rel="stylesheet" href="super1224.css?v=reviewfix1224">
-<link rel="stylesheet" href="reviewfix.css?v=reviewfix1224">
+<link rel="stylesheet" href="super1224.css?v=darkfix1225">
+<link rel="stylesheet" href="reviewfix.css?v=darkfix1225">
 </head>
 <body>
 
@@ -162,7 +162,7 @@ try {
   <section class="page-head reveal">
     <p class="page-kicker">Independent proof</p>
     <h1>Verify it yourself.</h1>
-    <p>Do not trust this page. Flip a tamper toggle and watch verification fail, prepare a transparency anchor without publishing it, export the bundle, run the zero dependency verifier offline, pin the public key fingerprint from the JWKS endpoint, and read the fuzz report. The anchor and the payment here are prepared, not published or settled. No official conformance is claimed.</p>
+    <p>Do not trust this page. Flip a tamper toggle and watch verification fail, prepare a transparency anchor without publishing it, export the bundle, run the zero dependency verifier offline, pin the public key fingerprint from the JWKS endpoint, and read the fuzz report. The anchor and the payment here are prepared, not published or settled. Official conformance is on the roadmap.</p>
   </section>
 <div class="page-narrow">
 
@@ -225,7 +225,7 @@ try {
       <span class="step-badge"><svg aria-hidden="true"><use href="#icon-file"></use></svg></span>
       <div>
         <p class="card-kicker">Payment rail attestation</p>
-        <h2 id="payment-heading">Prepared, not settled.</h2>
+        <h2 id="payment-heading">Prepared for settlement.</h2>
         <p>After both people approve the exact sheet, FairTable prepares a payment instruction bound to that sheet. The payer pays outside FairTable and puts the <code>transfer_id</code> in the memo field. FairTable collects no account details, initiates nothing, and claims no settlement. Settlement can only be read from the rail record carrying that memo.</p>
       </div>
     </div>
@@ -330,7 +330,7 @@ try {
   </nav>
 <footer class="footer reveal">
     <img src="logo.svg" alt="" width="30" height="30">
-    <p><strong>Proof and roadmap.</strong> Sample data included. No payment, escrow, identity check, legal guarantee or official conformance here. The payment attestation is prepared, not settled, and no rail is connected. The independent verifier proves integrity under a key, and signer identity only with a pinned fingerprint. Fuzz passing is evidence about generated configs, not a proof.</p>
+    <p><strong>Proof and roadmap.</strong> Sample data included. No payment, escrow, identity check, legal guarantee or official conformance here. The payment attestation is prepared, and no rail is connected. The independent verifier proves integrity under a key, and signer identity only with a pinned fingerprint. Fuzz passing is evidence about generated configs, not a proof.</p>
   </footer>
 </main>
 
