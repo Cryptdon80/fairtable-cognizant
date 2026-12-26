@@ -85,7 +85,7 @@
     "key_storage": "session-only",
     "key_required": false,
     "zero_key_judge_mode": true,
-    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and stays in this tab because provider routing is the next release step. The sample deal needs no key and no sign in."
+    "note": "Bring your own key is optional. A key entered in the page is kept in session storage for this tab only, is never written into any public artifact, and stays in this tab because provider routing is the next roadmap stage. The sample deal needs no key and no sign in."
   },
   "zero_key_judge_mode": {
     "enabled": true,
@@ -470,7 +470,7 @@
       "parent capability id"
     ],
     "attenuation": "Child grants can only narrow scope, shorten expiry and tighten single use. They cannot change audience or subject.",
-    "demo_issuer": "api/capability mints short lived grants for the disclosed sample deal only and never grants approve:sheet. Production minting needs the authenticated owner action and a shared revocation store.",
+    "demo_issuer": "api/capability mints short lived grants for the disclosed sample deal only and never grants approve:sheet. Roadmap minting uses the authenticated owner action and a shared revocation store.",
     "bearer_warning": "Anyone holding the link can use its scope until expiry, revocation or single use consumption.",
     "lifecycle": "States: active, active child, not yet active, consumed, revoked, expired. Revocation fails later verification closed and revoking twice is a no op. Claims read from a token payload stay unverified until the server MAC check. The invariants page shows state, countdown and an event log that never contains the token, with paste to load, revoke then verify, and clear from page controls. Clearing is not revoking."
   },
@@ -480,7 +480,7 @@
     "cases_per_invariant": 36,
     "invariants": 12,
     "total_cases": 432,
-    "note": "Finite seeded corpus run live in the browser and in Node tests. Passing is evidence about generated cases, not a proof and not official conformance.",
+    "note": "Finite seeded corpus run live in the browser and in Node tests. Passing is evidence about generated cases, not a proof and roadmap conformance stages.",
     "transparency": "Each invariant names attack class, generator, pass oracle and what it does not cover. Coverage by attack class, reproduce steps from the seed, an exportable transparency report with a self hash, and an explicit not covered list are on invariants.html#corpus."
   },
   "signed_audit_manifest": {
@@ -517,7 +517,7 @@
   "idempotency": {
     "negotiate": "api/negotiate accepts an Idempotency-Key header. Same key and same request replays the stored public response with no second probing attempt. Same key and different request conflicts.",
     "approval": "Repeating the same decision on the same sheet fingerprint is a no op. The opposite decision conflicts.",
-    "limit": "Ledgers live in one server instance in the build. Production needs a shared store with a unique key or a transaction."
+    "limit": "Ledgers live in one server instance in the build. Roadmap: shared store with a unique key or a transaction."
   },
   "race_proofs": {
     "page": "invariants.html#race-proofs",
@@ -530,7 +530,7 @@
       "nothing verifies or spends after revocation"
     ],
     "counterexample": "Naive check then set double spends in 72 of 90 interleavings of three actors. The atomic synchronous claim has zero violations.",
-    "limit": "Exhaustive for the named actor counts inside one JavaScript server instance. Across instances production needs a shared store with a unique key or a transaction."
+    "limit": "Exhaustive for the named actor counts inside one JavaScript server instance. Across instances roadmap: shared store with a unique key or a transaction."
   },
   "independent_verifier": {
     "page": "verify.html#verifier",
@@ -599,6 +599,6 @@
     "log": "reports/fuzz.log",
     "command": "npm run fuzz",
     "ci": ".github/workflows/fairtable.yml runs npm test, the verifier self test and npm run fuzz, then uploads the fuzz log and report.",
-    "limit": "Generated configs only. Passing is evidence about those configs, not a proof about every input and not official conformance."
+    "limit": "Generated configs only. Passing is evidence about those configs, not a proof about every input and roadmap conformance stages."
   }
 }

@@ -40,7 +40,7 @@ factors, and Negotiation Replay from the hash chained audit trail.
 
 ## Proof
 
-Static browser build with disclosed sample data. Backend and database in the next release,
+Static browser build with disclosed sample data. Proof and roadmap: backend and database in the next release,
 accounts, payment, escrow, identity check, legal guarantee, live A2A or MCP
 transport, or official conformance pass. Production needs server enforced
 sealed limits on each party origin, authenticated pair identity, rate

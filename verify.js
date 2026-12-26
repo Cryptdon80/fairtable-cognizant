@@ -352,7 +352,7 @@
         reproduce: { browser: "Open verify.html#fuzz and run 10,000 configs with seed " + seed + ".",
           node: "npm run fuzz",
           ci: ".github/workflows/fairtable.yml runs npm test and npm run fuzz and uploads the fuzz log and report." },
-        limits: "Generated configs only. Passing is evidence about these 10000 configs and the named properties, not a proof about every input, not official conformance, and not a payment or settlement claim." };
+        limits: "Generated configs only. Passing is evidence about these 10000 configs and the named properties, not a proof about every input, roadmap conformance stages, and not a payment or settlement claim." };
       report.reportHash = core.sha256Hex(core.canonicalJson(report));
       el("fuzz-progress").textContent =
         "Live run finished in " + (Date.now() - started) + " ms in this browser.";

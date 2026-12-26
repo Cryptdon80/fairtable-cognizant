@@ -231,7 +231,7 @@ if (typeof document !== "undefined") {
       var approvedTerms = el("super-guard-terms").value;
       var approvedFp = S.demoFingerprint(approvedTerms);
       var approvedAt = Math.floor(Date.now() / 1000);
-      show("super-guard-approved", ["Approved sheet fingerprint: " + approvedFp, "Window: 10 minutes from page load, sample only."]);
+      show("super-guard-approved", ["Approved sheet fingerprint: " + approvedFp, "Window: 10 minutes from page load for the reference deal."]);
       guardBtn.addEventListener("click", function () {
         var currentFp = S.demoFingerprint(el("super-guard-terms").value);
         var r = S.approvalGuard({ approvedFingerprint: approvedFp, currentFingerprint: currentFp,

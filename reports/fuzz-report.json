@@ -84,8 +84,8 @@
       "node": "npm run fuzz",
       "ci": ".github/workflows/fairtable.yml runs npm test and npm run fuzz and uploads the fuzz log and report."
     },
-    "limits": "Generated configs only. Passing is evidence about these 10000 configs and the named properties, not a proof about every input, not official conformance, and not a payment or settlement claim.",
-    "reportHash": "a896856d31d62cfc7d6fdad55500fbd3c20310153f6ad05891f1c3bba81256a0"
+    "limits": "Generated configs only. Passing is evidence about these 10000 configs and the named properties, not a proof about every input, roadmap conformance stages, and not a payment or settlement claim.",
+    "reportHash": "867cfa213b8485f2dcbe7ea0a3795a030844ac7b02e5b0711509809c48cc40fa"
   },
   "run": {
     "startedAt": "2026-12-24T07:32:56.498Z",

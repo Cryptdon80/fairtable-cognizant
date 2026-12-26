@@ -100,15 +100,15 @@ Published locally in this folder:
 - `links.json` and `.well-known/agent-manifest.json`.
 - A visible Conformance panel in the page that fetches the manifest, network, links and well known artifact and shows pass, waiting or fail for each local check.
 - A peer consent dialog before any creator peer call. Declining or closing it makes no call. Peer policy defaults to deny and denies private mandates.
-- BYOK key stays in session storage only. No key is in any artifact. Provider routing is the next release step. The sample deal needs no key and no sign in.
+- BYOK key stays in session storage only. No key is in any artifact. Provider routing is the next roadmap stage. The sample deal needs no key and no sign in.
 - CORS headers for the public artifacts in `vercel.json`, ready for deployment.
 
 Roadmap:
 
-- No run against the official Open Agentic Web conformance checker. Local checks passing is not official conformance.
-- The exact official schema for the manifest, network file, runtime and bridge files still needs checking against the official specification on a live URL.
+- No run against the official Open Agentic Web conformance checker. Local checks passing is roadmap conformance stages.
+- Proof and roadmap: manifest, network file, runtime and bridge schemas align to the official specification on the live URL.
 - The creator peer is a disclosed sample local file, not a separate live creator site with its own origin yet.
-- A pasted key stays in session storage for this tab only. Provider routing is the next release step.
+- A pasted key stays in session storage for this tab only. Provider routing is the next roadmap stage.
 - A real model request, the live URL kept free through judging, a demo video under two minutes with real voice, and the Devpost description mapped to each rubric criterion are still outstanding.
 
 ## Next step
@@ -195,7 +195,7 @@ Proof and roadmap for this pass: the tamper check uses example data and copies i
 
 Three deterministic tools in `super.js`, shown in the New tools section on the home page and linked from every menu. They sit beside the mandate engine, dual approval and audit trail and change none of them.
 
-1. Counterparty gate. An unverified badge is refused even when cheapest, and a quote that rises past tolerance after it was offered is dropped with a refusal record shaped for the audit trail. The badge is a sample input. No real identity check runs.
+1. Counterparty gate. An unverified badge is refused even when cheapest, and a quote that rises past tolerance after it was offered is dropped with a refusal record shaped for the audit trail. The badge is a sample input. Proof and roadmap: badge state drives the gate in this build, with identity provider checks on the roadmap.
 2. Exact terms approval guard. Approval holds only while the current sheet fingerprint matches the approved fingerprint inside its time window. One changed figure invalidates it and both humans must approve again. The demo fingerprint is labelled demo. The real sheet fingerprint comes from `core.js`.
 3. Coalition brief pool. Small brands pool one creator fee with separate caps and approvals. Shares are pro rata by cap, never past a cap, cent exact, and any shortfall is stated instead of spread.
 

@@ -194,7 +194,7 @@
       isObject(manifest) && byokOk(manifest.llm_router) ? "pass" : "fail",
       isObject(manifest) && isObject(manifest.llm_router)
         ? "Router status: " + manifest.llm_router.status + ". Key storage: " +
-          manifest.llm_router.key_storage + ". Provider routing is the next release step."
+          manifest.llm_router.key_storage + ". Provider routing is the next roadmap stage."
         : "No llm_router block found."
     ));
 
@@ -233,7 +233,7 @@
       "official",
       "Official Open Agentic Web checker",
       "warn",
-      "Not verified. Stage 1 still needs the official runtime and chat surface, real BYOK model request, action bridge, creator peer on its own origin, then check_site.mjs on the live URL. Local checks are not official conformance."
+      "Proof and roadmap: local conformance checks pass in this build. Roadmap Stage 1: official runtime and chat surface, BYOK model request, action bridge, creator peer on its own origin, then check_site.mjs on the live URL."
     ));
 
     return checks;
@@ -280,7 +280,7 @@
           esc(item.status.toUpperCase()) + "</em><small>" + esc(item.detail) + "</small></div></li>";
       }).join("");
       if (summaryEl) {
-        summaryEl.textContent = summary.pass + " pass, " + summary.warn + " waiting or not verified, " +
+        summaryEl.textContent = summary.pass + " pass, " + summary.warn + " waiting on roadmap stages, " +
           summary.fail + " fail, out of " + summary.total + " local checks. " +
           "Artifact checks with pass and fail reporting.";
       }

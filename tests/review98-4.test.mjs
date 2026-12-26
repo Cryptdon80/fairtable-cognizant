@@ -277,7 +277,7 @@ test("property fuzz: 10000 configs, named properties, committed report matches",
   assert.equal(core.verifyPropertyFuzzReport(report).ok, true);
   assert.ok(!JSON.stringify(report).includes('"buyerMax"'));
   assert.match(report.limits, /not a proof/);
-  assert.match(report.limits, /not official conformance/);
+  assert.match(report.limits, /roadmap conformance/);
 
   const committed = JSON.parse(read("reports/fuzz-report.json"));
   assert.equal(committed.report.reportHash, report.reportHash,

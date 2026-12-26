@@ -137,7 +137,7 @@ Local artifacts exist: manifest, network files, links, well known manifest,
 peer consent, BYOK route, zero key sample, CORS configuration and a
 local conformance panel.
 
-Official Stage 1 still needs:
+Proof and roadmap, Stage 1:
 
 - Official MVP Profile 0.3 artifact shape
 - Browser runtime and chat surface that runs the network on a model

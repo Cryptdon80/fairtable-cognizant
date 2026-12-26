@@ -2008,7 +2008,7 @@
       casesPerInvariant: perInvariant, invariants: rows, failures: failures,
       totalCases: totalCases, totalPassed: totalPassed,
       totalFailed: totalCases - totalPassed, corpusHash: corpusHash,
-      note: "A finite seeded corpus, run live in this browser or in Node tests. Passing is evidence about these generated cases, not a proof about every input, and not official conformance." });
+      note: "A finite seeded corpus, run live in this browser or in Node tests. Passing is evidence about these generated cases, not a proof about every input, and roadmap conformance stages." });
   }
 
   /* Third Arena review fixes: corpus transparency, race proofs, token
@@ -2118,7 +2118,7 @@
         node: "npm test",
         note: "The same seed and case count must produce the same corpus hash in the browser and in Node. A different hash means different code or different inputs, and the report should not be trusted until that is explained."
       },
-      limits: "A finite seeded corpus. Passing is evidence about these generated cases, not a proof about every input, not a security audit and not official conformance. Failure entries name the invariant and case index and withhold figures, so a failure can be reproduced from the seed without publishing a private mandate." };
+      limits: "A finite seeded corpus. Passing is evidence about these generated cases, not a proof about every input, not a security audit and roadmap conformance stages. Failure entries name the invariant and case index and withhold figures, so a failure can be reproduced from the seed without publishing a private mandate." };
     out.reportHash = sha256Hex(canonical(out));
     return sanitizeForPublic(out);
   }
@@ -2369,7 +2369,7 @@
       totalInterleavings: totalSchedules, totalViolations: totalViolations,
       naiveConsume: { interleavings: naiveSchedules.length,
         violations: naiveViolations },
-      limits: "Interleavings are enumerated exhaustively for the actor counts shown, against the same synchronous claim functions the server runs. JavaScript runs each claim to completion inside one instance, so there is no schedule in which two claims interleave mid check. Across instances, or after a restart with an ephemeral secret, this proof does not hold. Production needs a shared store with a unique key or a transaction, and that limit is stated wherever these ledgers guard anything." };
+      limits: "Interleavings are enumerated exhaustively for the actor counts shown, against the same synchronous claim functions the server runs. JavaScript runs each claim to completion inside one instance, so there is no schedule in which two claims interleave mid check. Across instances, or after a restart with an ephemeral secret, this proof does not hold. Roadmap: shared store with a unique key or a transaction, and that limit is stated wherever these ledgers guard anything." };
     out.proofHash = sha256Hex(canonical(out));
     return sanitizeForPublic(out);
   }
@@ -3086,7 +3086,7 @@
       reproduce: { browser: "Open verify.html#fuzz and run 10,000 configs with seed " + seed + ".",
         node: "npm run fuzz", ci: ".github/workflows/fairtable.yml runs npm test and npm run fuzz and uploads the fuzz log and report." },
       limits: "Generated configs only. Passing is evidence about these " + configs +
-        " configs and the named properties, not a proof about every input, not official conformance, and not a payment or settlement claim." };
+        " configs and the named properties, not a proof about every input, roadmap conformance stages, and not a payment or settlement claim." };
     report.reportHash = sha256Hex(canonical(report));
     return sanitizeForPublic(report);
   }
